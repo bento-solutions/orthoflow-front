@@ -19,7 +19,10 @@
  *   <li>The gum behind the teeth can stand nearly as high as the crowns. The gum line is a crease,
  *       a fold inwards, so the gum is spread from where it is certain over the smooth surface and
  *       stops at that crease; the top of each crown is never reached.</li>
- *   <li>The edge is softened over a couple of rings of corners so that it reads as shading.</li>
+ *   <li>Seen down the axis, a crown never reaches far beyond its biting surface, so gum that stands
+ *       high but away from it (behind the last molars, along the palate) is gum.</li>
+ *   <li>Patches smaller than a tooth (a speck of white on the gum, a pink fissure on a crown) take
+ *       the colour around them, and the edge is softened so that it reads as shading.</li>
  * </ol>
  */
 
@@ -30,12 +33,18 @@ const TOP_RADIUS_MM = 5;
 /** Deeper than this below the arch's top around it, a point is gum, in mm (softened by BAND_MM). */
 const CROWN_MM = 9;
 const BAND_MM = 1;
+/** A biting surface is within this of the top around it, in mm. */
+const TIP_MM = 1.5;
+/** Farther than this across the plane from a biting surface, a point is gum, in mm. */
+const AWAY_MM = 3;
 /** Within this of the top, a point is tooth whatever the gum's spreading does, in mm. */
 const KEEP_MM = 5;
 /** Creases deeper than this (the folds of the palate) do not stop the gum spreading, in mm. */
 const BARRIER_MM = 8;
 /** A point whose surroundings stay this share of the arch's height below its top is gum. */
 const LEVEL_SHARE = 0.4;
+/** A patch of one colour smaller than this share of the scan's corners takes the colour around it. */
+const ISLAND_SHARE = 0.004;
 /** Share of corners, the most concave, taken as creases. */
 const CREASE_SHARE = 0.16;
 
@@ -117,13 +126,16 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
 
   // Depth below the arch's top around each point, and whether that top is at the biting level.
   const mm = archSize(points, n, axis) / ARCH_MM;
-  const depth = depthBelowTop(points, n, axis, height, TOP_RADIUS_MM * mm, 0.6 * mm);
   const level = hi - LEVEL_SHARE * span;
+  const { depth, away } = depthBelowTop(points, n, axis, height, TOP_RADIUS_MM * mm, 0.6 * mm, level, TIP_MM * mm);
   let label: Float32Array = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const reach = depth[i] + height[i];
     label[i] = (1 - smoothstep((CROWN_MM - BAND_MM) * mm, (CROWN_MM + BAND_MM) * mm, depth[i]))
-      * smoothstep(level - 0.05 * span, level + 0.05 * span, reach);
+      * smoothstep(level - 0.05 * span, level + 0.05 * span, reach)
+      // Seen down the axis, a crown never reaches far beyond its biting surface; gum that stands
+      // high (behind the incisors, behind the last molars) does.
+      * (1 - smoothstep((AWAY_MM - BAND_MM) * mm, (AWAY_MM + BAND_MM) * mm, away[i]));
   }
 
   // Spread the gum from where it is certain, over the smooth surface, up to the gum line.
@@ -143,8 +155,15 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
   }
   for (let i = 0; i < n; i++) if (gum[i]) label[i] = 0;
 
-  // Soften the line over a couple of rings of corners.
-  for (let round = 0; round < 2; round++) label = average(label, start, neighbours);
+  // Small patches are noise: a speck of white on the gum, a pink fissure on a crown. Each patch of
+  // one colour smaller than ISLAND_SHARE of the scan takes the colour around it.
+  const solid = new Uint8Array(n);
+  for (let i = 0; i < n; i++) solid[i] = label[i] >= 0.5 ? 1 : 0;
+  for (let pass = 0; pass < 2; pass++) removeIslands(solid, start, neighbours, Math.max(50, Math.floor(ISLAND_SHARE * n)));
+  for (let i = 0; i < n; i++) label[i] = solid[i];
+
+  // Soften the line over a few rings of corners.
+  for (let round = 0; round < 3; round++) label = average(label, start, neighbours);
 
   // Back to the caller's vertices.
   const out = new Float32Array(count);
@@ -237,7 +256,8 @@ function planeAxes(axis: Vec3): [Vec3, Vec3] {
  * For each corner, how far below the highest point of the arch within `radius` of it (seen down the
  * axis) it lies. Worked on a grid of `cell`-sized squares across the occlusal plane.
  */
-function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Array, radius: number, cell: number): Float32Array {
+function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Array, radius: number, cell: number, level: number, tipDepth: number):
+    { depth: Float32Array; away: Float32Array } {
   const [e1, e2] = planeAxes(axis);
   const gx = new Int32Array(n), gy = new Int32Array(n);
   let minA = Infinity, minB = Infinity, maxA = -Infinity, maxB = -Infinity;
@@ -283,7 +303,37 @@ function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Ar
   }
   const depth = new Float32Array(n);
   for (let i = 0; i < n; i++) depth[i] = reach[gy[i] * w + gx[i]] - height[i];
-  return depth;
+
+  // How far, across the plane, each square is from the biting surfaces: squares whose own top is
+  // the top around them, at the biting level. Chamfer distance, in the same units as `cell`.
+  const away = new Float32Array(w * h).fill(Infinity);
+  for (let c = 0; c < w * h; c++) if (top[c] > -Infinity && top[c] >= level && top[c] >= reach[c] - tipDepth) away[c] = 0;
+  const d1 = cell, d2 = cell * Math.SQRT2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = y * w + x;
+    let v = away[c];
+    if (x > 0) v = Math.min(v, away[c - 1] + d1);
+    if (y > 0) {
+      v = Math.min(v, away[c - w] + d1);
+      if (x > 0) v = Math.min(v, away[c - w - 1] + d2);
+      if (x < w - 1) v = Math.min(v, away[c - w + 1] + d2);
+    }
+    away[c] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const c = y * w + x;
+    let v = away[c];
+    if (x < w - 1) v = Math.min(v, away[c + 1] + d1);
+    if (y < h - 1) {
+      v = Math.min(v, away[c + w] + d1);
+      if (x < w - 1) v = Math.min(v, away[c + w + 1] + d2);
+      if (x > 0) v = Math.min(v, away[c + w - 1] + d2);
+    }
+    away[c] = v;
+  }
+  const awayOf = new Float32Array(n);
+  for (let i = 0; i < n; i++) awayOf[i] = away[gy[i] * w + gx[i]];
+  return { depth, away: awayOf };
 }
 
 /** Each vertex's neighbours along the triangles' edges, packed: neighbours[start[i]..start[i+1]). */
@@ -303,6 +353,28 @@ function adjacency(tris: Uint32Array, n: number): { start: Uint32Array; neighbou
     neighbours[fill[c]++] = a; neighbours[fill[c]++] = b;
   }
   return { start, neighbours };
+}
+
+/** Flips every connected patch of 0s or 1s smaller than `min` corners to the other value. */
+function removeIslands(solid: Uint8Array, start: Uint32Array, neighbours: Uint32Array, min: number): void {
+  const n = solid.length;
+  const seen = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  for (let s0 = 0; s0 < n; s0++) {
+    if (seen[s0]) continue;
+    const value = solid[s0];
+    let head = 0, tail = 0;
+    queue[tail++] = s0;
+    seen[s0] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      for (let e = start[i]; e < start[i + 1]; e++) {
+        const j = neighbours[e];
+        if (!seen[j] && solid[j] === value) { seen[j] = 1; queue[tail++] = j; }
+      }
+    }
+    if (tail < min) for (let k = 0; k < tail; k++) solid[queue[k]] = 1 - value;
+  }
 }
 
 /** Each value replaced by the mean of itself and its neighbours. */

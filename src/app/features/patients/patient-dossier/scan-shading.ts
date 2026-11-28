@@ -38,7 +38,7 @@ const TIP_MM = 1.5;
 /** Farther than this across the plane from a biting surface, a point is gum, in mm. */
 const AWAY_MM = 3;
 /** Within this of the top, a point is tooth whatever the gum's spreading does, in mm. */
-const KEEP_MM = 5;
+const KEEP_MM = 7;
 /** Creases deeper than this (the folds of the palate) do not stop the gum spreading, in mm. */
 const BARRIER_MM = 8;
 /** A point whose surroundings stay this share of the arch's height below its top is gum. */
@@ -128,6 +128,16 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
   const mm = archSize(points, n, axis) / ARCH_MM;
   const level = hi - LEVEL_SHARE * span;
   const { depth, away } = depthBelowTop(points, n, axis, height, TOP_RADIUS_MM * mm, 0.6 * mm, level, TIP_MM * mm);
+  // Whether a corner faces the inside of the arch (the palate or the tongue). Front teeth lean
+  // forward, so their outer faces reach well beyond the biting edge seen down the axis; only the
+  // inner side is held to the distance rule.
+  const inward = (i: number): boolean => {
+    let dx = centre[0] - points[i * 3], dy = centre[1] - points[i * 3 + 1], dz = centre[2] - points[i * 3 + 2];
+    const along = dx * axis[0] + dy * axis[1] + dz * axis[2];
+    dx -= along * axis[0]; dy -= along * axis[1]; dz -= along * axis[2];
+    const nx = outward * normals[i * 3], ny = outward * normals[i * 3 + 1], nz = outward * normals[i * 3 + 2];
+    return nx * dx + ny * dy + nz * dz > 0;
+  };
   let label: Float32Array = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const reach = depth[i] + height[i];
@@ -135,7 +145,7 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
       * smoothstep(level - 0.05 * span, level + 0.05 * span, reach)
       // Seen down the axis, a crown never reaches far beyond its biting surface; gum that stands
       // high (behind the incisors, behind the last molars) does.
-      * (1 - smoothstep((AWAY_MM - BAND_MM) * mm, (AWAY_MM + BAND_MM) * mm, away[i]));
+      * (inward(i) ? 1 - smoothstep((AWAY_MM - BAND_MM) * mm, (AWAY_MM + BAND_MM) * mm, away[i]) : 1);
   }
 
   // Spread the gum from where it is certain, over the smooth surface, up to the gum line.

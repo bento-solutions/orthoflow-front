@@ -20,7 +20,9 @@
  *       a fold inwards, so the gum is spread from where it is certain over the smooth surface and
  *       stops at that crease; the top of each crown is never reached.</li>
  *   <li>Seen down the axis, a crown never reaches far beyond its biting surface, so gum that stands
- *       high but away from it (behind the last molars, along the palate) is gum.</li>
+ *       high but away from it (behind the last molars, along the palate) is gum. A biting surface
+ *       is the top around it and close to the top farther around too: the gum just behind the
+ *       front teeth can be the highest point near it, never near the incisors' edges.</li>
  *   <li>Patches smaller than a tooth (a speck of white on the gum, a pink fissure on a crown) take
  *       the colour around them, and the edge is softened so that it reads as shading.</li>
  * </ol>
@@ -35,8 +37,17 @@ const CROWN_MM = 9;
 const BAND_MM = 1;
 /** A biting surface is within this of the top around it, in mm. */
 const TIP_MM = 1.5;
+/**
+ * And within this of the top farther around, in mm: the gum just behind the front teeth (the
+ * papilla) can be the highest point near it, but the incisors' edges a few millimetres in front
+ * stand well above it.
+ */
+const WIDE_MM = 10;
+const WIDE_TIP_MM = 3;
 /** Farther than this across the plane from a biting surface, a point is gum, in mm. */
 const AWAY_MM = 3;
+/** The same on the outer side: front teeth lean forward, so their outer faces reach farther, in mm. */
+const AWAY_OUT_MM = 6;
 /** Within this of the top, a point is tooth whatever the gum's spreading does, in mm. */
 const KEEP_MM = 7;
 /** Creases deeper than this (the folds of the palate) do not stop the gum spreading, in mm. */
@@ -127,10 +138,10 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
   // Depth below the arch's top around each point, and whether that top is at the biting level.
   const mm = archSize(points, n, axis) / ARCH_MM;
   const level = hi - LEVEL_SHARE * span;
-  const { depth, away } = depthBelowTop(points, n, axis, height, TOP_RADIUS_MM * mm, 0.6 * mm, level, TIP_MM * mm);
+  const { depth, away } = depthBelowTop(points, n, axis, height, TOP_RADIUS_MM * mm, 0.6 * mm, level, TIP_MM * mm, WIDE_MM * mm, WIDE_TIP_MM * mm);
   // Whether a corner faces the inside of the arch (the palate or the tongue). Front teeth lean
-  // forward, so their outer faces reach well beyond the biting edge seen down the axis; only the
-  // inner side is held to the distance rule.
+  // forward, so their outer faces reach well beyond the biting edge seen down the axis; the outer
+  // side is held to a looser distance rule than the inner one.
   const inward = (i: number): boolean => {
     let dx = centre[0] - points[i * 3], dy = centre[1] - points[i * 3 + 1], dz = centre[2] - points[i * 3 + 2];
     const along = dx * axis[0] + dy * axis[1] + dz * axis[2];
@@ -145,7 +156,7 @@ export function toothShare(positions: ArrayLike<number>, index: ArrayLike<number
       * smoothstep(level - 0.05 * span, level + 0.05 * span, reach)
       // Seen down the axis, a crown never reaches far beyond its biting surface; gum that stands
       // high (behind the incisors, behind the last molars) does.
-      * (inward(i) ? 1 - smoothstep((AWAY_MM - BAND_MM) * mm, (AWAY_MM + BAND_MM) * mm, away[i]) : 1);
+      * (1 - smoothstep(((inward(i) ? AWAY_MM : AWAY_OUT_MM) - BAND_MM) * mm, ((inward(i) ? AWAY_MM : AWAY_OUT_MM) + BAND_MM) * mm, away[i]));
   }
 
   // Spread the gum from where it is certain, over the smooth surface, up to the gum line.
@@ -266,7 +277,7 @@ function planeAxes(axis: Vec3): [Vec3, Vec3] {
  * For each corner, how far below the highest point of the arch within `radius` of it (seen down the
  * axis) it lies. Worked on a grid of `cell`-sized squares across the occlusal plane.
  */
-function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Array, radius: number, cell: number, level: number, tipDepth: number):
+function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Array, radius: number, cell: number, level: number, tipDepth: number, wideRadius: number, wideDepth: number):
     { depth: Float32Array; away: Float32Array } {
   const [e1, e2] = planeAxes(axis);
   const gx = new Int32Array(n), gy = new Int32Array(n);
@@ -285,39 +296,15 @@ function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Ar
     const c = gy[i] * w + gx[i];
     if (height[i] > top[c]) top[c] = height[i];
   }
-  // Highest point within the radius: a disc-shaped maximum filter, done as rows of spans.
-  const r = Math.max(1, Math.round(radius / cell));
-  const spans: number[] = [];
-  for (let dy = -r; dy <= r; dy++) spans.push(Math.floor(Math.sqrt(r * r - dy * dy)));
-  // Row maxima over each span width first, then combine rows.
-  const reach = new Float32Array(w * h).fill(-Infinity);
-  const rowMax = new Map<number, Float32Array>();
-  for (const half of new Set(spans)) {
-    const m = new Float32Array(w * h).fill(-Infinity);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let best = -Infinity;
-      for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) if (top[y * w + k] > best) best = top[y * w + k];
-      m[y * w + x] = best;
-    }
-    rowMax.set(half, m);
-  }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let best = -Infinity;
-    for (let dy = -r; dy <= r; dy++) {
-      const yy = y + dy;
-      if (yy < 0 || yy >= h) continue;
-      const v = rowMax.get(spans[dy + r])![yy * w + x];
-      if (v > best) best = v;
-    }
-    reach[y * w + x] = best;
-  }
+  const reach = discMax(top, w, h, Math.max(1, Math.round(radius / cell)));
+  const wide = discMax(top, w, h, Math.max(1, Math.round(wideRadius / cell)));
   const depth = new Float32Array(n);
   for (let i = 0; i < n; i++) depth[i] = reach[gy[i] * w + gx[i]] - height[i];
 
   // How far, across the plane, each square is from the biting surfaces: squares whose own top is
   // the top around them, at the biting level. Chamfer distance, in the same units as `cell`.
   const away = new Float32Array(w * h).fill(Infinity);
-  for (let c = 0; c < w * h; c++) if (top[c] > -Infinity && top[c] >= level && top[c] >= reach[c] - tipDepth) away[c] = 0;
+  for (let c = 0; c < w * h; c++) if (top[c] > -Infinity && top[c] >= level && top[c] >= reach[c] - tipDepth && top[c] >= wide[c] - wideDepth) away[c] = 0;
   const d1 = cell, d2 = cell * Math.SQRT2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const c = y * w + x;
@@ -344,6 +331,35 @@ function depthBelowTop(p: Float32Array, n: number, axis: Vec3, height: Float32Ar
   const awayOf = new Float32Array(n);
   for (let i = 0; i < n; i++) awayOf[i] = away[gy[i] * w + gx[i]];
   return { depth, away: awayOf };
+}
+
+/** Highest value within `r` squares of each square: a disc-shaped maximum filter, as rows of spans. */
+function discMax(top: Float32Array, w: number, h: number, r: number): Float32Array {
+  const spans: number[] = [];
+  for (let dy = -r; dy <= r; dy++) spans.push(Math.floor(Math.sqrt(r * r - dy * dy)));
+  // Row maxima over each span width first, then combine rows.
+  const rowMax = new Map<number, Float32Array>();
+  for (const half of new Set(spans)) {
+    const m = new Float32Array(w * h).fill(-Infinity);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let best = -Infinity;
+      for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) if (top[y * w + k] > best) best = top[y * w + k];
+      m[y * w + x] = best;
+    }
+    rowMax.set(half, m);
+  }
+  const out = new Float32Array(w * h).fill(-Infinity);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let best = -Infinity;
+    for (let dy = -r; dy <= r; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= h) continue;
+      const v = rowMax.get(spans[dy + r])![yy * w + x];
+      if (v > best) best = v;
+    }
+    out[y * w + x] = best;
+  }
+  return out;
 }
 
 /** Each vertex's neighbours along the triangles' edges, packed: neighbours[start[i]..start[i+1]). */

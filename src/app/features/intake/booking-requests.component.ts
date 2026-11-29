@@ -5,7 +5,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { ApiErrors } from '../../core/services/api-error.service';
 import { BOOKING_STATUSES, BookingRequest, IntakeApi } from '../../core/services/intake-api.service';
-import { refreshOnLive } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -167,6 +167,10 @@ export class BookingRequestsComponent {
       untracked(() => void this.requests.load(() => this.api.bookingRequests(status)));
     });
     refreshOnLive(['booking-request'], () => void this.requests.load(() => this.api.bookingRequests(this.status())));
+    pollEvery(() => {
+      void this.requests.load(() => this.api.bookingRequests(this.status()), { silent: true });
+      void this.counts.refreshIntake();
+    });
   }
 
   protected async openConfirm(r: BookingRequest): Promise<void> {

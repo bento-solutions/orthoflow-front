@@ -92,6 +92,13 @@ export const routes: Routes = [
             loadComponent: () => import('./features/patients/duplicates/patient-duplicates.component').then(m => m.PatientDuplicatesComponent),
           },
           {
+            // Before ':id', so staff working in Patients can review self-registrations directly here too.
+            path: 'registrations',
+            title: 'INT.TABS.REGISTRATIONS',
+            canActivate: [permissionGuard('BOOKING_REVIEW')],
+            loadComponent: () => import('./features/intake/registrations.component').then(m => m.RegistrationsComponent),
+          },
+          {
             path: ':id',
             title: 'PATIENTS.DOSSIER.TITLE',
             loadComponent: () => import('./features/patients/patient-dossier/patient-dossier.component').then(m => m.PatientDossierComponent),

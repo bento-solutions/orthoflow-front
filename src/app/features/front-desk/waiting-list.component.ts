@@ -7,6 +7,7 @@ import { ApiErrors } from '../../core/services/api-error.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
+import { pollEvery } from '../../core/services/live-refresh';
 import { PermissionService } from '../../core/services/permission.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -159,10 +160,11 @@ export class WaitingListComponent {
   constructor() {
     void this.reload();
     inject(LiveEventsService).of('waiting-list', 'appointment').pipe(takeUntilDestroyed()).subscribe(() => void this.reload());
+    pollEvery(() => void this.reload({ silent: true }));
   }
 
-  private reload(): Promise<boolean> {
-    return this.entries.load(() => this.api.waitingList());
+  private reload(options?: { silent?: boolean }): Promise<boolean> {
+    return this.entries.load(() => this.api.waitingList(), options);
   }
 
   protected pill(urgency: string): string {

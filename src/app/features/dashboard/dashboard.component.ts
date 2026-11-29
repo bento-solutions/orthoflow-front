@@ -19,6 +19,7 @@ import { Appointment } from '../../core/models/patient.model';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { StatusPillComponent } from '../../shared/ui/status-pill.component';
 import { describedChart } from '../../core/utils/chart-summary';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 
 /* ApexCharts is configured in JavaScript and cannot resolve CSS custom
    properties, so these three token values are mirrored here. They are the
@@ -295,9 +296,18 @@ export class DashboardComponent implements OnInit {
     { key: 'DASHBOARD.ACTION_STOCK', link: '/stock', icon: 'box' },
   ];
 
+  constructor() {
+    refreshOnLive(['appointment', 'patient', 'registration'], () => this.refreshDashboard(true));
+    pollEvery(() => this.refreshDashboard(true));
+  }
+
   ngOnInit(): void {
+    this.refreshDashboard(false);
+  }
+
+  private refreshDashboard(silent: boolean): void {
     this.directory.kpis().then((k) => this.patientKpis.set(k)).catch(() => undefined);
-    this.scheduleService.refreshAppointments();
+    this.scheduleService.refreshAppointments(undefined, { silent });
   }
 
   // ── Derived figures ──────────────────────────────────────────────────

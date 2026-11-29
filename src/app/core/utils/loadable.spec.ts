@@ -67,6 +67,25 @@ describe('loadable', () => {
     await state.load(async () => 1);
     expect(state.failed()).toBe(false);
   });
+
+  it('keeps background poll failures quiet when silent is true', async () => {
+    const state = make<string[]>(['initial']);
+    const pending = state.load(async () => ['fresh'], { silent: true });
+    expect(state.loading()).toBe(false);
+    await pending;
+    expect(state.data()).toEqual(['fresh']);
+
+    const ok = await state.load(
+      async () => {
+        throw new HttpErrorResponse({ status: 0 });
+      },
+      { silent: true },
+    );
+    expect(ok).toBe(false);
+    expect(state.data()).toEqual(['fresh']);
+    expect(state.failed()).toBe(false);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });
 
 describe('ApiErrors', () => {

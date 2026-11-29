@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ApiErrors } from '../../core/services/api-error.service';
-import { refreshOnLive } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { OperationsApi, StaffPerson, ThreadDetail, ThreadRow } from '../../core/services/operations-api.service';
 import { loadable } from '../../core/utils/loadable';
@@ -122,6 +122,10 @@ export class MessagesComponent {
       if (id) {
         void this.open(id);
       }
+    });
+    pollEvery(() => {
+      void this.threads.load(() => this.api.threads(), { silent: true });
+      void this.counts.refreshMessages();
     });
   }
 

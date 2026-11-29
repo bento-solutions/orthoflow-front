@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ApiErrors } from '../../core/services/api-error.service';
-import { refreshOnLive } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { InboxMessage, MessagingApi } from '../../core/services/messaging-api.service';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { loadable } from '../../core/utils/loadable';
@@ -69,10 +69,14 @@ export class WhatsappInboxComponent {
       untracked(() => void this.inbox.load(() => this.api.inbox(only, 100, landing, urgent)));
     });
     refreshOnLive(['whatsapp-inbox', 'whatsapp-urgent'], () => void this.reload());
+    pollEvery(() => {
+      void this.reload({ silent: true });
+      void this.counts.refreshInbox();
+    });
   }
 
-  private reload(): Promise<boolean> {
-    return this.inbox.load(() => this.api.inbox(this.unhandledOnly(), 100, this.landingPageOnly(), this.urgentOnly()));
+  private reload(options?: { silent?: boolean }): Promise<boolean> {
+    return this.inbox.load(() => this.api.inbox(this.unhandledOnly(), 100, this.landingPageOnly(), this.urgentOnly()), options);
   }
 
   protected async handle(message: InboxMessage): Promise<void> {

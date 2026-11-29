@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../../core/services/api-error.service';
-import { refreshOnLive } from '../../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../../core/services/live-refresh';
 import { PractitionerService } from '../../../core/services/practitioner.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { loadable } from '../../../core/utils/loadable';
@@ -208,6 +208,11 @@ export class PatientDuplicatesComponent {
     refreshOnLive(['patient'], () => {
       if (!this.pending()) {
         void this.reload();
+      }
+    });
+    pollEvery(() => {
+      if (!this.pending()) {
+        void this.pairs.load(() => this.api.duplicates(), { silent: true });
       }
     });
   }

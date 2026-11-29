@@ -33,17 +33,26 @@ export class ScheduleService {
    * filtered client-side to render a single day (audit II.8/VI.4). Pass an
    * explicit range for a narrower or wider fetch.
    */
-  refreshAppointments(range?: { from: Date; to: Date }): void {
+  refreshAppointments(range?: { from: Date; to: Date }, options?: { silent?: boolean }): void {
     const effectiveRange = range ?? this.defaultRange();
-    this.loadingSignal.set(true);
-    this.errorSignal.set(null);
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      this.loadingSignal.set(true);
+      this.errorSignal.set(null);
+    }
     this.api.getAppointments(effectiveRange)
-      .pipe(finalize(() => this.loadingSignal.set(false)))
+      .pipe(finalize(() => {
+        if (!silent) {
+          this.loadingSignal.set(false);
+        }
+      }))
       .subscribe({
         next: (apps) => this.appointmentsSignal.set(apps),
         error: (err) => {
           console.error('Failed to load appointments', err);
-          this.errorSignal.set('Failed to load appointments.');
+          if (!silent) {
+            this.errorSignal.set('Failed to load appointments.');
+          }
         }
       });
   }

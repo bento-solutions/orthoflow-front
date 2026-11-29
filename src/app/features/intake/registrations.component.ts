@@ -4,7 +4,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../core/services/api-error.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { IntakeApi, PendingRegistration } from '../../core/services/intake-api.service';
-import { refreshOnLive } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { ToastService } from '../../core/services/toast.service';
 import { loadable } from '../../core/utils/loadable';
@@ -73,6 +73,10 @@ export class RegistrationsComponent {
   constructor() {
     void this.pending.load(() => this.api.pendingRegistrations());
     refreshOnLive(['registration'], () => void this.pending.load(() => this.api.pendingRegistrations()));
+    pollEvery(() => {
+      void this.pending.load(() => this.api.pendingRegistrations(), { silent: true });
+      void this.counts.refreshIntake();
+    });
   }
 
   /** The filled-in fields as label/value pairs, leaving out what was not answered. */

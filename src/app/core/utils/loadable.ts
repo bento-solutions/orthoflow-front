@@ -2,13 +2,18 @@ import { WritableSignal, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, isObservable } from 'rxjs';
 import { ApiErrors } from '../services/api-error.service';
 
+export interface LoadOptions {
+  /** Background refresh: keep existing UI quiet (no loading indicator or error toast). */
+  silent?: boolean;
+}
+
 export interface Loadable<T> {
   data: WritableSignal<T>;
   loading: WritableSignal<boolean>;
   /** True after a load that failed, until the next one succeeds. The error itself was already shown. */
   failed: WritableSignal<boolean>;
   /** Runs the request, keeping the old data on screen while it runs and after it fails. */
-  load(source: () => Observable<T> | Promise<T>): Promise<boolean>;
+  load(source: () => Observable<T> | Promise<T>, options?: LoadOptions): Promise<boolean>;
 }
 
 /**
@@ -31,9 +36,12 @@ export function loadable<T>(initial: T): Loadable<T> {
     data,
     loading,
     failed,
-    async load(source) {
+    async load(source, options) {
       const mine = ++latest;
-      loading.set(true);
+      const silent = options?.silent ?? false;
+      if (!silent) {
+        loading.set(true);
+      }
       try {
         const result = source();
         const value = isObservable(result) ? await firstValueFrom(result) : await result;
@@ -43,13 +51,13 @@ export function loadable<T>(initial: T): Loadable<T> {
         }
         return true;
       } catch (error) {
-        if (mine === latest) {
+        if (mine === latest && !silent) {
           failed.set(true);
           errors.report(error);
         }
         return false;
       } finally {
-        if (mine === latest) {
+        if (mine === latest && !silent) {
           loading.set(false);
         }
       }

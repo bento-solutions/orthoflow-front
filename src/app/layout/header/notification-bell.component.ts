@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, inject, signal } from '@angular/co
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Notification, NotificationService, notificationLink } from '../../core/services/notification.service';
+import { pollEvery } from '../../core/services/live-refresh';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
@@ -23,7 +24,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
       </button>
       @if (open()) {
         <div role="dialog" [attr.aria-label]="'COMMON.NOTIFICATIONS' | translate"
-          class="absolute end-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-ink-200 bg-surface shadow-lg">
+          class="absolute end-0 z-[var(--z-overlay)] mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-ink-200 bg-surface shadow-lg">
           <div class="flex items-center justify-between border-b border-ink-100 px-3 py-2">
             <h2 class="text-sm font-bold text-ink-900">{{ 'COMMON.NOTIFICATIONS' | translate }}</h2>
             @if (notifications.unread() > 0) {
@@ -60,6 +61,14 @@ export class NotificationBellComponent {
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly open = signal(false);
+
+  constructor() {
+    pollEvery(() => {
+      if (this.open()) {
+        void this.notifications.load();
+      }
+    });
+  }
 
   protected toggle(): void {
     this.open.update(v => !v);

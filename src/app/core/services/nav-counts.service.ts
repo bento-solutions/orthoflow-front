@@ -4,6 +4,7 @@ import { MessagingApi } from './messaging-api.service';
 import { OperationsApi, TaskCount } from './operations-api.service';
 import { AuthService } from './auth.service';
 import { LiveEventsService } from './live-events.service';
+import { pollEvery } from './live-refresh';
 import { PermissionService } from './permission.service';
 
 const NO_TASKS: TaskCount = { open: 0, overdue: 0, dueToday: 0 };
@@ -56,6 +57,11 @@ export class NavCounts {
     this.live.of('staff-message').subscribe(() => void this.refreshMessages());
     this.live.of('whatsapp-inbox', 'whatsapp-urgent').subscribe(() => void this.refreshInbox());
     this.live.of('booking-request', 'registration').subscribe(() => void this.refreshIntake());
+    pollEvery(() => {
+      if (this.auth.token()) {
+        void this.refreshAll();
+      }
+    });
   }
 
   async refreshAll(): Promise<void> {

@@ -5,6 +5,7 @@ import { api } from '../api/url';
 import type { Wire } from '../api/wire';
 import { AuthService } from './auth.service';
 import { LiveEventsService } from './live-events.service';
+import { pollEvery } from './live-refresh';
 
 export type Notification = Wire<'NotificationRow'>;
 
@@ -60,6 +61,11 @@ export class NotificationService {
     });
     this.live.of('notification').subscribe(() => {
       void this.refreshCount();
+    });
+    pollEvery(() => {
+      if (this.auth.token()) {
+        void this.refreshCount();
+      }
     });
   }
 

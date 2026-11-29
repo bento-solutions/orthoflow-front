@@ -16,6 +16,7 @@ import { PractitionerService } from '../../core/services/practitioner.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService, APPOINTMENT_STATUSES, AppointmentType } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
+import { pollEvery } from '../../core/services/live-refresh';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogDirective } from '../../shared/ui/dialog.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
@@ -906,6 +907,7 @@ export class ScheduleComponent {
 
     // Someone at the front desk checking a patient in changes this screen too.
     this.live.of('appointment').pipe(takeUntilDestroyed()).subscribe(() => this.scheduleService.refreshAppointments());
+    pollEvery(() => this.scheduleService.refreshAppointments(undefined, { silent: true }));
 
     this.openBookingFromAddress();
   }

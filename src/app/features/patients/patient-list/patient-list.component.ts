@@ -9,7 +9,8 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConsultationService } from '../../../core/consultation/consultation.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { PractitionerService } from '../../../core/services/practitioner.service';
-import { refreshOnLive } from '../../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../../core/services/live-refresh';
+import { NavCounts } from '../../../core/services/nav-counts.service';
 import { loadable } from '../../../core/utils/loadable';
 import { MoneyPipe, NumPipe } from '../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../shared/ui/icon.component';
@@ -37,6 +38,12 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     <div class="anim-rise">
       <app-page-header>
         <div page-actions class="contents">
+          @if (canReviewRegistrations()) {
+            <a class="btn btn-secondary" routerLink="registrations">
+              {{ 'INT.TABS.REGISTRATIONS' | translate }}
+              @if (counts.registrations() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ counts.registrations() }}</span> }
+            </a>
+          }
           @if (canMerge()) {
             <a class="btn btn-secondary" routerLink="duplicates" data-tour="patients-duplicates">
               {{ 'PAT.DUPLICATES' | translate }}
@@ -322,6 +329,7 @@ export class PatientListComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   protected readonly practitioners = inject(PractitionerService);
+  protected readonly counts = inject(NavCounts);
   readonly consultation = inject(ConsultationService);
 
   readonly quickOpen = signal(false);
@@ -356,6 +364,7 @@ export class PatientListComponent {
   protected readonly duplicateCount = signal(0);
 
   protected readonly canMerge = computed(() => this.permissions.can('PATIENT_MERGE'));
+  protected readonly canReviewRegistrations = computed(() => this.permissions.can('BOOKING_REVIEW'));
   protected readonly canSeeMoney = computed(() => this.permissions.can('BILLING_READ'));
   protected readonly rows = computed<DirectoryRow[]>(() => this.directory.data()?.content ?? []);
   /** The filters behind the Filters button, and how many of them are on. */
@@ -402,6 +411,13 @@ export class PatientListComponent {
     });
     // A patient created or changed from another screen (the front desk, an online registration) appears without a refresh.
     refreshOnLive(['patient', 'registration'], () => void this.directory.load(() => this.directoryApi.list(this.query())));
+    pollEvery(() => {
+      void this.directory.load(() => this.directoryApi.list(this.query()), { silent: true });
+      this.directoryApi.kpis().then(k => this.kpis.set(k)).catch(() => undefined);
+      if (this.permissions.can('PATIENT_MERGE')) {
+        this.directoryApi.duplicates().then(d => this.duplicateCount.set(d.length)).catch(() => undefined);
+      }
+    });
   }
 
   protected setStatus(value: string): void {

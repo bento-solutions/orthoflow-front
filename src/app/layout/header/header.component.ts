@@ -30,7 +30,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
   imports: [TranslateModule, IconComponent, NotificationBellComponent, BreadcrumbsComponent, RouterLink, CanDirective],
   template: `
     <header
-      class="z-20 flex h-16 flex-nowrap items-center justify-between gap-x-3 border-b border-ink-100 bg-surface/85 px-4 backdrop-blur-md md:sticky md:top-0 md:gap-x-4 md:px-6"
+      class="relative z-[25] flex h-16 flex-nowrap items-center justify-between gap-x-3 border-b border-ink-100 bg-surface/85 px-4 backdrop-blur-md md:sticky md:top-0 md:gap-x-4 md:px-6"
     >
       <!-- One row at every width: the trail truncates, the search folds to an icon under 1280 px
            and the date goes under 1024 px, rather than the bar wrapping and clipping (P0-6). -->

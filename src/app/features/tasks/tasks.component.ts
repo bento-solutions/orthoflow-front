@@ -9,7 +9,7 @@ import { InsuranceFormsApi } from '../../core/services/insurance-forms-api.servi
 import { PrescriptionsApi } from '../../core/services/prescriptions-api.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NavCounts } from '../../core/services/nav-counts.service';
-import { refreshOnLive } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { ASSIGNEE_ROLES, MyTasks, OperationsApi, StaffPerson, TASK_PRIORITIES, Task, TaskInput } from '../../core/services/operations-api.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { formState } from '../../core/utils/form-state';
@@ -211,13 +211,17 @@ export class TasksComponent {
       untracked(() => void this.reload(view, status, assignee));
     });
     refreshOnLive(['task'], () => void this.reload(this.view(), this.status(), this.assigneeFilter()));
+    pollEvery(() => {
+      void this.reload(this.view(), this.status(), this.assigneeFilter(), { silent: true });
+      void this.counts.refreshTasks();
+    });
   }
 
-  private async reload(view: 'mine' | 'all', status: string, assignee: string): Promise<void> {
+  private async reload(view: 'mine' | 'all', status: string, assignee: string, options?: { silent?: boolean }): Promise<void> {
     if (view === 'mine') {
-      await this.mine.load(() => this.api.myTasks());
+      await this.mine.load(() => this.api.myTasks(), options);
     } else if (this.permissions.can('TASKS_ADMIN')) {
-      await this.all.load(() => this.api.allTasks({ status, assigneeId: assignee }));
+      await this.all.load(() => this.api.allTasks({ status, assigneeId: assignee }), options);
     }
   }
 

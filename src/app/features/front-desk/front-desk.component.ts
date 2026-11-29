@@ -7,6 +7,7 @@ import { merge } from 'rxjs';
 import { ApiErrors } from '../../core/services/api-error.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
+import { pollEvery } from '../../core/services/live-refresh';
 import { PermissionService } from '../../core/services/permission.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
 import { formState } from '../../core/utils/form-state';
@@ -295,8 +296,7 @@ export class FrontDeskComponent {
     const destroyRef = inject(DestroyRef);
     // The server says when anything on this screen changed; a quiet minute also refreshes, because waiting times grow on their own.
     merge(this.live.of('appointment', 'waiting-list', 'agenda-config')).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => void this.reload());
-    const timer = setInterval(() => void this.reload(), 60_000);
-    destroyRef.onDestroy(() => clearInterval(timer));
+    pollEvery(() => void this.reload({ silent: true }));
   }
 
   /** Hands the plan a patient to seat; free seats light up and the next click places them. */
@@ -309,12 +309,15 @@ export class FrontDeskComponent {
     return waitTone(w.waitMinutes);
   }
 
-  protected async reload(): Promise<void> {
+  protected async reload(options?: { silent?: boolean }): Promise<void> {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-    await Promise.all([this.board.load(() => this.api.board()), this.today.load(() => this.api.appointmentsBetween(start, end))]);
+    await Promise.all([
+      this.board.load(() => this.api.board(), options),
+      this.today.load(() => this.api.appointmentsBetween(start, end), options),
+    ]);
   }
 
   private async act(action: () => Promise<unknown>): Promise<void> {

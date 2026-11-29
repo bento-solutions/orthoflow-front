@@ -178,6 +178,9 @@
       "MALOCCLUSION": "سوء الإطباق",
       "FACIAL_ANALYSIS": "تحليل الوجه",
       "TREATMENT_PLAN": "خطة العلاج",
+      "PRINT_DEVIS": "بيان تقديري PDF",
+      "PRINT_PLAN": "خطة العلاج PDF",
+      "PRINT_REPORT": "طباعة التقرير",
       "REGISTRATION_TITLE": "تسجيل مريض جديد",
       "REGISTRATION_SUBTITLE": "أدخل تفاصيل المريض لإنشاء ملف جديد",
       "EDIT_DOSSIER": "تعديل ملف المريض",
@@ -1961,6 +1964,8 @@
       "CITY": "المدينة",
       "PHONE": "الهاتف",
       "WEBSITE": "الموقع الإلكتروني",
+      "GOOGLE_MAPS_URL": "رابط موقع العيادة على خرائط غوغل",
+      "GOOGLE_MAPS_URL_HINT": "يُرسل في رسائل تأكيد الموعد عبر واتساب. إذا تُرك فارغاً، يُنشأ رابط بحث تلقائياً من العنوان والمدينة.",
       "LEGAL": "البيانات القانونية",
       "LEGAL_HINT": "تطبع في تذييل كل وثيقة. لا يظهر رقم الحساب البنكي (RIB) إلا على الفواتير ومذكرات الأتعاب.",
       "PATENTE": "الرخصة",
@@ -2815,9 +2820,18 @@
     },
     "PURPOSES": {
       "APPOINTMENT_REMINDER": "تذكير بموعد",
+      "APPOINTMENT_PRE30_CHECK": "تحقق قبل 30 دقيقة",
+      "APPOINTMENT_ARRIVAL_CHECK": "تحقق من الوصول",
+      "APPOINTMENT_ASK_IF_LATE": "سؤال عن التأخر",
+      "APPOINTMENT_LATE_SUGGEST_TIME": "اقتراح موعد جديد",
+      "APPOINTMENT_LATE_NO_SLOTS": "تسجيل التأخر",
+      "APPOINTMENT_CONFIRMATION_THANKS": "شكر على التأكيد",
+      "APPOINTMENT_ARRIVED_SEATED": "تسجيل الحضور والجلوس",
       "APPOINTMENT_CONFIRMED": "تأكيد موعد",
       "APPOINTMENT_CANCELLED": "إلغاء موعد",
       "INSTALMENT_REMINDER": "تذكير بقسط",
+      "INVOICE_DUE_REMINDER": "تذكير باستحقاق فاتورة",
+      "PATIENT_DOCUMENT": "مستند مطبوع",
       "RECALL": "دعوة للمتابعة",
       "SURVEY_REQUEST": "استطلاع الرضا",
       "BOOKING_RECEIVED": "استلام طلب",
@@ -2915,6 +2929,11 @@
     }
   },
   "PUB": {
+    "DOC": {
+      "TITLE": "مستندكم",
+      "READY_TITLE": "مستندكم جاهز",
+      "DOWNLOAD": "تحميل ملف PDF"
+    },
     "INVALID_TITLE": "هذا الرابط لم يعد صالحاً",
     "INVALID_TEXT": "ربما انتهت صلاحيته أو استُبدل. يرجى الاتصال بالعيادة مباشرة.",
     "FIRST_NAME": "الاسم الشخصي",
@@ -2949,7 +2968,7 @@
       "DONE_CONFIRMED_TITLE": "تم تأكيد الموعد",
       "DONE_CONFIRMED_TEXT": "تم حجز موعدكم بنجاح. تم إرسال رسالة تأكيد عبر واتساب تتضمن جميع التفاصيل.",
       "REG_CTA": "بسّط استشارتك بملء استمارة المريض هذه",
-      "REG_SUPPORTING": "يستغرق حوالي 5 دقائق.",
+      "REG_SUPPORTING": "اختياري — يستغرق حوالي 5 دقائق.",
       "REG_ALREADY_DONE": "تم استكمال استمارة المريض الخاصة بكم مسبقاً.",
       "REG_SENT_WHATSAPP": "حفاظاً على خصوصيتكم، تم إرسال رابط استمارة المريض عبر واتساب فقط.",
       "CAPTCHA_REQUIRED": "يرجى إتمام التحقق الأمني.",
@@ -4866,6 +4885,9 @@
     "POSITION": "{{at}} من {{of}}",
     "OPEN": "ملء الشاشة",
     "OPEN_HINT": "عرض الصورة بملء الشاشة"
+  },
+  "WHATSAPP": {
+    "DOC_SENT": "تم تحميل المستند وجدولته للإرسال عبر واتساب."
   },
   "CHART_WINDOW": {
     "TITLE": "المخطط ثلاثي الأبعاد",

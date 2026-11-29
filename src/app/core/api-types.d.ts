@@ -971,7 +971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["download"];
+        get: operations["download_1"];
         put?: never;
         post?: never;
         delete: operations["delete_8"];
@@ -1627,7 +1627,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_2"];
+        get: operations["pdf_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2443,7 +2443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_1"];
+        get: operations["pdf_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2653,6 +2653,22 @@ export interface paths {
         };
         get?: never;
         put: operations["updateTooth"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patientId}/devis/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3260,6 +3276,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/documents/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7957,7 +7989,7 @@ export interface components {
             /** Format: uuid */
             patientId?: string;
             /** @enum {string} */
-            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
             recipient?: string;
             /** Format: date-time */
             scheduledFor?: string;
@@ -8108,7 +8140,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
             read?: boolean;
             /** Format: uuid */
             relatedId?: string;
@@ -9065,7 +9097,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP" | "IN_APP";
             language: string;
             /** @enum {string} */
-            purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+            purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
             subject?: string;
         };
         ProcedureActivity: {
@@ -9102,6 +9134,7 @@ export interface components {
             defaultLanguage?: string;
             /** Format: email */
             email?: string;
+            googleMapsUrl?: string;
             ice?: string;
             inpe?: string;
             legalName?: string;
@@ -10110,7 +10143,7 @@ export interface components {
             customised?: boolean;
             language?: string;
             /** @enum {string} */
-            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+            purpose?: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
             subject?: string;
         };
         TemplateUpsert: {
@@ -10120,7 +10153,7 @@ export interface components {
             channel: "EMAIL" | "WHATSAPP" | "IN_APP";
             language: string;
             /** @enum {string} */
-            purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+            purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
             subject?: string;
         };
         ThreadDetail: {
@@ -11977,7 +12010,9 @@ export interface operations {
     };
     document: {
         parameters: {
-            query?: never;
+            query?: {
+                sendWhatsApp?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12591,7 +12626,7 @@ export interface operations {
             };
         };
     };
-    download: {
+    download_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -13746,10 +13781,11 @@ export interface operations {
             };
         };
     };
-    pdf_2: {
+    pdf_3: {
         parameters: {
             query?: {
                 lang?: string;
+                sendWhatsApp?: boolean;
             };
             header?: never;
             path: {
@@ -14403,7 +14439,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
+                purpose: "APPOINTMENT_REMINDER" | "APPOINTMENT_PRE30_CHECK" | "APPOINTMENT_ARRIVAL_CHECK" | "APPOINTMENT_ASK_IF_LATE" | "APPOINTMENT_LATE_SUGGEST_TIME" | "APPOINTMENT_LATE_NO_SLOTS" | "APPOINTMENT_CONFIRMATION_THANKS" | "APPOINTMENT_ARRIVED_SEATED" | "APPOINTMENT_CONFIRMED" | "APPOINTMENT_CANCELLED" | "INSTALMENT_REMINDER" | "INVOICE_DUE_REMINDER" | "PATIENT_DOCUMENT" | "RECALL" | "SURVEY_REQUEST" | "BOOKING_RECEIVED" | "BOOKING_CONFIRMED" | "BOOKING_DECLINED" | "REGISTRATION_INVITE" | "STAFF_INVITE" | "PASSWORD_RESET" | "LAB_ORDER_RECEIVED" | "CHEQUE_REJECTED" | "TASK_ASSIGNED" | "INTERNAL_MESSAGE" | "URGENT_ALERT" | "TEST" | "GENERIC";
                 channel: "EMAIL" | "WHATSAPP" | "IN_APP";
                 language: string;
             };
@@ -15191,10 +15227,11 @@ export interface operations {
             };
         };
     };
-    pdf_1: {
+    pdf_2: {
         parameters: {
             query?: {
                 lang?: string;
+                sendWhatsApp?: boolean;
             };
             header?: never;
             path: {
@@ -15668,6 +15705,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DentalChartResponse"];
+                };
+            };
+        };
+    };
+    pdf_1: {
+        parameters: {
+            query?: {
+                lang?: string;
+                sendWhatsApp?: boolean;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -16593,7 +16655,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                purpose: "BOOKING" | "REGISTRATION" | "SURVEY";
+                purpose: "BOOKING" | "REGISTRATION" | "SURVEY" | "DOCUMENT";
             };
             cookie?: never;
         };
@@ -16617,7 +16679,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                purpose: "BOOKING" | "REGISTRATION" | "SURVEY";
+                purpose: "BOOKING" | "REGISTRATION" | "SURVEY" | "DOCUMENT";
             };
             cookie?: never;
         };
@@ -16826,6 +16888,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookingPublicConfig"];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -17144,6 +17228,7 @@ export interface operations {
         parameters: {
             query?: {
                 lang?: string;
+                sendWhatsApp?: boolean;
             };
             header?: never;
             path: {

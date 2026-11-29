@@ -178,6 +178,9 @@
       "MALOCCLUSION": "Malocclusion",
       "FACIAL_ANALYSIS": "Facial analysis",
       "TREATMENT_PLAN": "Treatment plan",
+      "PRINT_DEVIS": "Quote PDF",
+      "PRINT_PLAN": "Plan PDF",
+      "PRINT_REPORT": "Print report",
       "REGISTRATION_TITLE": "New patient registration",
       "REGISTRATION_SUBTITLE": "Enter patient details to create a new dossier",
       "EDIT_DOSSIER": "Edit patient dossier",
@@ -1961,6 +1964,8 @@
       "CITY": "City",
       "PHONE": "Phone",
       "WEBSITE": "Website",
+      "GOOGLE_MAPS_URL": "Google Maps location link",
+      "GOOGLE_MAPS_URL_HINT": "Sent in WhatsApp booking confirmations. If blank, a Google Maps search link is built from your address and city.",
       "LEGAL": "Legal details",
       "LEGAL_HINT": "Printed in the footer of every document. The RIB only goes on invoices and fee notes.",
       "PATENTE": "Business licence",
@@ -2815,9 +2820,18 @@
     },
     "PURPOSES": {
       "APPOINTMENT_REMINDER": "Appointment reminder",
+      "APPOINTMENT_PRE30_CHECK": "30-min pre-visit check",
+      "APPOINTMENT_ARRIVAL_CHECK": "Arrival check",
+      "APPOINTMENT_ASK_IF_LATE": "Late check",
+      "APPOINTMENT_LATE_SUGGEST_TIME": "Suggested new time",
+      "APPOINTMENT_LATE_NO_SLOTS": "Delay noted",
+      "APPOINTMENT_CONFIRMATION_THANKS": "Confirmation thanks",
+      "APPOINTMENT_ARRIVED_SEATED": "Arrived & seated",
       "APPOINTMENT_CONFIRMED": "Appointment confirmed",
       "APPOINTMENT_CANCELLED": "Appointment cancelled",
       "INSTALMENT_REMINDER": "Instalment reminder",
+      "INVOICE_DUE_REMINDER": "Invoice due reminder",
+      "PATIENT_DOCUMENT": "Printed document",
       "RECALL": "Recall",
       "SURVEY_REQUEST": "Satisfaction survey",
       "BOOKING_RECEIVED": "Request received",
@@ -2915,6 +2929,11 @@
     }
   },
   "PUB": {
+    "DOC": {
+      "TITLE": "Your document",
+      "READY_TITLE": "Your document is ready",
+      "DOWNLOAD": "Download PDF"
+    },
     "INVALID_TITLE": "This link is no longer valid",
     "INVALID_TEXT": "It may have expired or been replaced. Please contact the clinic directly.",
     "FIRST_NAME": "First name",
@@ -2949,7 +2968,7 @@
       "DONE_CONFIRMED_TITLE": "Appointment confirmed",
       "DONE_CONFIRMED_TEXT": "Your appointment is booked. A confirmation with all details has been sent to you on WhatsApp.",
       "REG_CTA": "Make your consultation simple by filling this patient form",
-      "REG_SUPPORTING": "Takes about 5 minutes.",
+      "REG_SUPPORTING": "Optional — takes about 5 minutes.",
       "REG_ALREADY_DONE": "Your patient registration form is already completed.",
       "REG_SENT_WHATSAPP": "For your privacy, your patient form link was sent only to your WhatsApp number.",
       "CAPTCHA_REQUIRED": "Please complete the security check.",
@@ -4866,6 +4885,9 @@
     "POSITION": "{{at}} of {{of}}",
     "OPEN": "Full screen",
     "OPEN_HINT": "Show the image full screen"
+  },
+  "WHATSAPP": {
+    "DOC_SENT": "Document downloaded and queued for WhatsApp."
   },
   "CHART_WINDOW": {
     "TITLE": "3D chart",

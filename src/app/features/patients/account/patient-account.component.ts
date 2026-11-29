@@ -4,10 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../../core/services/api-error.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { DownloadService } from '../../../core/services/download.service';
 import { Account, FinanceApi, PAYMENT_METHODS, PLAN_FREQUENCIES, PaymentMethod, PaymentPlan, Receipt } from '../../../core/services/finance-api.service';
+import { LanguageService } from '../../../core/services/language.service';
 import { refreshOnLive } from '../../../core/services/live-refresh';
 import { PractitionerService } from '../../../core/services/practitioner.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { InvoiceService } from '../../billing/services/invoice.service';
+import { issueAndDownloadInvoicePdf } from '../../../core/utils/invoice-pdf';
 import { formState } from '../../../core/utils/form-state';
 import { isoDate } from '../../../core/utils/format';
 import { loadable } from '../../../core/utils/loadable';
@@ -44,6 +48,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
         <h2 class="text-lg font-bold text-ink-900">{{ 'ACC.TITLE' | translate }}</h2>
         <div class="flex flex-wrap gap-2">
           <button *appCan="'BILLING_WRITE'" type="button" class="btn btn-primary btn-sm" (click)="openReceipt()"><app-icon name="wallet" [size]="15" /> {{ 'ACC.RECORD' | translate }}</button>
+          <button *appCan="'BILLING_READ'" type="button" class="btn btn-secondary btn-sm" (click)="printDevis()"><app-icon name="print" [size]="15" /> {{ 'PATIENTS.DOSSIER.PRINT_DEVIS' | translate }}</button>
           @if (hasCredit() && open().length > 0) {
             <button *appCan="'BILLING_WRITE'" type="button" class="btn btn-secondary btn-sm" (click)="openCredit()">{{ 'ACC.APPLY_CREDIT' | translate }}</button>
           }
@@ -78,9 +83,14 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
                     <td class="cell-num">{{ i.paid | money }}</td>
                     <td class="cell-num" [class.font-bold]="i.balance > 0">{{ i.balance | money }}</td>
                     <td class="cell-actions">
-                      @if (i.balance > 0 && i.status !== 'CANCELLED') {
-                        <button *appCan="'BILLING_WRITE'" type="button" class="btn btn-secondary btn-sm" (click)="openReceipt(i.id, i.balance)" [attr.aria-label]="'ACC.PAY_INVOICE' | translate: { number: i.invoiceNumber }">{{ 'ACC.RECORD' | translate }}</button>
-                      }
+                      <div class="flex justify-end gap-1">
+                        <button *appCan="'BILLING_READ'" type="button" class="btn btn-ghost btn-sm" (click)="printInvoice(i)" [attr.aria-label]="'PDF — ' + i.invoiceNumber">
+                          <app-icon name="print" [size]="14" /> PDF
+                        </button>
+                        @if (i.balance > 0 && i.status !== 'CANCELLED') {
+                          <button *appCan="'BILLING_WRITE'" type="button" class="btn btn-secondary btn-sm" (click)="openReceipt(i.id, i.balance)" [attr.aria-label]="'ACC.PAY_INVOICE' | translate: { number: i.invoiceNumber }">{{ 'ACC.RECORD' | translate }}</button>
+                        }
+                      </div>
                     </td>
                   </tr>
                 } @empty {
@@ -341,6 +351,9 @@ export class PatientAccountComponent {
   private readonly confirm = inject(ConfirmDialogService);
   private readonly translate = inject(TranslateService);
   private readonly moneyPipe = new MoneyPipe();
+  private readonly downloads = inject(DownloadService, { optional: true });
+  private readonly language = inject(LanguageService, { optional: true });
+  private readonly invoices = inject(InvoiceService, { optional: true });
   protected readonly practitioners = inject(PractitionerService);
 
   protected readonly methods = PAYMENT_METHODS;
@@ -523,6 +536,34 @@ export class PatientAccountComponent {
       this.errors.report(error);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected async printDevis(): Promise<void> {
+    if (!this.downloads) return;
+    try {
+      const lang = this.language?.currentLang() ?? 'fr';
+      await this.downloads.download(`/patients/${this.patientId()}/devis/pdf`, { lang }, 'devis');
+      this.toast.success(this.translate.instant('WHATSAPP.DOC_SENT'));
+    } catch (error) {
+      this.errors.report(error, 'COMMON.EXPORT_FAILED');
+    }
+  }
+
+  protected async printInvoice(inv: Account['invoices'][number]): Promise<void> {
+    if (!this.downloads || !this.invoices) return;
+    try {
+      const lang = this.language?.currentLang() ?? 'fr';
+      await issueAndDownloadInvoicePdf(
+        id => this.invoices!.issueInvoice(id),
+        this.downloads,
+        { id: inv.id, invoiceNumber: inv.invoiceNumber, status: inv.status } as never,
+        lang,
+      );
+      this.toast.success(this.translate.instant('WHATSAPP.DOC_SENT'));
+      await this.reload(this.patientId());
+    } catch (error) {
+      this.errors.report(error, 'COMMON.EXPORT_FAILED');
     }
   }
 }

@@ -8,6 +8,9 @@ import { ClinicalNote, Severity, ToothFinding } from '../../../core/models/clini
 import { DentalChartState, Patient } from '../../../core/models/patient.model';
 import { PatientTreatment } from '../../../core/models/patient-treatment.model';
 import { ClinicalRecordService } from '../../../core/services/clinical-record.service';
+import { ApiErrors } from '../../../core/services/api-error.service';
+import { DownloadService } from '../../../core/services/download.service';
+import { LanguageService } from '../../../core/services/language.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
@@ -99,9 +102,19 @@ interface ToothGroup {
       <section class="card p-5" aria-labelledby="cp-plan">
         <header class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 id="cp-plan" class="text-lg font-bold">{{ 'PATIENTS.DOSSIER.TREATMENT_PLAN' | translate }}</h3>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             @if (canQuote()) {
               <button type="button" class="btn btn-primary btn-sm" (click)="quoteFromPlan()"><app-icon name="file-text" [size]="14" /> {{ 'QUOTE.CREATE_FROM_PLAN' | translate }}</button>
+            }
+            @if (canBilling()) {
+              <button type="button" class="btn btn-secondary btn-sm" (click)="printDevis()">
+                <app-icon name="print" [size]="14" /> {{ 'PATIENTS.DOSSIER.PRINT_DEVIS' | translate }}
+              </button>
+            }
+            @if (canReadClinical()) {
+              <button type="button" class="btn btn-secondary btn-sm" (click)="printPlan()">
+                <app-icon name="print" [size]="14" /> {{ 'PATIENTS.DOSSIER.PRINT_PLAN' | translate }}
+              </button>
             }
             @if (canWrite() && form() !== 'plan') {
               <button type="button" class="btn btn-secondary btn-sm" (click)="openForm('plan')"><app-icon name="plus" [size]="14" /> {{ 'COMMON.ADD' | translate }}</button>
@@ -242,10 +255,15 @@ export class ChartPlanTabComponent {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   private readonly permissions = inject(PermissionService);
+  private readonly downloads = inject(DownloadService, { optional: true });
+  private readonly language = inject(LanguageService, { optional: true });
+  private readonly errors = inject(ApiErrors, { optional: true });
   protected readonly assigned = viewChild.required(AssignedTreatmentsComponent);
 
   protected readonly canWrite = computed(() => this.permissions.can('CLINICAL_WRITE'));
   protected readonly canQuote = computed(() => this.permissions.can('BILLING_WRITE'));
+  protected readonly canReadClinical = computed(() => this.permissions.can('CLINICAL_READ'));
+  protected readonly canBilling = computed(() => this.permissions.can('BILLING_READ'));
   /** How many planned treatments are already on a devis (and so are left out of a new one). */
   protected readonly quotedPlan = computed(() => {
     const planned = this.planned().length;
@@ -315,5 +333,27 @@ export class ChartPlanTabComponent {
       next: () => this.toast.success(this.translate.instant('PATIENTS.DOSSIER.UI.FINDING_RESOLVED')),
       error: (err) => this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED')),
     });
+  }
+
+  protected async printDevis(): Promise<void> {
+    if (!this.downloads) return;
+    try {
+      const lang = this.language?.currentLang() ?? 'fr';
+      await this.downloads.download(`/patients/${this.patient().id}/devis/pdf`, { lang }, `devis-${this.patient().lastName}`);
+      this.toast.success(this.translate.instant('WHATSAPP.DOC_SENT'));
+    } catch (err) {
+      this.errors?.report(err, 'COMMON.EXPORT_FAILED');
+    }
+  }
+
+  protected async printPlan(): Promise<void> {
+    if (!this.downloads) return;
+    try {
+      const lang = this.language?.currentLang() ?? 'fr';
+      await this.downloads.download(`/patients/${this.patient().id}/clinical-record/passport/download.pdf`, { lang }, `plan-de-traitement-${this.patient().lastName}`);
+      this.toast.success(this.translate.instant('WHATSAPP.DOC_SENT'));
+    } catch (err) {
+      this.errors?.report(err, 'COMMON.EXPORT_FAILED');
+    }
   }
 }

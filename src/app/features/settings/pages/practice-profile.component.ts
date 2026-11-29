@@ -10,7 +10,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 
 type Form = {
   name: string; legalName: string; ice: string; taxId: string; patente: string; rc: string; cnssNumber: string; rib: string; inpe: string;
-  address: string; city: string; phone: string; email: string; website: string; currency: string; timezone: string; defaultLanguage: string;
+  address: string; city: string; phone: string; email: string; website: string; googleMapsUrl: string; currency: string; timezone: string; defaultLanguage: string;
   quoteValidityDays: string;
 };
 
@@ -20,6 +20,7 @@ const CURRENCIES = ['MAD', 'EUR', 'USD'];
 const fromProfile = (p: Partial<Record<keyof Form, string | number | undefined>> & Partial<Record<Exclude<keyof Form, 'quoteValidityDays'>, string>>): Form => ({
   name: p.name ?? '', legalName: p.legalName ?? '', ice: p.ice ?? '', taxId: p.taxId ?? '', patente: p.patente ?? '', rc: p.rc ?? '', cnssNumber: p.cnssNumber ?? '',
   rib: p.rib ?? '', inpe: p.inpe ?? '', address: p.address ?? '', city: p.city ?? '', phone: p.phone ?? '', email: p.email ?? '', website: p.website ?? '',
+  googleMapsUrl: p.googleMapsUrl ?? '',
   currency: p.currency ?? 'MAD', timezone: p.timezone ?? 'Africa/Casablanca', defaultLanguage: p.defaultLanguage ?? 'fr',
   quoteValidityDays: p.quoteValidityDays != null ? String(p.quoteValidityDays) : '90',
 });
@@ -80,6 +81,9 @@ const fromProfile = (p: Partial<Record<keyof Form, string | number | undefined>>
             <input class="input" type="email" name="email" maxlength="255" [ngModel]="f.value().email" (ngModelChange)="f.set('email', $event)" /></label>
           <label class="field"><span class="label">{{ 'SET.PROFILE.WEBSITE' | translate }}</span>
             <input class="input" name="website" maxlength="255" [ngModel]="f.value().website" (ngModelChange)="f.set('website', $event)" /></label>
+          <label class="field sm:col-span-2"><span class="label">{{ 'SET.PROFILE.GOOGLE_MAPS_URL' | translate }}</span>
+            <input class="input" type="url" name="googleMapsUrl" maxlength="500" placeholder="https://maps.app.goo.gl/..." [ngModel]="f.value().googleMapsUrl" (ngModelChange)="f.set('googleMapsUrl', $event)" />
+            <span class="hint">{{ 'SET.PROFILE.GOOGLE_MAPS_URL_HINT' | translate }}</span></label>
         </div>
       </section>
 
@@ -159,7 +163,7 @@ export class PracticeProfileComponent {
     const input: PracticeProfileInput = {
       name: v.name.trim(), legalName: blank(v.legalName), ice: blank(v.ice), taxId: blank(v.taxId), patente: blank(v.patente), rc: blank(v.rc),
       cnssNumber: blank(v.cnssNumber), rib: blank(v.rib), inpe: blank(v.inpe), address: blank(v.address), city: blank(v.city), phone: blank(v.phone),
-      email: blank(v.email), website: blank(v.website), currency: v.currency, timezone: v.timezone, defaultLanguage: v.defaultLanguage as 'fr' | 'en' | 'ar',
+      email: blank(v.email), website: blank(v.website), googleMapsUrl: blank(v.googleMapsUrl), currency: v.currency, timezone: v.timezone, defaultLanguage: v.defaultLanguage as 'fr' | 'en' | 'ar',
       logoFileId: this.profile.profile()?.logoFileId,
       quoteValidityDays: validity(v.quoteValidityDays),
     };

@@ -45,6 +45,7 @@ export const routes: Routes = [
       { path: 'book/:token', title: 'PUB.BOOK.TITLE', loadComponent: () => import('./features/public/public-booking.component').then(m => m.PublicBookingComponent) },
       { path: 'register/:token', title: 'PUB.REG.TITLE', loadComponent: () => import('./features/public/public-registration.component').then(m => m.PublicRegistrationComponent) },
       { path: 'survey/:token', title: 'PUB.SURVEY.TITLE', loadComponent: () => import('./features/public/public-survey.component').then(m => m.PublicSurveyComponent) },
+      { path: 'document/:token', title: 'PUB.DOC.TITLE', loadComponent: () => import('./features/public/public-document.component').then(m => m.PublicDocumentComponent) },
     ],
   },
   {

@@ -130,7 +130,7 @@ describe('public pages', () => {
       api['bookWithTokenDirect'] = vi.fn(async () => ({
         reference: 'RDV4821', appointmentId: 'ap1', doctorName: 'Dr Tazi', clinicName: 'Cabinet Atlas',
         clinicAddress: '12 rue Atlas, Casablanca', registrationUrl: 'https://ortho.crmbento.com/public/register/secret123',
-        registrationAlreadyCompleted: false, existingPatient: false, registrationLinkSentByWhatsapp: true,
+        registrationAlreadyCompleted: false, existingPatient: false, registrationLinkSentByWhatsapp: false,
       }));
     });
 
@@ -172,7 +172,7 @@ describe('public pages', () => {
 
     it('hides registration CTA for existing patients matched by phone', async () => {
       api['bookWithTokenDirect'].mockResolvedValueOnce({
-        reference: 'RDV9999', existingPatient: true, registrationAlreadyCompleted: false, registrationLinkSentByWhatsapp: true,
+        reference: 'RDV9999', existingPatient: true, registrationAlreadyCompleted: false, registrationLinkSentByWhatsapp: false,
       });
       setup(PublicBookingComponent);
       const fixture = await mount(PublicBookingComponent);
@@ -183,7 +183,7 @@ describe('public pages', () => {
 
       expect(document.body.textContent).toContain('RDV9999');
       expect(document.body.textContent).not.toContain('PUB.BOOK.REG_CTA');
-      expect(document.body.textContent).toContain('PUB.BOOK.REG_SENT_WHATSAPP');
+      expect(document.body.textContent).not.toContain('PUB.BOOK.REG_SENT_WHATSAPP');
     });
 
     it('notes when registration form is already completed and hides CTA', async () => {

@@ -1,7 +1,14 @@
 import { IconComponent } from '../../../shared/ui/icon.component';
-import { Component, computed, input, output, signal } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+import { ConsultationApiService } from '../../../core/consultation/consultation-api.service';
+import { printPdf } from '../../../core/consultation/consultation-documents';
 import { ClinicalNote } from '../../../core/models/clinical-record.model';
+import { Patient } from '../../../core/models/patient.model';
+import { LanguageService } from '../../../core/services/language.service';
+import { PermissionService } from '../../../core/services/permission.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 
 /** One saved consultation or dictated examination, as the patient file keeps it. */
@@ -60,16 +67,23 @@ export function reportVisits(notes: readonly ClinicalNote[]): ReportVisit[] {
           <h2 id="cr-title">{{ 'PATIENTS.DOSSIER.REPORT.TITLE' | translate }}</h2>
           @if (visit(); as v) { <span class="cr-date">{{ v.date | appDate:'long' }} · {{ v.date | appDate:'time' }}</span> }
         </div>
-        @if (visits().length > 1) {
-          <label class="cr-pick">
-            <span>{{ 'PATIENTS.DOSSIER.REPORT.PICK' | translate }}</span>
-            <select class="select !w-auto" [value]="visit()?.sessionId ?? ''" (change)="picked.set($any($event.target).value)">
-              @for (v of visits(); track v.sessionId; let first = $first) {
-                <option [value]="v.sessionId">{{ v.date | appDate }}@if (first) { · {{ 'PATIENTS.DOSSIER.REPORT.LATEST' | translate }} }</option>
-              }
-            </select>
-          </label>
-        }
+        <div class="flex flex-wrap items-center gap-2">
+          @if (visit() && patient() && canPrint()) {
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="printing()" (click)="printReport()">
+              <app-icon class="mi" name="print" size="1em" /> {{ 'PATIENTS.DOSSIER.PRINT_REPORT' | translate }}
+            </button>
+          }
+          @if (visits().length > 1) {
+            <label class="cr-pick">
+              <span>{{ 'PATIENTS.DOSSIER.REPORT.PICK' | translate }}</span>
+              <select class="select !w-auto" [value]="visit()?.sessionId ?? ''" (change)="picked.set($any($event.target).value)">
+                @for (v of visits(); track v.sessionId; let first = $first) {
+                  <option [value]="v.sessionId">{{ v.date | appDate }}@if (first) { · {{ 'PATIENTS.DOSSIER.REPORT.LATEST' | translate }} }</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
       </header>
 
       @if (visit(); as v) {
@@ -128,13 +142,63 @@ export function reportVisits(notes: readonly ClinicalNote[]): ReportVisit[] {
 })
 export class ConsultationReportComponent {
   readonly notes = input.required<readonly ClinicalNote[]>();
+  readonly patient = input<Patient | null>(null);
   /** Opens the consultation's log: what was said, beside what was understood and validated. */
   readonly openLog = output<string>();
 
+  private readonly consultationApi = inject(ConsultationApiService, { optional: true });
+  private readonly permissions = inject(PermissionService, { optional: true });
+  private readonly language = inject(LanguageService, { optional: true });
+  private readonly toast = inject(ToastService, { optional: true });
+  private readonly translate = inject(TranslateService, { optional: true });
+
   protected readonly picked = signal<string | null>(null);
+  protected readonly printing = signal(false);
+  protected readonly canPrint = computed(() => this.permissions?.can('CLINICAL_WRITE') ?? false);
   protected readonly visits = computed(() => reportVisits(this.notes()));
   protected readonly visit = computed(() => {
     const all = this.visits();
     return all.find((v) => v.sessionId === this.picked()) ?? all[0] ?? null;
   });
+
+  protected async printReport(): Promise<void> {
+    const v = this.visit();
+    const p = this.patient();
+    if (!v || !p || !this.consultationApi || this.printing()) return;
+    this.printing.set(true);
+    try {
+      const langTag = (this.language?.currentLang() ?? 'fr').slice(0, 2).toLowerCase();
+      const lang: 'fr' | 'en' | 'ar' = langTag === 'ar' || langTag === 'en' ? langTag : 'fr';
+      const sections: { title: string; text: string | null; items: string[] | null; alert: boolean; table: null }[] = [];
+      if (v.complaint?.content) {
+        sections.push({ title: this.t('PATIENTS.DOSSIER.REPORT.COMPLAINT'), text: v.complaint.content, items: null, alert: false, table: null });
+      }
+      sections.push({ title: this.t('PATIENTS.DOSSIER.REPORT.REPORT'), text: v.report.content, items: null, alert: false, table: null });
+      if (v.plan?.content) {
+        sections.push({ title: this.t('PATIENTS.DOSSIER.REPORT.PLAN'), text: v.plan.content, items: null, alert: false, table: null });
+      }
+      const pdf = await firstValueFrom(this.consultationApi.document({
+        patientId: p.id,
+        kind: 'REPORT',
+        lang,
+        title: this.t('CONSULTATION.DOC.REPORT_TITLE'),
+        dateText: v.date ? new Date(v.date).toLocaleDateString(lang) : null,
+        doctorName: null,
+        patient: [{ label: this.t('COMMON.PATIENT'), value: `${p.firstName} ${p.lastName}` }],
+        sections,
+        signature: this.t('CONSULTATION.DOC.DOCTOR_SIGNATURE'),
+        confidential: this.t('CONSULTATION.DOC.CONFIDENTIAL'),
+      }));
+      printPdf(pdf);
+      this.toast?.success(this.t('WHATSAPP.DOC_SENT'));
+    } catch {
+      this.toast?.error(this.t('CONSULTATION.DOC.PRINT_FAILED'));
+    } finally {
+      this.printing.set(false);
+    }
+  }
+
+  private t(key: string): string {
+    return this.translate?.instant(key) ?? key;
+  }
 }

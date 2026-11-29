@@ -178,6 +178,9 @@
       "MALOCCLUSION": "Malocclusion",
       "FACIAL_ANALYSIS": "Analyse faciale",
       "TREATMENT_PLAN": "Plan de traitement",
+      "PRINT_DEVIS": "Devis PDF",
+      "PRINT_PLAN": "Plan PDF",
+      "PRINT_REPORT": "Imprimer le compte rendu",
       "REGISTRATION_TITLE": "Nouvelle inscription de patient",
       "REGISTRATION_SUBTITLE": "Saisissez les détails du patient pour créer un nouveau dossier",
       "EDIT_DOSSIER": "Modifier le dossier du patient",
@@ -1961,6 +1964,8 @@
       "CITY": "Ville",
       "PHONE": "Téléphone",
       "WEBSITE": "Site web",
+      "GOOGLE_MAPS_URL": "Lien Google Maps du cabinet",
+      "GOOGLE_MAPS_URL_HINT": "Envoyé dans les confirmations WhatsApp de rendez-vous. Si vide, un lien Google Maps est généré à partir de l'adresse et la ville.",
       "LEGAL": "Mentions légales",
       "LEGAL_HINT": "Imprimées en pied de chaque document. Le RIB ne figure que sur les factures et les notes d'honoraires.",
       "PATENTE": "Patente",
@@ -2815,9 +2820,18 @@
     },
     "PURPOSES": {
       "APPOINTMENT_REMINDER": "Rappel de rendez-vous",
+      "APPOINTMENT_PRE30_CHECK": "Vérification 30 min avant",
+      "APPOINTMENT_ARRIVAL_CHECK": "Vérification d'arrivée",
+      "APPOINTMENT_ASK_IF_LATE": "Demande de retard",
+      "APPOINTMENT_LATE_SUGGEST_TIME": "Suggestion d'un nouvel horaire",
+      "APPOINTMENT_LATE_NO_SLOTS": "Retard enregistré",
+      "APPOINTMENT_CONFIRMATION_THANKS": "Remerciement de confirmation",
+      "APPOINTMENT_ARRIVED_SEATED": "Arrivé et installé",
       "APPOINTMENT_CONFIRMED": "Rendez-vous confirmé",
       "APPOINTMENT_CANCELLED": "Rendez-vous annulé",
       "INSTALMENT_REMINDER": "Rappel d'échéance",
+      "INVOICE_DUE_REMINDER": "Rappel de facture échue",
+      "PATIENT_DOCUMENT": "Document imprimé",
       "RECALL": "Rappel de suivi",
       "SURVEY_REQUEST": "Enquête de satisfaction",
       "BOOKING_RECEIVED": "Demande reçue",
@@ -2915,6 +2929,11 @@
     }
   },
   "PUB": {
+    "DOC": {
+      "TITLE": "Votre document",
+      "READY_TITLE": "Votre document est prêt",
+      "DOWNLOAD": "Télécharger le PDF"
+    },
     "INVALID_TITLE": "Ce lien n'est plus valable",
     "INVALID_TEXT": "Il a peut-être expiré ou été remplacé. Contactez directement le cabinet.",
     "FIRST_NAME": "Prénom",
@@ -2949,7 +2968,7 @@
       "DONE_CONFIRMED_TITLE": "Rendez-vous confirmé",
       "DONE_CONFIRMED_TEXT": "Votre rendez-vous est enregistré. Une confirmation avec tous les détails vous a été envoyée sur WhatsApp.",
       "REG_CTA": "Simplifiez votre consultation en remplissant ce formulaire patient",
-      "REG_SUPPORTING": "Prend environ 5 minutes.",
+      "REG_SUPPORTING": "Optionnel — prend environ 5 minutes.",
       "REG_ALREADY_DONE": "Votre fiche patient est déjà complétée.",
       "REG_SENT_WHATSAPP": "Pour votre confidentialité, le lien de votre fiche patient a été envoyé uniquement sur votre WhatsApp.",
       "CAPTCHA_REQUIRED": "Veuillez compléter la vérification de sécurité.",
@@ -4866,6 +4885,9 @@
     "POSITION": "{{at}} sur {{of}}",
     "OPEN": "Plein écran",
     "OPEN_HINT": "Afficher l’image en plein écran"
+  },
+  "WHATSAPP": {
+    "DOC_SENT": "Document téléchargé et programmé pour envoi sur WhatsApp."
   },
   "CHART_WINDOW": {
     "TITLE": "Schéma 3D",

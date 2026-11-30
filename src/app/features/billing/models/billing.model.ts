@@ -48,6 +48,7 @@ import type { InvoiceLine, InvoiceLineRequest } from '../../../core/api/contract
  */
 export interface InvoiceDraftLine extends InvoiceLineRequest {
   lineTotal: number;
+  treatmentId?: string;
 }
 
 // ── Not yet implemented server-side ────────────────────────────────────

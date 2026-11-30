@@ -12,6 +12,7 @@ import {
   Appointment, LAB_ITEM_TYPES, LAB_STATUSES, Lab, LabOrder, LabOrderInput, LabOrderQuery, LabStatus, OperationsApi,
 } from '../../core/services/operations-api.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formState } from '../../core/utils/form-state';
 import { isoDate } from '../../core/utils/format';
@@ -260,6 +261,7 @@ export class LabOrdersComponent {
   private readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionService, { optional: true });
   protected readonly practitioners = inject(PractitionerService);
 
   protected readonly statuses = LAB_STATUSES;
@@ -337,7 +339,7 @@ export class LabOrdersComponent {
   protected openNew(): void {
     this.patient.set(null);
     this.appointments.set([]);
-    this.form.reset({ ...blankOrder(), labId: this.labs().length === 1 ? this.labs()[0].id : '' });
+    this.form.reset({ ...blankOrder(), practitionerId: this.permissions?.practitionerId() || '', labId: this.labs().length === 1 ? this.labs()[0].id : '' });
     this.editing.set({ id: null });
   }
 

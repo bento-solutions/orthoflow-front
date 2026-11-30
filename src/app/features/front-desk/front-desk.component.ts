@@ -364,7 +364,7 @@ export class FrontDeskComponent {
 
   protected openWalkIn(): void {
     this.walkInPatient.set(null);
-    this.walkIn.reset({ firstName: '', lastName: '', phone: '', typeId: '', practitionerId: '', notes: '' });
+    this.walkIn.reset({ firstName: '', lastName: '', phone: '', typeId: '', practitionerId: this.permissions.practitionerId() || '', notes: '' });
     this.walkInOpen.set(true);
   }
 

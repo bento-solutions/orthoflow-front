@@ -32,7 +32,18 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
             
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="px-2.5 py-0.5 bg-petrol-900/5 text-ink-900 font-mono text-xs font-bold rounded-lg border border-petrol-900/10 uppercase">{{ t.code }}</span>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 bg-petrol-900/5 text-ink-900 font-mono text-xs font-bold rounded-lg border border-petrol-900/10 uppercase">{{ t.code }}</span>
+                  @if (t.type === 'GENERAL') {
+                    <span class="px-2 py-0.5 bg-petrol-100 text-petrol-700 text-xs font-semibold rounded-md border border-petrol-200">
+                      {{ "TREATMENTS.TYPE_GENERAL" | translate }}
+                    </span>
+                  } @else {
+                    <span class="px-2 py-0.5 bg-ink-100 text-ink-600 text-xs font-semibold rounded-md border border-ink-200">
+                      {{ "TREATMENTS.TYPE_SPECIFIC" | translate }}
+                    </span>
+                  }
+                </div>
                 <div class="flex items-center gap-1.5">
                   <button [attr.aria-label]="'COMMON.EDIT' | translate" type="button" (click)="openEditModal(t)" class="btn btn-ghost btn-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
@@ -122,6 +133,28 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
                 <div>
                   <label for="treatments-list-form-basePrice" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.BASE_PRICE_DH" | translate }} <span aria-hidden="true">*</span></label>
                   <input id="treatments-list-form-basePrice" type="number" [(ngModel)]="form.basePrice" required min="0" class="input w-full" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.TYPE" | translate }}</label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs font-semibold transition"
+                         [ngClass]="form.type === 'GENERAL' ? 'border-petrol-600 bg-petrol-50/70 text-petrol-800' : 'border-ink-200 bg-surface text-ink-700 hover:bg-ink-50'">
+                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" value="GENERAL" class="mt-0.5 text-petrol-600" />
+                    <div>
+                      <div class="font-bold text-ink-900">{{ "TREATMENTS.TYPE_GENERAL" | translate }}</div>
+                      <div class="text-2xs text-ink-500 font-normal leading-tight mt-0.5">{{ "TREATMENTS.TYPE_GENERAL_HINT" | translate }}</div>
+                    </div>
+                  </label>
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs font-semibold transition"
+                         [ngClass]="form.type !== 'GENERAL' ? 'border-petrol-600 bg-petrol-50/70 text-petrol-800' : 'border-ink-200 bg-surface text-ink-700 hover:bg-ink-50'">
+                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" value="SPECIFIC" class="mt-0.5 text-petrol-600" />
+                    <div>
+                      <div class="font-bold text-ink-900">{{ "TREATMENTS.TYPE_SPECIFIC" | translate }}</div>
+                      <div class="text-2xs text-ink-500 font-normal leading-tight mt-0.5">{{ "TREATMENTS.TYPE_SPECIFIC_HINT" | translate }}</div>
+                    </div>
+                  </label>
                 </div>
               </div>
 
@@ -335,7 +368,8 @@ export class TreatmentsListComponent implements OnInit {
     this.form = {
       code: '',
       name: '',
-      basePrice: 0
+      basePrice: 0,
+      type: 'SPECIFIC'
     };
     this.ngapQuery.set('');
     this.actRevision.update(n => n + 1);
@@ -370,7 +404,7 @@ export class TreatmentsListComponent implements OnInit {
 
   openEditModal(t: Treatment) {
     this.editMode.set(true);
-    this.form = { ...t };
+    this.form = { ...t, type: t.type || 'SPECIFIC' };
     this.faceTariff = Object.fromEntries((t.surfacePrices ?? []).map(sp => [sp.surfaceCount, sp.price]));
     this.ngapQuery.set('');
     this.actRevision.update(n => n + 1);
@@ -404,6 +438,7 @@ export class TreatmentsListComponent implements OnInit {
     }
 
     // A blank box means "not set", which the server stores as no code and no coefficient.
+    this.form.type = this.form.type || 'SPECIFIC';
     this.form.actCode = this.form.actCode?.trim() || undefined;
     if (this.form.actCoefficient == null || (this.form.actCoefficient as unknown) === '') this.form.actCoefficient = undefined;
 

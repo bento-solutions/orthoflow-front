@@ -179,7 +179,7 @@ export class WaitingListComponent {
 
   protected openAdd(): void {
     this.patient.set(null);
-    this.form.reset({ typeId: '', practitionerId: '', duration: 30, weekdays: new Set(), from: '', to: '', urgency: 'NORMAL', notes: '' });
+    this.form.reset({ typeId: '', practitionerId: this.permissions.practitionerId() || '', duration: 30, weekdays: new Set(), from: '', to: '', urgency: 'NORMAL', notes: '' });
     this.adding.set(true);
   }
 

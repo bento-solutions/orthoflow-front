@@ -9,6 +9,7 @@ import { Account, FinanceApi, PAYMENT_METHODS, PLAN_FREQUENCIES, PaymentMethod, 
 import { LanguageService } from '../../../core/services/language.service';
 import { refreshOnLive } from '../../../core/services/live-refresh';
 import { PractitionerService } from '../../../core/services/practitioner.service';
+import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { InvoiceService } from '../../billing/services/invoice.service';
 import { issueAndDownloadInvoicePdf } from '../../../core/utils/invoice-pdf';
@@ -354,6 +355,7 @@ export class PatientAccountComponent {
   private readonly downloads = inject(DownloadService, { optional: true });
   private readonly language = inject(LanguageService, { optional: true });
   private readonly invoices = inject(InvoiceService, { optional: true });
+  private readonly permissions = inject(PermissionService, { optional: true });
   protected readonly practitioners = inject(PractitionerService);
 
   protected readonly methods = PAYMENT_METHODS;
@@ -414,7 +416,8 @@ export class PatientAccountComponent {
 
   // ── take a payment ────────────────────────────────────────────────
   protected openReceipt(invoiceId?: string, balance?: number): void {
-    this.receipt.reset({ ...emptyReceipt(), amount: balance ?? 0, mode: invoiceId ? 'CHOOSE' : this.open().length > 0 ? 'AUTO' : 'ADVANCE' });
+    const defaultPractitionerId = this.permissions?.practitionerId() || '';
+    this.receipt.reset({ ...emptyReceipt(), practitionerId: defaultPractitionerId, amount: balance ?? 0, mode: invoiceId ? 'CHOOSE' : this.open().length > 0 ? 'AUTO' : 'ADVANCE' });
     this.chosen.set(invoiceId && balance ? { [invoiceId]: balance } : {});
     this.receiptOpen.set(true);
   }

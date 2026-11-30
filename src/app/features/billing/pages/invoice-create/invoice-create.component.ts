@@ -11,12 +11,16 @@ import { InvoiceDraftLine, CreateInvoiceRequest, PaymentFrequency, PaymentTermsR
 import { PaymentChoice, after, isoDay, previewSchedule } from '../../utils/payment-schedule';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
 import { OnInit } from '@angular/core';
-import { finalize } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { QuoteApi, linesToInvoice } from '../../../../core/services/quote-api.service';
 import { PatientTreatmentService } from '../../../../core/services/patient-treatment.service';
+import { StockService } from '../../../../core/services/stock.service';
+import { Treatment } from '../../../../core/models/stock.model';
+import { PermissionService } from '../../../../core/services/permission.service';
+import { PractitionerService } from '../../../../core/services/practitioner.service';
 
 @Component({
   selector: 'app-invoice-create',
@@ -50,13 +54,22 @@ import { PatientTreatmentService } from '../../../../core/services/patient-treat
           <section class="form-section">
             <div class="section-header">
               <h2>{{ 'BILLING.FORM.LINES' | translate }}</h2>
-              <button type="button" class="btn-text" (click)="addLine()">
-                <app-icon class="mi" name="add" size="1em" /> {{ 'BILLING.FORM.ADD_LINE' | translate }}
-              </button>
+              <div class="header-line-actions">
+                <select class="form-control treatment-select" [ngModel]="selectedTreatmentToAdd()" (ngModelChange)="onAddTreatmentFromCatalog($event)" [attr.aria-label]="'BILLING.FORM.ADD_TREATMENT_DROPDOWN' | translate">
+                  <option value="" disabled selected>{{ 'BILLING.FORM.ADD_TREATMENT_DROPDOWN' | translate }}</option>
+                  @for (t of treatmentsCatalogue(); track t.id) {
+                    <option [value]="t.id">{{ t.name }} ({{ t.code }}) — {{ t.basePrice | money }}</option>
+                  }
+                </select>
+                <button type="button" class="btn-text" (click)="addLine()">
+                  <app-icon class="mi" name="add" size="1em" /> {{ 'BILLING.FORM.ADD_LINE' | translate }}
+                </button>
+              </div>
             </div>
             
             <div class="line-items-table">
               <div class="table-header">
+                <span class="col-treatment">{{ 'BILLING.FORM.TREATMENT' | translate }}</span>
                 <span class="col-act">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span>
                 <span class="col-desc">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span>
                 <span class="col-qty">{{ 'BILLING.FORM.QTY' | translate }}</span>
@@ -68,6 +81,12 @@ import { PatientTreatmentService } from '../../../../core/services/patient-treat
 
               @for (line of lines(); track $index) {
                 <div class="line-item-row">
+                  <select class="form-control col-treatment" [ngModel]="line.treatmentId" (ngModelChange)="onLineTreatmentSelect($index, $event)" [attr.aria-label]="'BILLING.FORM.TREATMENT' | translate">
+                    <option [ngValue]="undefined">{{ 'BILLING.FORM.CUSTOM_LINE' | translate }}</option>
+                    @for (t of treatmentsCatalogue(); track t.id) {
+                      <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
+                    }
+                  </select>
                   <input type="text" [attr.aria-label]="'BILLING.FORM.ACT_CODE' | translate" [(ngModel)]="line.actCode" [placeholder]="'BILLING.FORM.ACT_CODE_HINT' | translate" class="form-control col-act" required>
                   <input type="text" [attr.aria-label]="'BILLING.FORM.DESCRIPTION' | translate" [(ngModel)]="line.label" [placeholder]="'BILLING.FORM.DESCRIPTION_HINT' | translate" class="form-control col-desc">
                   <input type="number" [attr.aria-label]="'BILLING.FORM.QTY' | translate" [(ngModel)]="line.quantity" (ngModelChange)="calculateTotal()" class="form-control col-qty">
@@ -258,6 +277,21 @@ import { PatientTreatmentService } from '../../../../core/services/patient-treat
       justify-content: space-between;
       align-items: center;
       margin-bottom: 1.25rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-line-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .treatment-select {
+      max-width: 18rem;
+      font-size: var(--text-sm);
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
     }
 
     .section-header h2 { margin: 0; }
@@ -291,8 +325,8 @@ import { PatientTreatmentService } from '../../../../core/services/patient-treat
     }
 
     .line-items-table {
-      /* act code | description | qty | unit price | disc % | total | remove */
-      --line-cols: minmax(6.5rem, 1fr) minmax(11rem, 2.4fr) 4.5rem 7rem 4.5rem 7.5rem 2.75rem;
+      /* treatment | act code | description | qty | unit price | disc % | total | remove */
+      --line-cols: minmax(8.5rem, 1.4fr) minmax(6rem, 0.9fr) minmax(9.5rem, 2fr) 4.2rem 6.5rem 4.2rem 7rem 2.75rem;
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
@@ -456,7 +490,7 @@ import { PatientTreatmentService } from '../../../../core/services/patient-treat
     /* The lines are a table: on a narrow screen it scrolls on its own, and the page does not. */
     .form-grid > * { min-width: 0; }
     .line-items-table { overflow-x: auto; }
-    .line-items-table > * { min-width: 49rem; }
+    .line-items-table > * { min-width: 55rem; }
 
     /* Below this width the summary moves under the form, so a whole line still fits
        side by side instead of the line table having to scroll. */
@@ -492,6 +526,12 @@ export class InvoiceCreateComponent implements OnInit {
   readonly fromQuote = signal<{ id: string; number: string; lineIds: string[] } | null>(null);
   private readonly quoteApi = inject(QuoteApi);
   private readonly patientTreatments = inject(PatientTreatmentService);
+  private readonly stockService = inject(StockService);
+  private readonly permissions = inject(PermissionService, { optional: true });
+  private readonly practitioners = inject(PractitionerService, { optional: true });
+
+  readonly treatmentsCatalogue = signal<Treatment[]>([]);
+  readonly selectedTreatmentToAdd = signal<string>('');
 
   loading = signal(false);
 
@@ -555,6 +595,7 @@ export class InvoiceCreateComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.stockService.getTreatments().subscribe(list => this.treatmentsCatalogue.set(list));
     this.route.queryParams.subscribe(params => {
       if (params['patientId']) {
         const id = params['patientId'];
@@ -615,6 +656,83 @@ export class InvoiceCreateComponent implements OnInit {
 
   addLine() {
     this.lines.update(l => [...l, emptyLine(l.length)]);
+  }
+
+  onAddTreatmentFromCatalog(treatmentId: string): void {
+    if (!treatmentId) return;
+    const t = this.treatmentsCatalogue().find(item => item.id === treatmentId);
+    if (!t) return;
+    const newLine: InvoiceDraftLine = {
+      treatmentId: t.id,
+      actCode: t.actCode || t.code || 'ACTE',
+      label: t.name,
+      quantity: 1,
+      unitPrice: t.basePrice || 0,
+      discountPct: 0,
+      lineTotal: t.basePrice || 0,
+      sortOrder: this.lines().length,
+    };
+    if (this.lines().length === 1 && !this.lines()[0].actCode && !this.lines()[0].label && !this.lines()[0].unitPrice) {
+      this.lines.set([newLine]);
+    } else {
+      this.lines.update(l => [...l, newLine]);
+    }
+    this.selectedTreatmentToAdd.set('');
+    this.calculateTotal();
+  }
+
+  onLineTreatmentSelect(index: number, treatmentId?: string): void {
+    const line = this.lines()[index];
+    if (!line) return;
+    if (!treatmentId) {
+      line.treatmentId = undefined;
+      return;
+    }
+    const t = this.treatmentsCatalogue().find(item => item.id === treatmentId);
+    if (!t) return;
+    line.treatmentId = t.id;
+    line.actCode = t.actCode || t.code || 'ACTE';
+    line.label = t.name;
+    line.unitPrice = t.basePrice || 0;
+    this.calculateTotal();
+  }
+
+  protected currentDoctorName(): string {
+    const currentPracId = this.permissions?.practitionerId();
+    const currentUserId = this.permissions?.me()?.id;
+    const match = this.practitioners?.active().find(p =>
+      (currentPracId && p.id === currentPracId) ||
+      (currentUserId && p.userId === currentUserId)
+    );
+    if (match) return match.displayName;
+    return this.practitioners?.active()[0]?.displayName || '';
+  }
+
+  private async syncTreatmentsToPlan(patientId: string): Promise<void> {
+    const linesWithTreatment = this.lines().filter(l => l.treatmentId);
+    if (!linesWithTreatment.length) return;
+
+    const defaultDoctor = this.currentDoctorName();
+    const currentPracId = this.permissions?.practitionerId() || undefined;
+
+    for (const line of linesWithTreatment) {
+      const catalogTreatment = this.treatmentsCatalogue().find(t => t.id === line.treatmentId);
+      const teeth = (catalogTreatment?.type === 'GENERAL') ? 'ALL' : '';
+      try {
+        await firstValueFrom(this.patientTreatments.createPatientTreatment(patientId, {
+          treatmentId: line.treatmentId!,
+          teeth: teeth || undefined,
+          doctorName: defaultDoctor || undefined,
+          practitionerId: currentPracId,
+          status: 'PLANNED',
+          progress: 0,
+          notes: line.label,
+        }));
+      } catch (e) {
+        console.warn('Could not auto-add treatment to patient plan:', e);
+      }
+    }
+    this.toast.success(this.translate.instant('BILLING.FORM.TREATMENT_ADDED_TO_PLAN'));
   }
 
   removeLine(index: number) {
@@ -692,7 +810,8 @@ export class InvoiceCreateComponent implements OnInit {
         return;
       }
       this.quoteApi.invoice(quote.id, { quoteLineIds: quote.lineIds, invoice: invoiceData })
-        .then(created => {
+        .then(async created => {
+          await this.syncTreatmentsToPlan(this.selectedPatientId);
           this.toast.success(this.translate.instant('BILLING.FORM.CREATED'));
           void this.router.navigate(['/billing/invoices', created.id]);
         }, err => this.toast.error(err?.error?.detail || this.translate.instant('QUOTE.INVOICE_FAILED')))
@@ -703,7 +822,8 @@ export class InvoiceCreateComponent implements OnInit {
     this.invoiceService.createInvoice(invoiceData)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => {
+        next: async () => {
+          await this.syncTreatmentsToPlan(this.selectedPatientId);
           this.toast.success(this.translate.instant('BILLING.FORM.CREATED'));
           this.router.navigate(['/billing/invoices']);
         },

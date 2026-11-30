@@ -153,8 +153,9 @@ export type SourceType = NonNullable<Api<'StockMovementResponse'>['sourceType']>
 
 export type StockMovement = Always<Api<'StockMovementResponse'>, 'id'>;
 
-export type Treatment = Always<Api<'TreatmentResponse'>, 'id' | 'name'>;
 export type TreatmentRequest = Api<'TreatmentRequest'>;
+export type TreatmentType = NonNullable<TreatmentRequest['type']>;
+export type Treatment = Narrow<Always<Api<'TreatmentResponse'>, 'id' | 'name'>, 'type', { type?: TreatmentType }>;
 export type TreatmentSurfacePrice = Api<'TreatmentSurfacePrice'>;
 export type TreatmentPrice = Api<'TreatmentPrice'>;
 

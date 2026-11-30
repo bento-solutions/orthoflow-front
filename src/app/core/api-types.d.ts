@@ -10336,6 +10336,8 @@ export interface components {
             /** Format: uuid */
             practiceId?: string;
             surfacePrices?: components["schemas"]["TreatmentSurfacePrice"][];
+            /** @enum {string} */
+            type?: "GENERAL" | "SPECIFIC";
             /** Format: date-time */
             updatedAt?: string;
             /** Format: int64 */
@@ -10473,6 +10475,8 @@ export interface components {
             durationMinutes?: number;
             name: string;
             surfacePrices?: components["schemas"]["TreatmentSurfacePrice"][];
+            /** @enum {string} */
+            type?: "GENERAL" | "SPECIFIC";
         };
         TreatmentResponse: {
             actCode?: string;
@@ -10490,6 +10494,7 @@ export interface components {
             id?: string;
             name?: string;
             surfacePrices?: components["schemas"]["TreatmentSurfacePrice"][];
+            type?: string;
         };
         TreatmentSurfacePrice: {
             price: number;

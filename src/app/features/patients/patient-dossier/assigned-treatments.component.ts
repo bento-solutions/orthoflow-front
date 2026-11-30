@@ -8,6 +8,7 @@ import { StockItem, Treatment } from '../../../core/models/stock.model';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { PatientTreatmentRequestPayload, PatientTreatmentService } from '../../../core/services/patient-treatment.service';
 import { PermissionService } from '../../../core/services/permission.service';
+import { PractitionerService } from '../../../core/services/practitioner.service';
 import { StockService } from '../../../core/services/stock.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
@@ -42,7 +43,11 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
               <div class="min-w-0 flex-1">
                 <p class="flex flex-wrap items-center gap-2">
                   <span class="font-bold text-ink-900">{{ pt.treatment.name }}</span>
-                  @if (pt.teeth) { <span class="rounded bg-ink-200 px-1.5 py-0.5 text-xs font-bold text-ink-700">{{ 'PATIENTS.DOSSIER.UI.TEETH' | translate: { teeth: pt.teeth } }}</span> }
+                  @if (pt.teeth === 'ALL' || pt.treatment.type === 'GENERAL') {
+                    <span class="rounded bg-petrol-100 px-1.5 py-0.5 text-xs font-bold text-petrol-700">{{ 'TREATMENTS.ALL_TEETH' | translate }}</span>
+                  } @else if (pt.teeth) {
+                    <span class="rounded bg-ink-200 px-1.5 py-0.5 text-xs font-bold text-ink-700">{{ 'PATIENTS.DOSSIER.UI.TEETH' | translate: { teeth: pt.teeth } }}</span>
+                  }
                   @if (quoteOf(pt); as link) {
                     <span class="pill pill-idle ltr-data">{{ 'QUOTE.ON_QUOTE' | translate: { number: link.quote.quoteNumber } }}</span>
                     @if (link.line.invoiceId) { <span class="pill pill-done">{{ 'QUOTE.INVOICED' | translate }}</span> }
@@ -101,11 +106,19 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
         </label>
         <label class="field">
           <span class="label label-required">{{ 'PATIENTS.DOSSIER.UI.ASSIGNED_TEETH' | translate }}</span>
-          <input class="input" name="teeth" required [(ngModel)]="form.teeth" placeholder="11, 12, 13" autocomplete="off" />
+          <input class="input" name="teeth" required [(ngModel)]="form.teeth" [placeholder]="isGeneralTreatment() ? ('TREATMENTS.ALL_TEETH' | translate) : '11, 12, 13'" [disabled]="isGeneralTreatment()" autocomplete="off" />
+          @if (isGeneralTreatment()) {
+            <span class="text-2xs text-ink-500 mt-1 block">{{ 'TREATMENTS.TYPE_GENERAL_HINT' | translate }}</span>
+          }
         </label>
         <label class="field">
           <span class="label label-required">{{ 'PATIENTS.DOSSIER.UI.ASSIGNED_DOCTOR' | translate }}</span>
-          <input class="input" name="doctor" required [(ngModel)]="form.doctorName" autocomplete="off" />
+          <select class="select" name="doctor" required [(ngModel)]="form.doctorName">
+            <option value="" disabled>{{ 'PATIENTS.DOSSIER.UI.CHOOSE_DOCTOR' | translate }}</option>
+            @for (p of practitioners.active(); track p.id) {
+              <option [value]="p.displayName">{{ p.displayName }}</option>
+            }
+          </select>
         </label>
         <label class="field">
           <span class="label">{{ 'COMMON.STATUS' | translate }}</span>
@@ -181,6 +194,7 @@ export class AssignedTreatmentsComponent {
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
   private readonly permissions = inject(PermissionService);
+  protected readonly practitioners = inject(PractitionerService);
 
   protected readonly canWrite = computed(() => this.permissions.can('CLINICAL_WRITE'));
   protected readonly canBill = computed(() => this.permissions.can('BILLING_WRITE'));
@@ -220,6 +234,22 @@ export class AssignedTreatmentsComponent {
 
   protected readonly sameItem = (a: StockItem | null, b: StockItem | null) => a?.id === b?.id;
 
+  protected isGeneralTreatment(): boolean {
+    const picked = this.catalogue().find(t => t.id === this.form.treatmentId) ?? this.editing()?.treatment;
+    return picked?.type === 'GENERAL' || this.form.teeth === 'ALL';
+  }
+
+  protected currentDoctorName(): string {
+    const currentPracId = this.permissions.practitionerId();
+    const currentUserId = this.permissions.me()?.id;
+    const match = this.practitioners.active().find(p =>
+      (currentPracId && p.id === currentPracId) ||
+      (currentUserId && p.userId === currentUserId)
+    );
+    if (match) return match.displayName;
+    return this.practitioners.active()[0]?.displayName || '';
+  }
+
   /** Opens the form: to edit `treatment`, or to assign a new one on `tooth`. */
   open(treatment?: PatientTreatment, tooth?: string | null): void {
     this.loadCatalogues();
@@ -231,14 +261,14 @@ export class AssignedTreatmentsComponent {
         status: treatment.status,
         progress: treatment.progress,
         notes: treatment.notes || '',
-        doctorName: treatment.doctorName || '',
+        doctorName: treatment.doctorName || this.currentDoctorName(),
         startDate: treatment.startDate || '',
         endDate: treatment.endDate || '',
         consumables: (treatment.consumables ?? []).map(c => ({ ...c })),
       };
     } else {
       this.editing.set(null);
-      this.form = blankForm(tooth ?? '');
+      this.form = blankForm(tooth ?? '', this.currentDoctorName());
     }
     this.modal.set(true);
   }
@@ -257,6 +287,11 @@ export class AssignedTreatmentsComponent {
 
   protected onTreatmentPicked(id: string): void {
     const picked = this.catalogue().find(t => t.id === id);
+    if (picked?.type === 'GENERAL') {
+      this.form.teeth = 'ALL';
+    } else if (this.form.teeth === 'ALL') {
+      this.form.teeth = '';
+    }
     this.form.consumables = (picked?.consumables ?? []).map(c => ({
       stockItem: c.stockItem, quantityUsed: c.quantityUsed, pricePerUnit: c.stockItem.pricePerUse, notes: '',
     }));
@@ -274,6 +309,10 @@ export class AssignedTreatmentsComponent {
       this.toast.error(this.translate.instant('PATIENTS.DOSSIER.UI.SELECT_VALID_TREATMENT'));
       return;
     }
+    if (this.isGeneralTreatment()) {
+      this.form.teeth = 'ALL';
+    }
+    const selectedPrac = this.practitioners.active().find(p => p.displayName === this.form.doctorName);
     const payload: PatientTreatmentRequestPayload = {
       treatmentId: treatment.id,
       teeth: this.form.teeth,
@@ -281,6 +320,7 @@ export class AssignedTreatmentsComponent {
       progress: this.form.progress,
       notes: this.form.notes,
       doctorName: this.form.doctorName,
+      practitionerId: selectedPrac?.id,
       startDate: this.form.startDate || undefined,
       endDate: this.form.endDate || undefined,
       consumables: this.form.consumables.map(c => ({ stockItemId: c.stockItem.id, quantityUsed: c.quantityUsed, notes: c.notes })),
@@ -319,14 +359,14 @@ export class AssignedTreatmentsComponent {
   }
 }
 
-function blankForm(teeth: string) {
+function blankForm(teeth: string, doctorName: string = '') {
   return {
     treatmentId: '',
     teeth,
     status: 'PLANNED' as PatientTreatmentStatus,
     progress: 0,
     notes: '',
-    doctorName: '',
+    doctorName,
     startDate: new Date().toISOString().split('T')[0],
     endDate: '',
     consumables: [] as PatientTreatmentConsumable[],

@@ -25,6 +25,7 @@ export interface PatientTreatmentRequestPayload {
   progress: number;
   notes?: string;
   doctorName?: string;
+  practitionerId?: string;
   startDate?: string;
   endDate?: string;
   consumables?: PatientTreatmentConsumableRequestPayload[];

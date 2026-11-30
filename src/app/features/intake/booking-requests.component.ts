@@ -8,6 +8,7 @@ import { BOOKING_STATUSES, BookingRequest, IntakeApi } from '../../core/services
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { ToastService } from '../../core/services/toast.service';
 import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -143,6 +144,7 @@ export class BookingRequestsComponent {
   private readonly translate = inject(TranslateService);
   private readonly counts = inject(NavCounts);
   protected readonly practitioners = inject(PractitionerService);
+  private readonly permissions = inject(PermissionService, { optional: true });
   protected readonly config = inject(AgendaConfigService);
 
   protected readonly statuses = BOOKING_STATUSES;
@@ -175,7 +177,7 @@ export class BookingRequestsComponent {
 
   protected async openConfirm(r: BookingRequest): Promise<void> {
     this.patientChoice.set('');
-    this.practitionerId.set(r.practitionerId ?? '');
+    this.practitionerId.set(r.practitionerId ?? this.permissions?.practitionerId() ?? '');
     this.chairId.set('');
     this.startsAt.set(toLocalInput(r.startsAt));
     this.ignoreBlocks.set(false);

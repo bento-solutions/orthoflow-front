@@ -387,6 +387,10 @@
     border-radius: var(--radius-full);
 
   }
+  /* Inside a narrow column: the action under a visit chip. */
+  .btn-xs { padding: 0 0.625rem; min-height: 1.5rem; font-size: var(--text-xs); gap: 0.25rem; }
+  .btn-icon.btn-icon-xs { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; }
+  .select.select-xs { min-height: 1.5rem; padding-block: 0; padding-inline-start: 0.625rem; font-size: var(--text-xs); }
   .btn-lg {
     padding: 0.6875rem 1.375rem;
     min-height: 2.5rem;

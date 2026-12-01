@@ -326,8 +326,8 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     .row-above { position: relative; z-index: 1; }
     .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
     .data-table tbody tr.is-selected td { background: var(--surface-raised); }
-    .data-table tbody tr.is-selected td:first-child { border-start-start-radius: 18px; border-end-start-radius: 18px; }
-    .data-table tbody tr.is-selected td:last-child { border-start-end-radius: 18px; border-end-end-radius: 18px; }
+    .data-table tbody tr.is-selected td:first-child { border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md); }
+    .data-table tbody tr.is-selected td:last-child { border-start-end-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
     .panel-figure { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }
     .btn-tab { min-height: 2.125rem; padding-inline: .75rem; }
     /* Sortable headers: the sorted column is in the action colour with its arrow; the others show a

@@ -2213,7 +2213,9 @@
       "MOVE_UP": "Move up",
       "MOVE_DOWN": "Move down",
       "SEATS": "{{count}} seats"
-    }
+    },
+    "FLOW": "Today's flow",
+    "FLOW_SUB": "Patients move left to right: expected, waiting room, chair, finished"
   },
   "PAT": {
     "DUPLICATES": "Duplicates",

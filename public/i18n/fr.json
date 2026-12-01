@@ -2213,7 +2213,9 @@
       "MOVE_UP": "Déplacer vers le haut",
       "MOVE_DOWN": "Déplacer vers le bas",
       "SEATS": "{{count}} places"
-    }
+    },
+    "FLOW": "Parcours du jour",
+    "FLOW_SUB": "Les patients avancent de gauche à droite : attendus, salle d'attente, fauteuil, terminés"
   },
   "PAT": {
     "DUPLICATES": "Doublons",

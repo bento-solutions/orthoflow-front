@@ -2228,7 +2228,18 @@
     "WAITLIST_SUB": "{{count}} waiting · one click fills an open slot",
     "FILL": "Fill {{time}}",
     "NO_SLOT": "No slot today",
-    "NEW_BOOKING": "New booking"
+    "NEW_BOOKING": "New booking",
+    "TAB_DAYFLOW": "Day flow",
+    "TAB_ROOM": "Room and chairs",
+    "FLOW_LINE": "{{visits}} visits · {{open}} open slots · move patients left to right",
+    "VISITS_TODAY": "{{count}} visits today",
+    "COL_EXPECTED": "Expected",
+    "COL_CHECKOUT": "Checkout",
+    "CHECK_IN_ACTION": "Check in",
+    "TAKE_PAYMENT": "Take payment",
+    "NO_ONE_HERE": "No one here",
+    "ROOM_TITLE": "Waiting room and chairs",
+    "ROOM_SUB": "Seats, the order of the queue, and who is in which chair"
   },
   "PAT": {
     "DUPLICATES": "Duplicates",
@@ -5055,7 +5066,8 @@
     "NO_SHOW": "No-show",
     "OPEN_SLOT": "Open slot",
     "FINISHED": "Finished",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "CHECKOUT": "Checkout"
   },
   "DASH": {
     "GREETING_MORNING": "Good morning,",

@@ -28,7 +28,7 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
         <span class="chip-name">{{ name() }}</span>
         <span class="chip-detail">{{ detail() }}</span>
       </span>
-      @if (state() === 'chair' || state() === 'lobby') { <span class="chip-dot" aria-hidden="true"></span> }
+      @if (state() === 'chair' || state() === 'lobby' || state() === 'checkout') { <span class="chip-dot" aria-hidden="true"></span> }
       @if (state() === 'unconfirmed' && showTag()) { <span class="chip-tag">{{ stateKey() | translate }}</span> }
       <span class="sr-only">{{ stateKey() | translate }}</span>
     </ng-template>
@@ -56,6 +56,8 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
     .chip-noshow, .chip-cancelled { background-color: rgb(var(--ink-900) / .05); background-image: var(--hatch); color: rgb(var(--ink-900) / .45); }
     .chip-cancelled .chip-name { text-decoration: line-through; }
     .chip-open { border: 1px dashed rgb(var(--ink-900) / .3); color: rgb(var(--ink-900) / .45); background: transparent; }
+    .chip-checkout { background: rgb(var(--ink-900) / .05); color: rgb(var(--ink-900) / .7); padding-inline-end: 1.125rem; }
+    .chip-checkout .chip-dot { width: 6px; height: 6px; background: rgb(var(--butter)); box-shadow: 0 0 0 1px rgb(var(--ink-900) / .2); }
     .chip-finished { background: rgb(var(--ink-900) / .05); color: rgb(var(--ink-900) / .45); }
   `],
 })

@@ -2228,7 +2228,18 @@
     "WAITLIST_SUB": "{{count}} في الانتظار · نقرة واحدة تملأ موعدا شاغرا",
     "FILL": "حجز {{time}}",
     "NO_SLOT": "لا موعد اليوم",
-    "NEW_BOOKING": "موعد جديد"
+    "NEW_BOOKING": "موعد جديد",
+    "TAB_DAYFLOW": "مسار اليوم",
+    "TAB_ROOM": "القاعة والكراسي",
+    "FLOW_LINE": "{{visits}} زيارات · {{open}} مواعيد شاغرة · ينتقل المرضى من اليسار إلى اليمين",
+    "VISITS_TODAY": "{{count}} زيارات اليوم",
+    "COL_EXPECTED": "منتظرون",
+    "COL_CHECKOUT": "الدفع",
+    "CHECK_IN_ACTION": "وصل",
+    "TAKE_PAYMENT": "استلام الدفع",
+    "NO_ONE_HERE": "لا أحد هنا",
+    "ROOM_TITLE": "قاعة الانتظار والكراسي",
+    "ROOM_SUB": "المقاعد وترتيب الدور ومن على أي كرسي"
   },
   "PAT": {
     "DUPLICATES": "المكررات",
@@ -5055,7 +5066,8 @@
     "NO_SHOW": "لم يحضر",
     "OPEN_SLOT": "موعد شاغر",
     "FINISHED": "انتهى",
-    "CANCELLED": "ملغى"
+    "CANCELLED": "ملغى",
+    "CHECKOUT": "الدفع"
   },
   "DASH": {
     "GREETING_MORNING": "صباح الخير،",

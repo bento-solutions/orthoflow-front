@@ -2228,7 +2228,18 @@
     "WAITLIST_SUB": "{{count}} en attente · un clic remplit un créneau libre",
     "FILL": "Placer à {{time}}",
     "NO_SLOT": "Aucun créneau aujourd'hui",
-    "NEW_BOOKING": "Nouveau rendez-vous"
+    "NEW_BOOKING": "Nouveau rendez-vous",
+    "TAB_DAYFLOW": "Parcours du jour",
+    "TAB_ROOM": "Salle et fauteuils",
+    "FLOW_LINE": "{{visits}} visites · {{open}} créneaux libres · les patients avancent de gauche à droite",
+    "VISITS_TODAY": "{{count}} visites aujourd'hui",
+    "COL_EXPECTED": "Attendus",
+    "COL_CHECKOUT": "Encaissement",
+    "CHECK_IN_ACTION": "Arrivé",
+    "TAKE_PAYMENT": "Encaisser",
+    "NO_ONE_HERE": "Personne ici",
+    "ROOM_TITLE": "Salle d'attente et fauteuils",
+    "ROOM_SUB": "Les places, l'ordre de passage et qui est sur quel fauteuil"
   },
   "PAT": {
     "DUPLICATES": "Doublons",
@@ -5055,7 +5066,8 @@
     "NO_SHOW": "Absent",
     "OPEN_SLOT": "Créneau libre",
     "FINISHED": "Terminé",
-    "CANCELLED": "Annulé"
+    "CANCELLED": "Annulé",
+    "CHECKOUT": "Encaissement"
   },
   "DASH": {
     "GREETING_MORNING": "Bonjour,",

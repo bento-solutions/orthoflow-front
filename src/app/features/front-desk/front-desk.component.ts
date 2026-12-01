@@ -1,5 +1,5 @@
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
-import { Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -17,6 +17,9 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { Appointment, ChairBoard, FrontDesk, FrontDeskApi, WaitingCard, WaitingEntry } from './front-desk-api.service';
 import { ScheduleApiService } from '../../core/services/schedule-api.service';
+import { FinanceApi } from '../../core/services/finance-api.service';
+import { PageLabelService } from '../../core/services/page-label.service';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { DayTimelineComponent, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { Router, RouterLink } from '@angular/router';
@@ -31,7 +34,7 @@ import { VisitState, visitState } from '../../shared/ui/visit-state';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 
-type Tab = 'today' | 'week' | 'list' | 'absences';
+type Tab = 'today' | 'week' | 'room' | 'list' | 'absences';
 
 /** The hours the desk plans in, when no visit says otherwise. */
 const DAY_START = 9 * 60;
@@ -76,7 +79,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
 @Component({
   selector: 'app-front-desk',
   standalone: true,
-  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, DayTimelineComponent, AvatarComponent, RouterLink, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
+  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, DayTimelineComponent, AvatarComponent, RouterLink, MoneyPipe, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
   template: `
     <app-page-header />
 
@@ -84,17 +87,117 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
     <app-folder-tabs class="min-w-0" [tabs]="folderTabs()" [active]="tab()" (activeChange)="setTab($event)">
       <ng-container tabs-end>
         @if (!live.connected()) { <span class="pill pill-attention" role="status">{{ 'FD.OFFLINE' | translate }}</span> }
-        <button type="button" class="btn btn-secondary btn-icon btn-sm-icon" (click)="reload()" [attr.aria-label]="'COMMON.REFRESH' | translate" [title]="'COMMON.REFRESH' | translate"><app-icon name="refresh" [size]="15" /></button>
         @if (canManage()) {
           <button type="button" class="btn btn-secondary btn-sm" (click)="openWalkIn()"><app-icon name="user-plus" [size]="15" /> {{ 'FD.WALK_IN' | translate }}</button>
         }
         <a routerLink="/schedule" class="btn btn-primary btn-sm no-underline"><app-icon name="plus" [size]="15" /> {{ 'FD.NEW_BOOKING' | translate }}</a>
       </ng-container>
 
+    <!-- The day as the reference front desk draws it: five columns, a chip per visit, one action under it. -->
     @if (tab() === 'today') {
       @if (board.data(); as b) {
+        <div class="px-4 pb-3.5 pt-3.5">
+          <app-card-header icon="calendar" [title]="'FD.FLOW' | translate"
+                           [subtitle]="'FD.FLOW_LINE' | translate: { visits: visitsToday(), open: openToday() }">
+            <button type="button" class="icon-circle" (click)="reload()" [attr.aria-label]="'COMMON.REFRESH' | translate" [title]="'COMMON.REFRESH' | translate"><app-icon name="refresh" [size]="15" /></button>
+          </app-card-header>
+        </div>
+        <div class="grid gap-2.5 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-5">
+          <section class="flow-col" [attr.aria-label]="'FD.COL_EXPECTED' | translate">
+            <h3 class="flow-head">{{ 'FD.COL_EXPECTED' | translate }} <span class="flow-count">{{ expected().length }}</span></h3>
+            <ul class="space-y-2.5">
+              @for (a of expected(); track a.id) {
+                <li>
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
+                  <div class="flow-foot">
+                    <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span>
+                    @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="checkIn(a)">{{ 'FD.CHECK_IN_ACTION' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
+                  </div>
+                  @if (a.replyStatus) { <p class="caption truncate ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
+                </li>
+              } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
+            </ul>
+          </section>
+
+          <section class="flow-col" [attr.aria-label]="'VISIT.IN_LOBBY' | translate">
+            <h3 class="flow-head">{{ 'VISIT.IN_LOBBY' | translate }} <span class="flow-count">{{ b.waiting.length }}</span></h3>
+            <ul class="space-y-2.5">
+              @for (w of b.waiting; track w.appointmentId) {
+                <li>
+                  <app-visit-chip state="lobby" [name]="w.patientName ?? ''" [detail]="w.typeName ?? ''" />
+                  <div class="flow-foot">
+                    <span class="caption truncate" [class.text-critical-700]="tone(w) !== 'ok'">
+                      @if (!w.walkIn) { {{ w.scheduledFor | appDate:'time' }} · } {{ w.waitMinutes }} min
+                    </span>
+                    @if (canManage()) {
+                      <button type="button" class="btn btn-primary btn-xs" [disabled]="!freeChairs().length" (click)="seatClick(w)"
+                              [attr.aria-expanded]="seatPick() === w.appointmentId">{{ 'FD.SEAT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button>
+                    }
+                  </div>
+                  @if (seatPick() === w.appointmentId) {
+                    <div class="mt-1.5 flex flex-wrap gap-1 ps-1" role="group" [attr.aria-label]="'FD.CHAIR' | translate">
+                      @for (c of freeChairs(); track c.chairId) {
+                        <button type="button" class="btn btn-secondary btn-xs" (click)="seatIn(w, c.chairId)">{{ c.name }}</button>
+                      }
+                    </div>
+                  }
+                </li>
+              } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
+            </ul>
+          </section>
+
+          <section class="flow-col" [attr.aria-label]="'VISIT.IN_CHAIR' | translate">
+            <h3 class="flow-head">{{ 'VISIT.IN_CHAIR' | translate }} <span class="flow-count">{{ inChair().length }}</span></h3>
+            <ul class="space-y-2.5">
+              @for (c of inChair(); track c.chairId) {
+                <li>
+                  <app-visit-chip state="chair" [name]="c.patientName ?? ''" [detail]="c.practitionerName ?? ''" />
+                  <div class="flow-foot">
+                    <span class="caption truncate">{{ c.name }} · {{ c.minutes }} min</span>
+                    @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="finish(c)">{{ 'FD.FINISH' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
+                  </div>
+                </li>
+              } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
+            </ul>
+          </section>
+
+          <section class="flow-col" [attr.aria-label]="'FD.COL_CHECKOUT' | translate">
+            <h3 class="flow-head">{{ 'FD.COL_CHECKOUT' | translate }} <span class="flow-count">{{ checkout().length }}</span></h3>
+            <ul class="space-y-2.5">
+              @for (a of checkout(); track a.id) {
+                <li>
+                  <app-visit-chip state="checkout" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
+                  <div class="flow-foot">
+                    <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ owed(a) | money }}</span>
+                    <a class="btn btn-primary btn-xs no-underline" [routerLink]="['/patients', a.patientId]" [queryParams]="{ tab: 'billing' }">{{ 'FD.TAKE_PAYMENT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></a>
+                  </div>
+                </li>
+              } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
+            </ul>
+          </section>
+
+          <section class="flow-col" [attr.aria-label]="'VISIT.FINISHED' | translate">
+            <h3 class="flow-head">{{ 'VISIT.FINISHED' | translate }} <span class="flow-count">{{ done().length }}</span></h3>
+            <ul class="space-y-2.5">
+              @for (a of done(); track a.id) {
+                <li>
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.status === 'NO_SHOW' ? ('VISIT.NO_SHOW' | translate) : (a.type ?? '')" />
+                  <div class="flow-foot"><span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span></div>
+                </li>
+              } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
+            </ul>
+          </section>
+        </div>
+      } @else if (board.loading()) {
+        <div class="p-4"><div class="skeleton h-40" aria-busy="true"></div></div>
+      }
+    }
+
+    <!-- What the reference has no place for: the room's plan, seats, the queue's order, sending someone back. -->
+    @if (tab() === 'room') {
+      @if (board.data(); as b) {
         <div class="px-4 pt-3.5">
-          <app-card-header icon="clock" [title]="'FD.FLOW' | translate" [subtitle]="'FD.FLOW_SUB' | translate" />
+          <app-card-header icon="armchair" [title]="'FD.ROOM_TITLE' | translate" [subtitle]="'FD.ROOM_SUB' | translate" />
         </div>
         <section class="flex flex-wrap gap-x-8 gap-y-2 px-5 pt-3" [attr.aria-label]="'FD.KPIS' | translate">
           @for (k of kpis(); track k.key) {
@@ -104,43 +207,9 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             </div>
           }
         </section>
-
-        <!-- The day from left to right: still expected, in the waiting room, in a chair, done. -->
-        <div class="grid gap-2.5 p-4 md:grid-cols-2 xl:grid-cols-4">
-          <section class="flow-col" [attr.aria-label]="'FD.EXPECTED' | translate">
-            <h3 class="flow-head">{{ 'FD.EXPECTED' | translate }} <span class="caption">{{ expected().length }}</span></h3>
-            <ul class="space-y-3">
-              @for (a of expected(); track a.id) {
-                <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
-                  <div class="mt-1 flex items-center justify-between gap-2 ps-1">
-                    <span class="caption min-w-0 truncate">
-                      {{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}
-                      @if (a.patientPhone) { · <span class="ltr-data">{{ a.patientPhone }}</span> }
-                    </span>
-                    @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="checkIn(a)">{{ 'FD.CHECK_IN' | translate }}</button> }
-                  </div>
-                  <div class="mt-1 flex flex-wrap items-center gap-1.5 ps-1">
-                    <span
-                      class="pill"
-                      [class.pill-attention]="a.status === 'LATE' || a.replyStatus === 'CONFIRMED_LATE'"
-                      [class.pill-critical]="a.status === 'CANCELLED' || a.replyStatus === 'CANNOT_COME'"
-                      [class.pill-booked]="a.status === 'CONFIRMED' && a.replyStatus !== 'CONFIRMED_LATE'"
-                      [class.pill-idle]="a.status !== 'LATE' && a.status !== 'CANCELLED' && a.status !== 'CONFIRMED'"
-                    >{{ 'SCHEDULE.STATUS.' + a.status | translate }}</span>
-                    @if (a.replyStatus) {
-                      <span class="caption">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</span>
-                    }
-                  </div>
-                </li>
-              } @empty {
-                <li class="caption px-1">{{ 'FD.NOBODY_EXPECTED' | translate }}</li>
-              }
-            </ul>
-          </section>
-
+        <div class="grid gap-2.5 p-4 md:grid-cols-2">
           <section class="flow-col" [attr.aria-label]="'FD.WAITING_ROOM' | translate">
-            <h3 class="flow-head">{{ 'FD.WAITING_ROOM' | translate }} <span class="caption">{{ b.waiting.length }}</span></h3>
+            <h3 class="flow-head">{{ 'FD.WAITING_ROOM' | translate }} <span class="flow-count">{{ b.waiting.length }}</span></h3>
             <ul class="space-y-3">
               @for (w of b.waiting; track w.appointmentId; let i = $index; let last = $last) {
                 <li class="rounded-chip" [class.is-highlighted]="highlight() === w.appointmentId">
@@ -173,9 +242,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                       </button>
                       <button type="button" class="btn btn-secondary btn-icon btn-icon-xs" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="('FD.MOVE_UP' | translate) + ' ' + w.patientName"><app-icon name="chevron-up" [size]="13" /></button>
                       <button type="button" class="btn btn-secondary btn-icon btn-icon-xs" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="('FD.MOVE_DOWN' | translate) + ' ' + w.patientName"><app-icon name="chevron-down" [size]="13" /></button>
-                    </div>
-                    <div class="mt-1.5 flex items-center gap-1">
-                      <select class="select select-xs min-w-0 flex-1" [ngModel]="chairChoice()[w.appointmentId] ?? ''" (ngModelChange)="chooseChair(w.appointmentId, $event)" [attr.aria-label]="('FD.CHAIR' | translate) + ' — ' + w.patientName">
+                      <select class="select select-xs w-36" [ngModel]="chairChoice()[w.appointmentId] ?? ''" (ngModelChange)="chooseChair(w.appointmentId, $event)" [attr.aria-label]="('FD.CHAIR' | translate) + ' — ' + w.patientName">
                         <option value="">{{ 'FD.CHOOSE_CHAIR' | translate }}</option>
                         @for (c of freeChairs(); track c.chairId) { <option [value]="c.chairId">{{ c.name }}</option> }
                       </select>
@@ -184,21 +251,19 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                   }
                 </li>
               } @empty {
-                <li class="caption px-1">{{ 'FD.NOBODY_WAITING' | translate }}</li>
+                <li class="flow-empty">{{ 'FD.NOBODY_WAITING' | translate }}</li>
               }
             </ul>
           </section>
 
           <section class="flow-col" [attr.aria-label]="'FD.CHAIRS' | translate">
-            <h3 class="flow-head">{{ 'FD.CHAIRS' | translate }} <span class="caption">{{ b.kpis.chairsOccupied }} / {{ b.kpis.chairsTotal }}</span></h3>
+            <h3 class="flow-head">{{ 'FD.CHAIRS' | translate }} <span class="flow-count">{{ b.kpis.chairsOccupied }} / {{ b.kpis.chairsTotal }}</span></h3>
             <ul class="space-y-3">
               @for (c of b.chairs; track c.chairId) {
                 <li>
                   @if (c.occupied) {
                     <app-visit-chip state="chair" [name]="c.patientName ?? ''" [detail]="c.name ?? ''" />
-                    <div class="mt-1 flex items-center justify-between gap-2 ps-1">
-                      <span class="caption min-w-0 truncate">{{ c.practitionerName || '—' }} · {{ c.minutes }} min</span>
-                    </div>
+                    <p class="caption mt-1 truncate ps-1">{{ c.practitionerName || '—' }} · {{ c.minutes }} min</p>
                     @if (canManage()) {
                       <div class="mt-1.5 flex flex-wrap items-center gap-1">
                         <button type="button" class="btn btn-secondary btn-xs" (click)="backToWaiting(c)">{{ 'FD.BACK_TO_WAITING' | translate }}</button>
@@ -212,23 +277,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
               }
             </ul>
           </section>
-
-          <section class="flow-col" [attr.aria-label]="'VISIT.FINISHED' | translate">
-            <h3 class="flow-head">{{ 'VISIT.FINISHED' | translate }} <span class="caption">{{ finished().length }}</span></h3>
-            <ul class="space-y-3">
-              @for (a of finished(); track a.id) {
-                <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
-                  <p class="caption mt-1 truncate ps-1">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }} · {{ 'SCHEDULE.STATUS.' + a.status | translate }}</p>
-                </li>
-              } @empty {
-                <li class="caption px-1">{{ 'DASH.EMPTY_LIST' | translate }}</li>
-              }
-            </ul>
-          </section>
         </div>
-
-        <!-- The room's plan: give a seat by picking a patient above, then a free seat here. -->
         <div class="border-t border-ink-900/[0.08] p-4">
           <app-waiting-room-designer class="block" [highlighted]="highlight()" (changed)="reload()" (seatPicked)="highlight.set($event)" />
         </div>
@@ -358,6 +407,10 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
     `
       .flow-col { min-height: 12rem; padding: 0.625rem; border-radius: var(--radius-tab); background: rgb(var(--ink-900) / 0.035); }
       .flow-head { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.625rem; font-size: var(--text-sm); font-weight: 600; }
+      .flow-count { font-size: var(--text-xs); font-weight: 400; color: rgb(var(--ink-900) / 0.45); }
+      .flow-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.25rem; padding-inline-start: 0.25rem; min-height: 1.5rem; }
+      .flow-empty { padding-inline: 0.25rem; font-size: var(--text-xs); color: rgb(var(--ink-900) / 0.4); }
+      @media (min-width: 1024px) { .flow-col { min-height: 29.375rem; } }
       @media (min-width: 1280px) { .with-side { grid-template-columns: minmax(0, 1fr) 22.9375rem; } }
       .unconfirmed { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
       .btn-sm-icon { width: 1.875rem; height: 1.875rem; min-height: 1.875rem; }
@@ -389,8 +442,9 @@ export class FrontDeskComponent {
   protected readonly practitioners = inject(PractitionerService);
 
   protected readonly tabs: { id: Tab; key: string }[] = [
-    { id: 'today', key: 'FD.TAB_TODAY' },
+    { id: 'today', key: 'FD.TAB_DAYFLOW' },
     { id: 'week', key: 'FD.TAB_WEEK' },
+    { id: 'room', key: 'FD.TAB_ROOM' },
     { id: 'list', key: 'FD.TAB_LIST' },
     { id: 'absences', key: 'FD.TAB_ABSENCES' },
   ];
@@ -455,12 +509,12 @@ export class FrontDeskComponent {
     return this.tabs.map(t => ({
       value: t.id,
       label: this.translate.instant(t.key),
-      count: t.id === 'today' && k ? (k.waiting ?? 0) + (k.inTreatment ?? 0) : null,
+      count: t.id === 'today' && k ? this.visitsToday() : null,
     }));
   });
 
   protected setTab(value: string): void {
-    if (value === 'today' || value === 'week' || value === 'list' || value === 'absences') this.tab.set(value);
+    if (value === 'today' || value === 'week' || value === 'room' || value === 'list' || value === 'absences') this.tab.set(value);
   }
 
   protected stateOf(status: string | undefined): VisitState {
@@ -600,11 +654,72 @@ export class FrontDeskComponent {
     return this.act(() => this.api.scheduleFromWaitingList(w.id, { dateTime: at.toISOString(), practitionerId: slot.practitionerId }));
   }
 
+  // ── Day flow as the reference draws it ───────────────────────────────
+
+  private readonly financeApi = inject(FinanceApi);
+  private readonly pageLabel = inject(PageLabelService);
+  /** What each patient still owes, for the checkout column; empty without the right to read billing. */
+  private readonly balances = signal<Map<string, number>>(new Map());
+  /** The waiting patient whose chair is being chosen. */
+  protected readonly seatPick = signal<string | null>(null);
+
+  protected readonly inChair = computed(() => (this.board.data()?.chairs ?? []).filter(c => c.occupied));
+  protected readonly visitsToday = computed(() => this.today.data().filter(a => a.status !== 'CANCELLED').length);
+  /** Gaps of half an hour or more still free today, over everyone working. */
+  protected readonly openToday = computed(() => {
+    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const from = Math.max(DAY_START, Math.ceil(now / 15) * 15);
+    const ids = new Set(this.today.data().map(a => a.practitionerId).filter((id): id is string => !!id));
+    let open = 0;
+    for (const id of ids) {
+      const taken = this.today.data()
+        .filter(a => a.practitionerId === id && a.status !== 'CANCELLED' && a.status !== 'NO_SHOW')
+        .map(a => ({ start: minutesOf(a.dateTime), end: minutesOf(a.dateTime) + (a.durationMinutes || 30) }));
+      open += freeGaps(taken, from, DAY_END, 30).length;
+    }
+    return open;
+  });
+
+  /** Treated today and something is still owed: the desk takes the payment before they leave. */
+  protected readonly checkout = computed(() => this.finished().filter(a => a.status === 'COMPLETED' && this.owed(a) > 0));
+  protected readonly done = computed(() => this.finished().filter(a => !(a.status === 'COMPLETED' && this.owed(a) > 0)));
+
+  protected owed(a: Appointment): number {
+    return (a.patientId && this.balances().get(a.patientId)) || 0;
+  }
+
+  private async loadBalances(): Promise<void> {
+    if (!this.permissions.can('BILLING_READ')) return;
+    try {
+      const debts = await this.financeApi.debts({ debtOnly: true });
+      this.balances.set(new Map((debts.rows ?? []).map(r => [r.patientId as string, r.balance ?? 0])));
+    } catch { /* the column stays empty; the rest of the desk does not depend on it */ }
+  }
+
+  /** One free chair seats at once; several ask which. */
+  protected seatClick(w: WaitingCard): void {
+    const free = this.freeChairs();
+    if (free.length === 1) void this.seatIn(w, free[0].chairId);
+    else this.seatPick.update(id => (id === w.appointmentId ? null : w.appointmentId));
+  }
+
+  protected seatIn(w: WaitingCard, chairId: string): Promise<void> {
+    this.seatPick.set(null);
+    return this.act(() => this.api.seat(w.appointmentId, chairId));
+  }
+
   protected readonly walkInValid = computed(() => !!this.walkInPatient() || (this.walkIn.value().firstName.trim() !== '' && this.walkIn.value().lastName.trim() !== ''));
 
   constructor() {
     void this.reload();
+    // "Front desk, 11 visits today": the muted half of the page title.
+    effect(() => {
+      this.lang();
+      const visits = this.visitsToday();
+      untracked(() => this.pageLabel.set(this.translate.instant('FD.TITLE') + ',', this, this.translate.instant('FD.VISITS_TODAY', { count: visits })));
+    });
     const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.pageLabel.clear(this));
     // The server says when anything on this screen changed; a quiet minute also refreshes, because waiting times grow on their own.
     merge(this.live.of('appointment', 'waiting-list', 'agenda-config')).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => void this.reload());
     pollEvery(() => void this.reload({ silent: true }));
@@ -630,6 +745,7 @@ export class FrontDeskComponent {
       this.today.load(() => this.api.appointmentsBetween(start, end), options),
       this.loadWeek(options),
       this.waiting.load(() => this.api.waitingList(), options),
+      this.loadBalances(),
     ]);
   }
 

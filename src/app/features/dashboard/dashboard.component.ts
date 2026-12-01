@@ -20,7 +20,7 @@ import { CanDirective } from '../../shared/directives/can.directive';
 import { FolderTab, FolderTabsComponent } from '../../shared/ui/folder-tabs.component';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { NextUpCardComponent } from '../../shared/ui/next-up-card.component';
-import { DayTimelineComponent, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
+import { DayTimelineComponent, TimelineInline, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
 import { AssistantPillComponent } from '../../shared/ui/assistant-pill.component';
 import { BarcodeStripComponent } from '../../shared/ui/barcode-strip.component';
 import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
@@ -31,6 +31,7 @@ import { VISIT_STATE_KEY, visitState } from '../../shared/ui/visit-state';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { FrontDesk, FrontDeskApi, WaitingEntry } from '../front-desk/front-desk-api.service';
+import { freeGaps } from '../front-desk/front-desk.component';
 import { FinanceApi, FinanceDashboard } from '../../core/services/finance-api.service';
 import { AnalyticsApi, GoalTracking } from '../../core/services/analytics-api.service';
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
@@ -106,6 +107,11 @@ const timeOf = (iso: string | undefined) => {
       </div>
     </ng-template>
 
+    <!-- Sits on the first open slot of the day while someone is on the waiting list. -->
+    <ng-template #offerPill>
+      <app-assistant-pill link="/front-desk" [label]="offerLabel()" />
+    </ng-template>
+
     <div class="anim-rise">
       <!-- ── Today ──────────────────────────────────────────────────────── -->
       <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" data-tour="dash-today">
@@ -154,7 +160,7 @@ const timeOf = (iso: string | undefined) => {
                 <div class="min-w-0 flex-1 overflow-x-auto">
                   @if (todayVisits().length) {
                     <app-day-timeline [rows]="timelineRows()" [visits]="timelineVisits()" [dayStart]="dayBounds().start" [dayEnd]="dayBounds().end"
-                                      [now]="nowMinutes()" (pick)="openPatient($event.id)" />
+                                      [now]="nowMinutes()" [inline]="timelineInline()" (pick)="openPatient($event.id)" />
                   } @else {
                     <div class="empty empty-compact h-full">
                       <div class="empty-icon"><app-icon name="calendar" [size]="20" /></div>
@@ -298,7 +304,27 @@ const timeOf = (iso: string | undefined) => {
       </div>
 
       <!-- ── What needs a person, the patient base, shortcuts ───────────── -->
-      <div class="mt-3 grid gap-3 lg:grid-cols-3">
+      <div class="mt-3 grid gap-3 lg:grid-cols-2">
+        <section *appCan="'ANALYTICS_VIEW'" class="card px-4 pb-4 pt-3.5">
+          <app-card-header icon="stethoscope" [title]="'DASH.TOP_TREATMENTS' | translate" [subtitle]="'DASH.TOP_TREATMENTS_SUB' | translate" expandTo="/analytics/procedures" />
+          <ul class="mt-3 space-y-1.5">
+            @for (m of topTreatments(); track m.key) {
+              <li class="flex items-center gap-3 rounded-full py-1.5 pe-4 ps-1.5" [class.bg-surface]="!m.current" [class.shadow-xs]="!m.current" [class.bg-petrol-900]="m.current" [class.text-white]="m.current">
+                <span class="grid h-[1.875rem] w-[3.25rem] shrink-0 place-items-center rounded-full text-2xs font-semibold" [class.bg-card]="!m.current" [class.bg-periwinkle]="m.current" [class.text-petrol-900]="m.current">{{ m.label }}</span>
+                @if (m.name) {
+                  <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ m.name }}</span>
+                  <span class="shrink-0 text-xs opacity-60">{{ 'DASH.SESSIONS' | translate: { count: m.sessions } }}</span>
+                  <span class="w-24 shrink-0 text-end text-sm font-medium">{{ m.revenue | money }}</span>
+                } @else {
+                  <span class="min-w-0 flex-1 truncate text-sm opacity-60">{{ 'DASH.NO_TREATMENT_MONTH' | translate }}</span>
+                }
+              </li>
+            } @empty {
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) { <li class="skeleton h-[2.625rem] rounded-full"></li> }
+            }
+          </ul>
+        </section>
+
         <section class="card px-4 pb-4 pt-3.5" data-tour="dash-attention">
           <app-card-header icon="alert-triangle" [title]="'DASHBOARD.ATTENTION_TITLE' | translate" />
           @if (attentionItems().length > 0) {
@@ -412,6 +438,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.refreshDashboard(false);
+    void this.loadTopTreatments();
   }
 
   private refreshDashboard(silent: boolean): void {
@@ -541,7 +568,42 @@ export class DashboardComponent implements OnInit {
     return { id: p.id, label: words.slice(-take).join(' ') || p.label, sub: words.slice(0, -take).join(' ') };
   }));
 
-  readonly timelineVisits = computed<TimelineVisit[]>(() => {
+  readonly timelineVisits = computed<TimelineVisit[]>(() => [...this.bookedVisits(), ...this.openSlots()]);
+
+  /** What is still free today: half an hour or more, per practitioner, from now to six. */
+  private readonly openSlots = computed<TimelineVisit[]>(() => {
+    this.lang();
+    const from = Math.max(9 * 60, Math.ceil(this.nowMinutes() / 15) * 15);
+    const name = `+ ${this.t('VISIT.OPEN_SLOT')}`;
+    const dimmed = this.filter() !== 'all';
+    const booked = this.bookedVisits();
+    return this.practitioners().flatMap((p) => {
+      const taken = booked.filter((v) => v.row === p.id && v.state !== 'cancelled' && v.state !== 'noshow');
+      return freeGaps(taken, from, 18 * 60, 30).map((gap) => ({
+        id: `open-${p.id}-${gap.start}`, row: p.id, start: gap.start, end: gap.end, state: 'open' as const,
+        name, detail: `${gap.end - gap.start} ${this.t('DASHBOARD.MIN')}`, dimmed, clickable: true,
+      }));
+    });
+  });
+
+  private readonly offerPill = viewChild<TemplateRef<unknown>>('offerPill');
+  private readonly firstOpen = computed(() => [...this.openSlots()].sort((a, b) => a.start - b.start)[0] ?? null);
+
+  readonly offerLabel = computed(() => {
+    this.lang();
+    const slot = this.firstOpen();
+    return slot ? this.t('DASH.OFFER_SLOT', { time: `${String(Math.floor(slot.start / 60)).padStart(2, '0')}:${String(slot.start % 60).padStart(2, '0')}`, count: this.waitlist().length }) : '';
+  });
+
+  /** The offer pill, on the first open slot, while the waiting list has someone to offer it to. */
+  readonly timelineInline = computed<TimelineInline[]>(() => {
+    const slot = this.firstOpen();
+    const template = this.offerPill();
+    const canDesk = this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE');
+    return slot && template && canDesk && this.waitlist().length && this.filter() === 'all' ? [{ row: slot.row, at: slot.start, template }] : [];
+  });
+
+  private readonly bookedVisits = computed<TimelineVisit[]>(() => {
     const f = this.filter();
     return this.todaysAppointments().map((a) => {
       const start = minutesOf(a.dateTime);
@@ -626,8 +688,44 @@ export class DashboardComponent implements OnInit {
   }
 
   openPatient(appointmentId: string): void {
+    if (appointmentId.startsWith('open-')) {
+      void this.router.navigate(['/schedule']);
+      return;
+    }
     const appt = this.todaysAppointments().find((a) => String(a.id) === appointmentId);
     if (appt?.patientId) void this.router.navigate(['/patients', appt.patientId]);
+  }
+
+  // ── Top treatment per month ──────────────────────────────────────────
+
+  /** The treatment done most often in each of the last six months, from finalized procedures. */
+  readonly topTreatments = signal<{ key: string; label: string; current: boolean; name: string | null; sessions: number; revenue: number }[]>([]);
+
+  private async loadTopTreatments(): Promise<void> {
+    if (!this.permissions.can('ANALYTICS_VIEW')) return;
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+    const out = await Promise.all(months.map(async (first, i) => {
+      const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+      const base = { key: isoDay(first), label: new Intl.DateTimeFormat(this.locale(), { month: 'short' }).format(first), current: i === 0 };
+      try {
+        const activity = await this.analyticsApi.procedures({ from: isoDay(first), to: isoDay(last), status: ['FINALIZED'] });
+        // One treatment can come back once per practitioner: add its rows up before ranking.
+        const byTreatment = new Map<string, { name: string; sessions: number; revenue: number }>();
+        for (const r of activity.rows ?? []) {
+          const id = r.treatmentId ?? r.treatmentName ?? '';
+          const t = byTreatment.get(id) ?? { name: r.treatmentName ?? '—', sessions: 0, revenue: 0 };
+          t.sessions += r.sessions ?? 0;
+          t.revenue += r.revenue ?? 0;
+          byTreatment.set(id, t);
+        }
+        const top = [...byTreatment.values()].sort((a, b) => b.sessions - a.sessions || b.revenue - a.revenue)[0];
+        return { ...base, name: top?.name ?? null, sessions: top?.sessions ?? 0, revenue: top?.revenue ?? 0 };
+      } catch {
+        return { ...base, name: null, sessions: 0, revenue: 0 };
+      }
+    }));
+    this.topTreatments.set(out);
   }
 
   // ── Chairs ───────────────────────────────────────────────────────────

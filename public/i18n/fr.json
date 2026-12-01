@@ -3474,6 +3474,17 @@
       "EFFECTIVE": "Taux effectif",
       "AFTER_TAX": "Revenu après impôt",
       "IN_BAND": "Part du revenu"
+    },
+    "COMPARE": {
+      "TITLE": "Chiffre d'affaires",
+      "SUB": "Ce mois face au mois dernier et au même mois l'an dernier",
+      "THIS_MONTH": "Ce mois",
+      "LAST_MONTH": "Mois dernier",
+      "LAST_YEAR": "Même mois l'an dernier",
+      "TO_DATE": "à ce jour",
+      "COLLECTED": "{{amount}} encaissés",
+      "VS": "Ce mois par rapport à : {{label}}",
+      "NO_BASE": "rien à comparer"
     }
   },
   "STER": {
@@ -5201,6 +5212,11 @@
     "COLLECTED_LABEL": "Encaissé",
     "OWED": "dû par les patients",
     "COLLECTION_RATE": "taux d'encaissement",
-    "REVIEW_DEBTS": "Voir les impayés"
+    "REVIEW_DEBTS": "Voir les impayés",
+    "OFFER_SLOT": "Proposer {{time}} à {{count}} en attente",
+    "TOP_TREATMENTS": "Soin le plus réalisé par mois",
+    "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, six derniers mois",
+    "SESSIONS": "{{count}} séances",
+    "NO_TREATMENT_MONTH": "Aucun soin finalisé"
   }
 }

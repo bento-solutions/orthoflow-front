@@ -30,12 +30,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
   imports: [PageHeaderComponent, IconComponent, AppDatePipe, DialogDirective, CommonModule, RouterModule, TranslateModule, ReactiveFormsModule, FormsModule, PatientPickerComponent],
   template: `
     <div class="schedule-container" [class.rtl]="translate.currentLang === 'ar'">
-      <app-page-header>
-        <button page-actions type="button" class="btn btn-primary" (click)="openAddModal()">
-          <app-icon name="plus" [size]="16" />
-          {{ 'SCHEDULE.NEW_APPOINTMENT' | translate }}
-        </button>
-      </app-page-header>
+      <app-page-header />
       <header class="schedule-header">
         <div class="header-left">
           <div class="view-switcher" role="group" [attr.aria-label]="'SCHEDULE.TITLE' | translate">
@@ -44,6 +39,10 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
             <button type="button" [class.active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">{{ 'SCHEDULE.MONTH' | translate }}</button>
             <button type="button" [class.active]="view() === 'year'" [attr.aria-pressed]="view() === 'year'" (click)="view.set('year')">{{ 'SCHEDULE.YEAR' | translate }}</button>
           </div>
+          <button type="button" class="btn btn-primary" (click)="openAddModal()">
+            <app-icon name="plus" [size]="16" />
+            {{ 'SCHEDULE.NEW_APPOINTMENT' | translate }}
+          </button>
         </div>
 
         <div class="header-right">
@@ -77,7 +76,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
           @case ('month') {
             <div class="month-view">
               <div class="weekday-header">
-                @for (day of weekdays; track day) {
+                @for (day of weekdayOrder; track day) {
                   <div class="weekday">{{ 'SCHEDULE.WEEKDAYS.' + day | translate }}</div>
                 }
               </div>
@@ -162,8 +161,11 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                     @for (event of day.events; track event.id) {
                       <div
                         class="day-event-card"
-                        [style.top.px]="getEventTop(event)"
-                        [style.height.px]="52"
+                        [style.top.%]="eventTop(event)"
+                        [style.height.%]="eventHeight(event)"
+                        [style.inset-inline-start.%]="lanes().get(event.id)?.start ?? 0"
+                        [style.inset-inline-end]="'auto'"
+                        [style.width.%]="lanes().get(event.id)?.width ?? 100"
                         [style.box-shadow]="barShadow(event)"
                         [attr.title]="eventTitle(event)"
                         [class]="event.type.toLowerCase()"
@@ -215,8 +217,11 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                 @for (event of dayEvents(); track event.id) {
                   <div
                     class="day-event-card"
-                    [style.top.px]="getEventTop(event)"
-                    [style.height.px]="60"
+                    [style.top.%]="eventTop(event)"
+                    [style.height.%]="eventHeight(event)"
+                    [style.inset-inline-start.%]="lanes().get(event.id)?.start ?? 0"
+                    [style.inset-inline-end]="'auto'"
+                    [style.width.%]="lanes().get(event.id)?.width ?? 100"
                     [style.box-shadow]="barShadow(event)"
                     [attr.title]="eventTitle(event)"
                     [class]="event.type.toLowerCase()"
@@ -236,7 +241,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                     <div class="card-time">{{ formatTime(event.dateTime) }}</div>
                     <div class="card-content">
                       <span class="patient">{{ getPatientName(event.patientId) }}</span>
-                      <span class="type">{{ 'SCHEDULE.TYPES.' + event.type.toUpperCase() | translate }}</span>
+                      <span class="type">{{ event.appointmentTypeId ? config.labelOf(event) : ('SCHEDULE.TYPES.' + event.type.toUpperCase() | translate) }}</span>
                       @if (event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE') {
                         <span class="status-flag status-flag-late">{{ 'SCHEDULE.STATUS.LATE' | translate }}</span>
                       } @else if (event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME') {
@@ -378,7 +383,10 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .schedule-container {
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 120px);
+      /* The title row above and the frame's edge below: the whole working day fits one screen. */
+      height: calc(100dvh - 15.5rem);
+      min-height: 26rem;
+      margin-bottom: -4.5rem;
       background: var(--card);
       border-radius: var(--radius-card);
       box-shadow: var(--shadow-sm);
@@ -390,18 +398,18 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     /* The page header sits inside the calendar card here, so it takes the card's inner padding
        instead of the page-level spacing (it used to touch the card's top and side borders). */
-    .schedule-container > app-page-header {
-      padding: 1.5rem 2rem 0;
-    }
+    .schedule-container > app-page-header { display: contents; }
+    .header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
     .schedule-container > app-page-header ::ng-deep .page-header { margin-bottom: 0; }
 
     .schedule-header {
-      padding: 1rem 2rem 1.25rem;
+      padding: 0.75rem 1.25rem;
       border-bottom: 1px solid var(--border);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 2rem;
+      gap: 0.75rem 1.5rem;
     }
 
     .header-left h1 {
@@ -436,9 +444,10 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .header-right {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
     }
 
     .date-nav {
@@ -612,14 +621,17 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     }
 
     .time-column {
+      display: flex;
+      flex-direction: column;
       width: 80px;
       border-inline-end: 1px solid var(--border);
       background: rgb(var(--ink-50));
     }
 
     .time-slot {
-      height: 60px;
-      padding: 0.5rem;
+      flex: 1 1 0;
+      min-height: 1.5rem;
+      padding: 0.125rem 0.5rem;
       font-size: var(--text-xs);
       color: rgb(var(--ink-500));
       text-align: end;
@@ -627,12 +639,15 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .events-column {
       flex: 1;
+      display: flex;
+      flex-direction: column;
       position: relative;
       background: var(--surface);
     }
 
     .hour-row {
-      height: 60px;
+      flex: 1 1 0;
+      min-height: 1.5rem;
       border-bottom: 1px solid rgb(var(--ink-100));
       cursor: cell;
     }
@@ -640,13 +655,16 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .day-event-card {
       position: absolute;
-      inset-inline-start: 10px;
-      inset-inline-end: 10px;
+      box-sizing: border-box;
+      background-clip: padding-box;
+      border: 1px solid transparent;
       border-inline-start: 4px solid var(--action);
       border-radius: var(--radius-chip);
       padding: 0.5rem 1rem;
       display: flex;
       gap: 1rem;
+      min-height: 1.5rem;
+      overflow: hidden;
       z-index: 1;
       cursor: pointer;
       transition: transform 0.2s;
@@ -702,26 +720,28 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .week-body {
       display: grid;
       grid-template-columns: 80px repeat(7, 1fr);
+      grid-template-rows: 1fr;
       flex: 1;
     }
     .week-day-column {
+      display: flex;
+      flex-direction: column;
       position: relative;
       border-inline-end: 1px solid rgb(var(--ink-100));
       background: var(--surface);
     }
     .week-day-column.today { background: rgb(var(--white) / 0.6); }
     .week-day-column .hour-row {
-      height: 52px;
       border-bottom: 1px solid rgb(var(--ink-100));
       cursor: cell;
     }
     .week-day-column .hour-row:hover { background: rgb(var(--ink-100)); }
     .week-day-column .day-event-card {
-      inset-inline-start: 4px;
-      inset-inline-end: 4px;
-      padding: 0.35rem 0.5rem;
-      flex-direction: column;
-      gap: 0.1rem;
+      padding: 0.15rem 0.4rem;
+      flex-flow: row wrap;
+      align-content: flex-start;
+      column-gap: 0.3rem;
+      row-gap: 0;
       font-size: var(--text-xs);
     }
     .week-day-column .card-time { font-size: var(--text-xs); }
@@ -878,6 +898,8 @@ export class ScheduleComponent {
   appointmentStatuses = APPOINTMENT_STATUSES;
 
   weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  /** The week as it is drawn: Monday first. */
+  weekdayOrder = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
   // Configurable per-clinic (audit VIII.6/P2#29) via Settings > Scheduling;
   // defaults to the old hardcoded 8 AM-7 PM until the real value loads.
   hours = computed(() => {
@@ -957,7 +979,7 @@ export class ScheduleComponent {
 
     // Previous month filler
     const prevMonthEnd = new Date(date.getFullYear(), date.getMonth(), 0);
-    for (let i = start.getDay(); i > 0; i--) {
+    for (let i = (start.getDay() + 6) % 7; i > 0; i--) {
       days.push({
         date: new Date(date.getFullYear(), date.getMonth() - 1, prevMonthEnd.getDate() - i + 1),
         isCurrentMonth: false,
@@ -989,13 +1011,13 @@ export class ScheduleComponent {
     );
   });
 
-  /** The Sun–Sat week containing currentDate, each day pre-loaded with its events. */
+  /** The Monday-to-Sunday week containing currentDate, each day pre-loaded with its events. */
   weekDays = computed(() => {
     const date = this.currentDate();
     const today = new Date();
     const appointments = this.filteredAppointments();
     const startOfWeek = new Date(date);
-    startOfWeek.setDate(date.getDate() - date.getDay());
+    startOfWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
 
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(startOfWeek);
@@ -1100,6 +1122,53 @@ export class ScheduleComponent {
     const date = new Date(event.dateTime);
     const hours = date.getHours() + date.getMinutes() / 60;
     return (hours - this.practiceSettings.settings().workingHoursStart) * 60; // 60px per hour
+  }
+
+  /** Where a visit starts, as a share of the working day: the hours stretch to fill the screen. */
+  eventTop(event: Appointment): number {
+    return (this.getEventTop(event) / Math.max(60, this.hours().length * 60)) * 100;
+  }
+
+  /**
+   * Visits that overlap on a day sit side by side instead of on top of each other: each gets a lane,
+   * and a group of overlapping visits shares the day's width.
+   */
+  lanes = computed(() => {
+    const out = new Map<string, { start: number; width: number }>();
+    const byDay = new Map<string, Appointment[]>();
+    for (const a of this.filteredAppointments()) {
+      const key = new Date(a.dateTime).toDateString();
+      byDay.set(key, [...(byDay.get(key) ?? []), a]);
+    }
+    const span = (a: Appointment) => {
+      const start = +new Date(a.dateTime);
+      return { start, end: start + Math.max(30, a.durationMinutes || 30) * 60_000 };
+    };
+    for (const events of byDay.values()) {
+      const sorted = [...events].sort((a, b) => span(a).start - span(b).start);
+      let group: { id: string; lane: number }[] = [];
+      let laneEnds: number[] = [];
+      const flush = () => {
+        for (const g of group) out.set(g.id, { start: (g.lane / laneEnds.length) * 100, width: 100 / laneEnds.length });
+        group = [];
+        laneEnds = [];
+      };
+      for (const a of sorted) {
+        const { start, end } = span(a);
+        if (group.length && laneEnds.every(e => e <= start)) flush();
+        let lane = laneEnds.findIndex(e => e <= start);
+        if (lane < 0) lane = laneEnds.length;
+        laneEnds[lane] = end;
+        group.push({ id: String(a.id), lane });
+      }
+      flush();
+    }
+    return out;
+  });
+
+  /** How much of the working day a visit takes; never drawn shorter than half an hour. */
+  eventHeight(event: Appointment): number {
+    return (Math.max(30, event.durationMinutes || 30) / Math.max(60, this.hours().length * 60)) * 100;
   }
 
   monthHasEvent(monthIndex: number, day: number) {

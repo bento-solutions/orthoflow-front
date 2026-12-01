@@ -3474,6 +3474,17 @@
       "EFFECTIVE": "Effective rate",
       "AFTER_TAX": "Income after tax",
       "IN_BAND": "Income in band"
+    },
+    "COMPARE": {
+      "TITLE": "Revenue",
+      "SUB": "This month against last month and the same month last year",
+      "THIS_MONTH": "This month",
+      "LAST_MONTH": "Last month",
+      "LAST_YEAR": "Same month last year",
+      "TO_DATE": "to date",
+      "COLLECTED": "{{amount}} collected",
+      "VS": "This month vs {{label}}",
+      "NO_BASE": "nothing to compare"
     }
   },
   "STER": {
@@ -5201,6 +5212,11 @@
     "COLLECTED_LABEL": "Collected",
     "OWED": "owed by patients",
     "COLLECTION_RATE": "collection rate",
-    "REVIEW_DEBTS": "Review patient debts"
+    "REVIEW_DEBTS": "Review patient debts",
+    "OFFER_SLOT": "Offer {{time}} to {{count}} waitlisted",
+    "TOP_TREATMENTS": "Top treatment per month",
+    "TOP_TREATMENTS_SUB": "The treatment done most often, last six months",
+    "SESSIONS": "{{count}} sessions",
+    "NO_TREATMENT_MONTH": "No finalized treatment"
   }
 }

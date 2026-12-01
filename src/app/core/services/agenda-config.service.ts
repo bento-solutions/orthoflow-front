@@ -79,6 +79,12 @@ export class AgendaConfigService {
     if (colors.status === 'fulfilled') this.statusColors.set(colors.value);
   }
 
+  /** What a visit is for, in the person's language: its type's name, or the stored text when the type is gone. */
+  labelOf(visit: { appointmentTypeId?: string | null; type?: string | null }): string {
+    const type = this.types().find(t => t.id === visit.appointmentTypeId) ?? this.types().find(t => (t as { code?: string }).code === visit.type);
+    return type ? this.label(type) : (visit.type ?? '');
+  }
+
   label(type: AppointmentType): string {
     return typeName(type, this.language.currentLang());
   }

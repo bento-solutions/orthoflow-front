@@ -29,6 +29,7 @@ import { LollipopChartComponent, LollipopPoint } from '../../shared/charts/lolli
 import { RadarAxis, RadarChartComponent } from '../../shared/charts/radar-chart.component';
 import { VISIT_STATE_KEY, visitState } from '../../shared/ui/visit-state';
 import { PermissionService } from '../../core/services/permission.service';
+import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { FrontDesk, FrontDeskApi, WaitingEntry } from '../front-desk/front-desk-api.service';
 import { FinanceApi, FinanceDashboard } from '../../core/services/finance-api.service';
 import { AnalyticsApi, GoalTracking } from '../../core/services/analytics-api.service';
@@ -194,7 +195,7 @@ const timeOf = (iso: string | undefined) => {
                       <app-avatar [name]="nameFor(a)" tone="white" />
                       <span class="min-w-0 flex-1 leading-tight">
                         <span class="block truncate text-sm font-semibold text-ink-900">{{ nameFor(a) }}</span>
-                        <span class="block truncate text-xs text-ink-500">{{ a.type }} · {{ clockOf(a) }}</span>
+                        <span class="block truncate text-xs text-ink-500">{{ agenda.labelOf(a) }} · {{ clockOf(a) }}</span>
                       </span>
                     </a>
                   </li>
@@ -421,6 +422,7 @@ export class DashboardComponent implements OnInit {
 
   // ── Steel dashboard: today, production, chairs, money ────────────────
 
+  protected readonly agenda = inject(AgendaConfigService);
   private readonly permissions = inject(PermissionService);
   private readonly frontDeskApi = inject(FrontDeskApi);
   private readonly financeApi = inject(FinanceApi);
@@ -534,7 +536,9 @@ export class DashboardComponent implements OnInit {
 
   readonly timelineRows = computed<TimelineRow[]>(() => this.practitioners().map((p) => {
     const words = p.label.replace(/^(dr|pr)\.?\s+/i, '').split(/\s+/).filter(Boolean);
-    return { id: p.id, label: words[words.length - 1] ?? p.label, sub: words.slice(0, -1).join(' ') };
+    // A family name keeps its particle: "El Fassi", "Ben Ali", "Ait Taleb".
+    const take = words.length > 2 && /^(el|al|ben|ait|bel|de|du|la|le)$/i.test(words[words.length - 2]) ? 2 : 1;
+    return { id: p.id, label: words.slice(-take).join(' ') || p.label, sub: words.slice(0, -take).join(' ') };
   }));
 
   readonly timelineVisits = computed<TimelineVisit[]>(() => {
@@ -548,7 +552,7 @@ export class DashboardComponent implements OnInit {
         end: start + (a.durationMinutes || 30),
         state: visitState(a.status),
         name: this.nameFor(a),
-        detail: [a.type, a.chairName].filter(Boolean).join(' · '),
+        detail: [this.agenda.labelOf(a), a.chairName].filter(Boolean).join(' · '),
         dimmed: f !== 'all' && !this.matches(a.status, f),
         clickable: !!a.patientId,
       };
@@ -589,7 +593,7 @@ export class DashboardComponent implements OnInit {
       eyebrow: `${this.t('DASH.NEXT_UP')} · ${timeOf(next.dateTime)}`,
       name: this.nameFor(next),
       lines: [
-        [next.type, this.t(VISIT_STATE_KEY[visitState(next.status)])].filter(Boolean).join(' · '),
+        [this.agenda.labelOf(next), this.t(VISIT_STATE_KEY[visitState(next.status)])].filter(Boolean).join(' · '),
         [wait >= 0 ? this.t('DASH.IN_MIN', { min: wait }) : this.t('DASH.LATE_MIN', { min: -wait }), next.practitionerName].filter(Boolean).join(' · '),
       ],
       action: canDesk ? this.t('FD.CHECK_IN') : null,

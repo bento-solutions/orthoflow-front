@@ -108,7 +108,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of expected(); track a.id) {
                 <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" />
                   <div class="flow-foot">
                     <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span>
                     @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="checkIn(a)">{{ 'FD.CHECK_IN_ACTION' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
@@ -166,7 +166,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of checkout(); track a.id) {
                 <li>
-                  <app-visit-chip state="checkout" [name]="a.patientName ?? ''" [detail]="a.type ?? ''" />
+                  <app-visit-chip state="checkout" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" />
                   <div class="flow-foot">
                     <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ owed(a) | money }}</span>
                     <a class="btn btn-primary btn-xs no-underline" [routerLink]="['/patients', a.patientId]" [queryParams]="{ tab: 'billing' }">{{ 'FD.TAKE_PAYMENT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></a>
@@ -181,7 +181,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of done(); track a.id) {
                 <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.status === 'NO_SHOW' ? ('VISIT.NO_SHOW' | translate) : (a.type ?? '')" />
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.status === 'NO_SHOW' ? ('VISIT.NO_SHOW' | translate) : config.labelOf(a)" />
                   <div class="flow-foot"><span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span></div>
                 </li>
               } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
@@ -324,7 +324,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                     <app-avatar [name]="a.patientName ?? ''" />
                     <span class="min-w-0 flex-1 leading-tight">
                       <span class="block truncate text-sm font-semibold">{{ a.patientName }}</span>
-                      <span class="caption block truncate">{{ a.dateTime | appDate:'time' }} · {{ a.type }} · {{ a.practitionerName || '—' }}</span>
+                      <span class="caption block truncate">{{ a.dateTime | appDate:'time' }} · {{ config.labelOf(a) }} · {{ a.practitionerName || '—' }}</span>
                     </span>
                   </div>
                   @if (a.replyStatus) { <p class="caption mt-1.5 ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
@@ -582,7 +582,7 @@ export class FrontDeskComponent {
       const start = minutesOf(a.dateTime);
       return {
         id: a.id, row: dayKey(new Date(a.dateTime)), start, end: start + (a.durationMinutes || 30),
-        state: visitState(a.status), name: a.patientName ?? '', detail: a.type ?? '', clickable: !!a.patientId,
+        state: visitState(a.status), name: a.patientName ?? '', detail: this.config.labelOf(a), clickable: !!a.patientId,
       };
     });
     const today = dayKey(new Date());

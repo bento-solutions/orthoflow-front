@@ -2215,7 +2215,20 @@
       "SEATS": "{{count}} seats"
     },
     "FLOW": "Today's flow",
-    "FLOW_SUB": "Patients move left to right: expected, waiting room, chair, finished"
+    "FLOW_SUB": "Patients move left to right: expected, waiting room, chair, finished",
+    "TAB_WEEK": "Week",
+    "WEEK_TITLE": "Week calendar",
+    "WEEK_SUB": "Past visits are muted, open slots are dashed",
+    "WEEK_ROWS": "one row per day",
+    "CONFIRMATIONS": "Confirmations",
+    "CONFIRMATIONS_SUB": "{{count}} visits still unconfirmed today",
+    "ALL_CONFIRMED": "Every visit today is confirmed",
+    "NOTHING_TO_CHASE": "Nothing to chase.",
+    "MARK_CONFIRMED": "Call · confirmed",
+    "WAITLIST_SUB": "{{count}} waiting · one click fills an open slot",
+    "FILL": "Fill {{time}}",
+    "NO_SLOT": "No slot today",
+    "NEW_BOOKING": "New booking"
   },
   "PAT": {
     "DUPLICATES": "Duplicates",

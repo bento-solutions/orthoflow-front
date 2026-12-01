@@ -405,6 +405,10 @@ Backend work if approved: three additive read endpoints, no schema change expect
 | Settings (9 tabs), account | folder tabs over form cards |
 | Modals (66), confirm dialog, toasts, help panel, command palette, notification list | Surface card at 28px radius, pill buttons, ink primary |
 
+## Owner's direction, 1 Dec 2026
+
+For front desk, treatments, inventory (stock) and finance, the ERP screen takes the **layout of the reference CRM's module**, not only its colours and components: the same tabs, panels and tables, fed with the ERP's real data. Where the reference shows something the ERP has no data or action for, it is listed with the folder's report rather than dropped silently. These three modules come next, before patients.
+
 ## Proposed Phase 2 order
 
 One commit per folder, after build and tests are green and that folder's parity rows are ticked.
@@ -605,6 +609,7 @@ One commit per folder, after build and tests are green and that folder's parity 
 - [x] Permission checks (2): `WAITING_ROOM_MANAGE`, `AGENDA_MANAGE`
 - [x] API calls (22): `GET /front-desk`, `GET /appointments`, `POST /front-desk/{id}/seat`, `POST /front-desk/{id}/check-in`, `POST /front-desk/{id}/finish`, `POST /front-desk/{id}/back-to-waiting`, `PUT /front-desk/order`, `POST /front-desk/walk-in`, `GET /waiting-room/layout`, `PUT /waiting-room/layout`, `POST /waiting-room/seats`, `DELETE /waiting-room/seats/{appointmentId}`, `GET /scheduling/waiting-list`, `POST /scheduling/waiting-list`, `DELETE /scheduling/waiting-list/{id}`, `POST /scheduling/waiting-list/{id}/schedule`, `GET /scheduling/absences`, `GET /scheduling/events`, `POST /scheduling/absences`, `POST /scheduling/events`, `DELETE /scheduling/absences/{id}`, `DELETE /scheduling/events/{id}`
 - Done 1 Dec 2026, re-read by hand. Kept: refresh, walk-in dialog and its six fields, check in, give or move a seat, move up and down, chair choice, seat, back to waiting, finish, the three tabs, the waiting-list and absences screens, the room designer. Changed: the expected table is now a column of visit chips (same time, patient, phone, type, practitioner, status and reply); a Finished column was added from data the screen already loaded.
+- Added 1 Dec 2026 at the owner's request, to match the reference's front desk: a Week tab (one row per day, a practitioner switch, open gaps drawn as dashed slots, previous and next week), a Confirmations panel (today's unconfirmed visits, "Call · confirmed" sets the visit to CONFIRMED through the existing appointment update, the phone number is a call link), a Waiting-list panel ("Fill HH:mm" books the first gap left today that is long enough, through the existing schedule-from-waiting-list call), and a New booking button that opens the schedule. Not in the ERP: sending a reminder for one appointment, so that button is absent. Seen signed in: both tabs and both panels. Not clicked: confirm and fill, because they change data.
 
 #### 23. `/schedule` — ScheduleComponent
 `features/schedule/schedule.component.ts` · 1 component files, 1321 lines · guards: onboardingGuard, authGuard

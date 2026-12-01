@@ -3,7 +3,7 @@ import { Component, DestroyRef, ViewChild, computed, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { merge } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { ApiErrors } from '../../core/services/api-error.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
@@ -15,7 +15,11 @@ import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
-import { Appointment, ChairBoard, FrontDesk, FrontDeskApi, WaitingCard } from './front-desk-api.service';
+import { Appointment, ChairBoard, FrontDesk, FrontDeskApi, WaitingCard, WaitingEntry } from './front-desk-api.service';
+import { ScheduleApiService } from '../../core/services/schedule-api.service';
+import { DayTimelineComponent, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
+import { Router, RouterLink } from '@angular/router';
 import { AbsencesComponent } from './absences.component';
 import { WaitingListComponent } from './waiting-list.component';
 import { WaitingRoomDesignerComponent } from './waiting-room/waiting-room-designer.component';
@@ -27,7 +31,38 @@ import { VisitState, visitState } from '../../shared/ui/visit-state';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 
-type Tab = 'today' | 'list' | 'absences';
+type Tab = 'today' | 'week' | 'list' | 'absences';
+
+/** The hours the desk plans in, when no visit says otherwise. */
+const DAY_START = 9 * 60;
+const DAY_END = 18 * 60;
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const minutesOf = (iso: string) => {
+  const d = new Date(iso);
+  return d.getHours() * 60 + d.getMinutes();
+};
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+function mondayOf(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+/** The stretches between `from` and `to` that no visit covers and that last at least `min` minutes. */
+export function freeGaps(taken: { start: number; end: number }[], from: number, to: number, min: number): { start: number; end: number }[] {
+  const gaps: { start: number; end: number }[] = [];
+  let cursor = from;
+  for (const v of [...taken].sort((a, b) => a.start - b.start)) {
+    if (v.start - cursor >= min) gaps.push({ start: cursor, end: Math.min(v.start, to) });
+    cursor = Math.max(cursor, v.end);
+    if (cursor >= to) break;
+  }
+  if (to - cursor >= min) gaps.push({ start: cursor, end: to });
+  return gaps.filter(g => g.end - g.start >= min);
+}
 
 /** How long is too long to wait: after this many minutes the figure turns amber, then red. */
 export const WAIT_WARNING_MINUTES = 20;
@@ -41,17 +76,19 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
 @Component({
   selector: 'app-front-desk',
   standalone: true,
-  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
+  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, DayTimelineComponent, AvatarComponent, RouterLink, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
   template: `
     <app-page-header />
 
-    <app-folder-tabs [tabs]="folderTabs()" [active]="tab()" (activeChange)="setTab($event)">
+    <div class="grid items-start gap-3" [class.with-side]="tab() === 'today' || tab() === 'week'">
+    <app-folder-tabs class="min-w-0" [tabs]="folderTabs()" [active]="tab()" (activeChange)="setTab($event)">
       <ng-container tabs-end>
         @if (!live.connected()) { <span class="pill pill-attention" role="status">{{ 'FD.OFFLINE' | translate }}</span> }
-        <button type="button" class="btn btn-secondary btn-sm" (click)="reload()"><app-icon name="refresh" [size]="15" /> {{ 'COMMON.REFRESH' | translate }}</button>
+        <button type="button" class="btn btn-secondary btn-icon btn-sm-icon" (click)="reload()" [attr.aria-label]="'COMMON.REFRESH' | translate" [title]="'COMMON.REFRESH' | translate"><app-icon name="refresh" [size]="15" /></button>
         @if (canManage()) {
-          <button type="button" class="btn btn-primary btn-sm" (click)="openWalkIn()"><app-icon name="user-plus" [size]="15" /> {{ 'FD.WALK_IN' | translate }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openWalkIn()"><app-icon name="user-plus" [size]="15" /> {{ 'FD.WALK_IN' | translate }}</button>
         }
+        <a routerLink="/schedule" class="btn btn-primary btn-sm no-underline"><app-icon name="plus" [size]="15" /> {{ 'FD.NEW_BOOKING' | translate }}</a>
       </ng-container>
 
     @if (tab() === 'today') {
@@ -200,9 +237,92 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
       }
     }
 
+    @if (tab() === 'week') {
+      <div class="px-4 pb-5 pt-3.5">
+        <app-card-header icon="calendar" [title]="'FD.WEEK_TITLE' | translate" [subtitle]="'FD.WEEK_SUB' | translate">
+          <button type="button" class="icon-circle" (click)="shiftWeek(-1)" [attr.aria-label]="'COMMON.PREVIOUS' | translate"><app-icon name="chevron-left" [size]="15" class="rtl:rotate-180" /></button>
+          <span class="whitespace-nowrap text-sm font-medium">{{ weekLabel() }}</span>
+          <button type="button" class="icon-circle" (click)="shiftWeek(1)" [attr.aria-label]="'COMMON.NEXT' | translate"><app-icon name="chevron-right" [size]="15" class="rtl:rotate-180" /></button>
+        </app-card-header>
+        <div class="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p class="caption">{{ weekLabel() }} · {{ weekPractitionerName() }} · {{ 'FD.WEEK_ROWS' | translate }}</p>
+          <div class="seg" role="group" [attr.aria-label]="'COMMON.PRACTITIONER' | translate">
+            @for (p of weekPractitioners(); track p.id) {
+              <button type="button" class="seg-item" [class.is-active]="weekPractitioner() === p.id" [attr.aria-pressed]="weekPractitioner() === p.id" (click)="weekPractitionerChoice.set(p.id)">{{ p.label }}</button>
+            }
+          </div>
+        </div>
+        <div class="overflow-x-auto" [attr.aria-busy]="week.loading()">
+          <app-day-timeline [rows]="weekRows()" [visits]="weekVisits()" [dayStart]="weekBounds().start" [dayEnd]="weekBounds().end" [minWidth]="82" (pick)="openVisit($event.id)" />
+        </div>
+      </div>
+    }
+
     @if (tab() === 'list') { <div class="p-4"><app-waiting-list /></div> }
     @if (tab() === 'absences') { <div class="p-4"><app-absences /></div> }
     </app-folder-tabs>
+
+      <!-- Beside the day: who has not confirmed, and who is waiting for a slot. -->
+      @if (tab() === 'today' || tab() === 'week') {
+        <div class="space-y-3 xl:mt-[2.625rem]">
+          <section class="card px-4 pb-4 pt-3.5">
+            <app-card-header icon="clipboard-check" [title]="'FD.CONFIRMATIONS' | translate"
+                             [subtitle]="(unconfirmed().length ? 'FD.CONFIRMATIONS_SUB' : 'FD.ALL_CONFIRMED') | translate: { count: unconfirmed().length }" />
+            <ul class="mt-3 space-y-2">
+              @for (a of unconfirmed(); track a.id) {
+                <li class="unconfirmed rounded-[1.125rem] bg-surface p-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <app-avatar [name]="a.patientName ?? ''" />
+                    <span class="min-w-0 flex-1 leading-tight">
+                      <span class="block truncate text-sm font-semibold">{{ a.patientName }}</span>
+                      <span class="caption block truncate">{{ a.dateTime | appDate:'time' }} · {{ a.type }} · {{ a.practitionerName || '—' }}</span>
+                    </span>
+                  </div>
+                  @if (a.replyStatus) { <p class="caption mt-1.5 ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
+                  <div class="mt-2.5 flex flex-wrap gap-2">
+                    @if (canConfirm()) {
+                      <button type="button" class="btn btn-primary btn-xs" (click)="confirmVisit(a)"><app-icon name="phone" [size]="10" /> {{ 'FD.MARK_CONFIRMED' | translate }}</button>
+                    }
+                    @if (a.patientPhone) {
+                      <a class="btn btn-secondary btn-xs ltr-data" [href]="'tel:' + a.patientPhone">{{ a.patientPhone }}</a>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="caption px-1">{{ 'FD.NOTHING_TO_CHASE' | translate }}</li>
+              }
+            </ul>
+          </section>
+
+          <section class="card px-4 pb-4 pt-3.5">
+            <app-card-header icon="users" [title]="'FD.TAB_LIST' | translate" [subtitle]="'FD.WAITLIST_SUB' | translate: { count: waitlist().length }">
+              <button type="button" class="icon-circle" (click)="setTab('list')" [attr.aria-label]="'FD.TAB_LIST' | translate" [title]="'FD.TAB_LIST' | translate"><app-icon name="arrow-up-right" [size]="15" class="rtl:-scale-x-100" /></button>
+            </app-card-header>
+            <ul class="mt-3 space-y-2">
+              @for (w of waitlist().slice(0, 5); track w.id) {
+                <li class="flex items-center gap-2.5 rounded-full bg-surface py-1.5 pe-2 ps-1.5 shadow-xs">
+                  <app-avatar [name]="w.patientName ?? ''" />
+                  <span class="min-w-0 flex-1 leading-tight">
+                    <span class="block truncate text-sm font-semibold">{{ w.patientName }}</span>
+                    <span class="caption block truncate">{{ w.typeName }} · {{ w.durationMinutes || 30 }} min</span>
+                  </span>
+                  @if (canManage()) {
+                    @if (slotFor(w); as slot) {
+                      <button type="button" class="btn btn-primary btn-xs" (click)="fillSlot(w)">{{ 'FD.FILL' | translate: { time: slot.label } }}</button>
+                    } @else {
+                      <button type="button" class="btn btn-primary btn-xs" disabled>{{ 'FD.NO_SLOT' | translate }}</button>
+                    }
+                  }
+                </li>
+              } @empty {
+                <li class="caption px-1">{{ 'DASH.EMPTY_LIST' | translate }}</li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+    </div>
+
 
     <app-modal [open]="walkInOpen()" [title]="'FD.WALK_IN' | translate" (closed)="walkInOpen.set(false)">
       <form id="walkin-form" class="space-y-4" (ngSubmit)="saveWalkIn()">
@@ -238,6 +358,9 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
     `
       .flow-col { min-height: 12rem; padding: 0.625rem; border-radius: var(--radius-tab); background: rgb(var(--ink-900) / 0.035); }
       .flow-head { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.625rem; font-size: var(--text-sm); font-weight: 600; }
+      @media (min-width: 1280px) { .with-side { grid-template-columns: minmax(0, 1fr) 22.9375rem; } }
+      .unconfirmed { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+      .btn-sm-icon { width: 1.875rem; height: 1.875rem; min-height: 1.875rem; }
       .is-highlighted { outline: 2px solid rgb(var(--periwinkle)); outline-offset: 3px; }
       .gender-dot {
         display: inline-block;
@@ -267,6 +390,7 @@ export class FrontDeskComponent {
 
   protected readonly tabs: { id: Tab; key: string }[] = [
     { id: 'today', key: 'FD.TAB_TODAY' },
+    { id: 'week', key: 'FD.TAB_WEEK' },
     { id: 'list', key: 'FD.TAB_LIST' },
     { id: 'absences', key: 'FD.TAB_ABSENCES' },
   ];
@@ -336,11 +460,144 @@ export class FrontDeskComponent {
   });
 
   protected setTab(value: string): void {
-    if (value === 'today' || value === 'list' || value === 'absences') this.tab.set(value);
+    if (value === 'today' || value === 'week' || value === 'list' || value === 'absences') this.tab.set(value);
   }
 
   protected stateOf(status: string | undefined): VisitState {
     return visitState(status);
+  }
+
+  // ── Week calendar, confirmations, waiting-list panel ───────────────────
+
+  private readonly scheduleApi = inject(ScheduleApiService);
+  private readonly router = inject(Router);
+  /** The Monday the week calendar starts on. */
+  protected readonly weekStart = signal(mondayOf(new Date()));
+  protected readonly week = loadable<Appointment[]>([]);
+  protected readonly waiting = loadable<WaitingEntry[]>([]);
+  protected readonly weekPractitionerChoice = signal<string | null>(null);
+  protected readonly canConfirm = computed(() => this.permissions.can('AGENDA_MANAGE'));
+
+  /** Who has visits this week, so the switch offers nobody with an empty calendar. */
+  protected readonly weekPractitioners = computed(() => {
+    const seen = new Map<string, string>();
+    for (const a of this.week.data()) if (a.practitionerId && !seen.has(a.practitionerId)) seen.set(a.practitionerId, a.practitionerName || '—');
+    return [...seen].map(([id, label]) => ({ id, label }));
+  });
+  protected readonly weekPractitioner = computed(() => this.weekPractitionerChoice() ?? this.permissions.practitionerId() ?? this.weekPractitioners()[0]?.id ?? null);
+  protected readonly weekPractitionerName = computed(() => this.weekPractitioners().find(p => p.id === this.weekPractitioner())?.label ?? '—');
+
+  private readonly weekDays = computed(() => Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(this.weekStart());
+    d.setDate(d.getDate() + i);
+    return d;
+  }));
+
+  protected readonly weekLabel = computed(() => {
+    const fmt = new Intl.DateTimeFormat(this.lang(), { day: '2-digit', month: 'short' });
+    const days = this.weekDays();
+    return `${fmt.format(days[0])} – ${fmt.format(days[6])}`;
+  });
+
+  private readonly weekMine = computed(() => this.week.data().filter(a => a.practitionerId === this.weekPractitioner()));
+
+  /** One row per day; Sunday only when something is booked on it. */
+  protected readonly weekRows = computed<TimelineRow[]>(() => {
+    const today = dayKey(new Date());
+    const busy = new Set(this.weekMine().map(a => dayKey(new Date(a.dateTime))));
+    return this.weekDays()
+      .filter(d => d.getDay() !== 0 || busy.has(dayKey(d)))
+      .map(d => ({
+        id: dayKey(d),
+        label: new Intl.DateTimeFormat(this.lang(), { weekday: 'short' }).format(d),
+        sub: dayKey(d) === today ? this.translate.instant('COMMON.TODAY') : new Intl.DateTimeFormat(this.lang(), { day: '2-digit', month: 'short' }).format(d),
+      }));
+  });
+
+  protected readonly weekBounds = computed(() => {
+    const visits = this.weekMine().map(a => ({ start: minutesOf(a.dateTime), end: minutesOf(a.dateTime) + (a.durationMinutes || 30) }));
+    return {
+      start: Math.min(DAY_START, ...visits.map(v => Math.floor(v.start / 60) * 60)),
+      end: Math.max(DAY_END, ...visits.map(v => Math.ceil(v.end / 60) * 60)),
+    };
+  });
+
+  /** The practitioner's visits by their state, and the gaps still open today and later. */
+  protected readonly weekVisits = computed<TimelineVisit[]>(() => {
+    const out: TimelineVisit[] = this.weekMine().map(a => {
+      const start = minutesOf(a.dateTime);
+      return {
+        id: a.id, row: dayKey(new Date(a.dateTime)), start, end: start + (a.durationMinutes || 30),
+        state: visitState(a.status), name: a.patientName ?? '', detail: a.type ?? '', clickable: !!a.patientId,
+      };
+    });
+    const today = dayKey(new Date());
+    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const open = `+ ${this.translate.instant('VISIT.OPEN_SLOT')}`;
+    for (const row of this.weekRows()) {
+      if (row.id < today) continue;
+      const taken = out.filter(v => v.row === row.id && v.state !== 'cancelled' && v.state !== 'noshow');
+      const from = row.id === today ? Math.max(DAY_START, Math.ceil(now / 15) * 15) : DAY_START;
+      for (const gap of freeGaps(taken, from, DAY_END, 30)) {
+        out.push({ id: `open-${row.id}-${gap.start}`, row: row.id, start: gap.start, end: gap.end, state: 'open', name: open, detail: `${gap.end - gap.start} min` });
+      }
+    }
+    return out;
+  });
+
+  protected shiftWeek(by: -1 | 1): void {
+    const d = new Date(this.weekStart());
+    d.setDate(d.getDate() + by * 7);
+    this.weekStart.set(d);
+    void this.loadWeek();
+  }
+
+  private loadWeek(options?: { silent?: boolean }): Promise<unknown> {
+    const from = this.weekStart();
+    const to = new Date(from);
+    to.setDate(to.getDate() + 7);
+    return this.week.load(() => this.api.appointmentsBetween(from, to), options);
+  }
+
+  protected openVisit(appointmentId: string): void {
+    const appt = this.week.data().find(a => a.id === appointmentId);
+    if (appt?.patientId) void this.router.navigate(['/patients', appt.patientId]);
+  }
+
+  /** Today's visits nobody has confirmed yet. */
+  protected readonly unconfirmed = computed(() => this.expected().filter(a => a.status === 'SCHEDULED' || a.status === 'LATE'));
+
+  /** The desk rang and the patient is coming: the visit is marked confirmed. */
+  protected confirmVisit(a: Appointment): Promise<void> {
+    return this.act(() => firstValueFrom(this.scheduleApi.updateAppointment(a.id, { status: 'CONFIRMED' })));
+  }
+
+  protected readonly waitlist = computed(() => this.waiting.data().filter(w => !w.status || w.status === 'WAITING'));
+
+  /** The first gap left today that is long enough, with the practitioner the entry asks for or whoever is free first. */
+  protected slotFor(w: WaitingEntry): { start: number; practitionerId: string; label: string } | null {
+    const need = w.durationMinutes || 30;
+    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const from = Math.max(DAY_START, Math.ceil(now / 15) * 15);
+    const candidates = w.practitionerId ? [w.practitionerId] : this.practitioners.active().map(p => p.id);
+    let best: { start: number; practitionerId: string; label: string } | null = null;
+    for (const practitionerId of candidates) {
+      const taken = this.today.data()
+        .filter(a => a.practitionerId === practitionerId && a.status !== 'CANCELLED' && a.status !== 'NO_SHOW')
+        .map(a => ({ start: minutesOf(a.dateTime), end: minutesOf(a.dateTime) + (a.durationMinutes || 30) }));
+      const gap = freeGaps(taken, from, DAY_END, need)[0];
+      if (gap && (!best || gap.start < best.start)) best = { start: gap.start, practitionerId, label: clock(gap.start) };
+    }
+    return best;
+  }
+
+  /** Books the waiting patient into that gap; the server still refuses a blocked or taken slot. */
+  protected fillSlot(w: WaitingEntry): Promise<void> {
+    const slot = this.slotFor(w);
+    if (!slot) return Promise.resolve();
+    const at = new Date();
+    at.setHours(Math.floor(slot.start / 60), slot.start % 60, 0, 0);
+    return this.act(() => this.api.scheduleFromWaitingList(w.id, { dateTime: at.toISOString(), practitionerId: slot.practitionerId }));
   }
 
   protected readonly walkInValid = computed(() => !!this.walkInPatient() || (this.walkIn.value().firstName.trim() !== '' && this.walkIn.value().lastName.trim() !== ''));
@@ -371,6 +628,8 @@ export class FrontDeskComponent {
     await Promise.all([
       this.board.load(() => this.api.board(), options),
       this.today.load(() => this.api.appointmentsBetween(start, end), options),
+      this.loadWeek(options),
+      this.waiting.load(() => this.api.waitingList(), options),
     ]);
   }
 

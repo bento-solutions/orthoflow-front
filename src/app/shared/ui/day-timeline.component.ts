@@ -39,7 +39,7 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
   standalone: true,
   imports: [NgTemplateOutlet, VisitChipComponent],
   template: `
-    <div class="min-w-[47.5rem] pe-7 ps-[3.125rem]">
+    <div class="pe-7 ps-[3.125rem]" [style.min-width.rem]="minWidth()">
       <div class="relative h-3.5">
         @for (h of hours(); track h) {
           <span class="hour" [style.inset-inline-start.%]="pct(h)">{{ label(h) }}</span>
@@ -92,6 +92,8 @@ export class DayTimelineComponent {
   readonly dayEnd = input(18 * 60);
   /** Minutes from midnight of "now"; null hides the marker. */
   readonly now = input<number | null>(null);
+  /** How wide the hours are drawn at least; a week of half-hour visits needs more room than a day. */
+  readonly minWidth = input(47.5);
   readonly pick = output<TimelineVisit>();
 
   protected readonly hours = computed(() => {

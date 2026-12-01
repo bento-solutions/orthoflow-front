@@ -37,7 +37,7 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
     :host { display: block; min-width: 0; }
     .chip {
       position: relative; display: flex; align-items: center; gap: .375rem; width: 100%; height: 2.25rem;
-      padding-inline: .625rem; border: 0; border-radius: var(--radius-chip); overflow: hidden; text-align: start;
+      padding-inline: .5rem; border: 0; border-radius: var(--radius-chip); overflow: hidden; text-align: start;
       font-family: inherit; transition: opacity var(--dur-2) var(--ease-out);
     }
     button.chip { cursor: pointer; }

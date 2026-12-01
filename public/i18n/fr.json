@@ -2215,7 +2215,20 @@
       "SEATS": "{{count}} places"
     },
     "FLOW": "Parcours du jour",
-    "FLOW_SUB": "Les patients avancent de gauche à droite : attendus, salle d'attente, fauteuil, terminés"
+    "FLOW_SUB": "Les patients avancent de gauche à droite : attendus, salle d'attente, fauteuil, terminés",
+    "TAB_WEEK": "Semaine",
+    "WEEK_TITLE": "Calendrier de la semaine",
+    "WEEK_SUB": "Les visites passées sont estompées, les créneaux libres en pointillés",
+    "WEEK_ROWS": "une ligne par jour",
+    "CONFIRMATIONS": "Confirmations",
+    "CONFIRMATIONS_SUB": "{{count}} visites non confirmées aujourd'hui",
+    "ALL_CONFIRMED": "Toutes les visites du jour sont confirmées",
+    "NOTHING_TO_CHASE": "Personne à relancer.",
+    "MARK_CONFIRMED": "Appelé · confirmé",
+    "WAITLIST_SUB": "{{count}} en attente · un clic remplit un créneau libre",
+    "FILL": "Placer à {{time}}",
+    "NO_SLOT": "Aucun créneau aujourd'hui",
+    "NEW_BOOKING": "Nouveau rendez-vous"
   },
   "PAT": {
     "DUPLICATES": "Doublons",

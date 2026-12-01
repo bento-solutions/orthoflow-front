@@ -2,6 +2,8 @@
 
 Branch `redesign/steel`. Status: **awaiting approval**. No feature code has been written.
 
+**Priority set by the owner on 1 Dec 2026: the ERP must look like the React reference.** Where the reference and the ERP's accessibility rules disagree, the reference wins. Consequence: the acceptance criterion "text contrast meets WCAG AA" will not be met for muted text, ember text and the next-up card, and the contrast tables in section 2 describe the earlier AA-first values, not what will ship.
+
 Sources read:
 
 - `orthoflow-front` at `d3afe06` plus 13 uncommitted files (see Decision 1).
@@ -15,13 +17,13 @@ These are the points where the brief, the reference and the ERP disagree. Each h
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | **Uncommitted work on `main`.** 13 modified files and one new file (`settings/pages/appearance.component.ts`) were in the working tree. They add a six-palette switcher (`data-palette`, one of them called `nordic-steel`), JetBrains Mono, and change `environment.ts` to port 8082. They now sit uncommitted on `redesign/steel`; I have not committed or changed them. | You commit or stash them first. `environment.ts` says "do not commit that change". |
-| 2 | **Palette switcher.** The redesign fixes one palette. The switcher and its `/settings/appearance` route would let a clinic leave it. Removing a route needs your approval. | Keep the route and page, reduce it to light / dark / system, delete the five alternative `data-palette` blocks. |
-| 3 | **12px text floor.** `design-language.spec.ts` fails any text under 12px. The reference sets most labels at 8.5 to 11.5px. | Keep the 12px floor. Cards get roughly 15% taller than the reference; the Dashboard no longer fits in one 1024px screen. |
-| 4 | **Muted text.** The reference's grey text (ink at 45 to 50% on Surface) measures 2.9 to 3.4:1 and fails AA. | Use `ink-500` (5.19:1). Text looks darker than the reference. |
-| 5 | **Ember as text.** Ember #D4561F is 3.74:1 on Surface, so "Not booked" style text fails AA. | Ember stays for outlines, dots and the now marker; risk text uses `critical-600` #B84818 (4.84:1). |
-| 6 | **Next-up card text.** White on the periwinkle-to-pink gradient is 3.55:1 at the top and 1.81:1 at the bottom. | Keep the gradient, set the text in ink (5.10 to 10.0:1). |
-| 7 | **Green.** The reference has no green: paid is periwinkle, finished is muted grey. The ERP's "done" status is green in 47 places. | Map "done" to the neutral finished style, "paid" to periwinkle. Keep a green only for success toasts and form validation. |
-| 8 | **Two risk levels in one hue.** The ERP separates attention (due soon, low stock) from critical (overdue, out of stock). The reference keeps butter for pending money only and uses ember for every risk. | Attention = white pill with ember outline. Critical = ember tint or hatching. Butter only where money is pending. |
+| 2 | **Palette switcher.** The reference has one palette. | Steel becomes the only palette; `/settings/appearance` stays as light / dark / system and the five alternative `data-palette` blocks go. Still needs your yes, since it removes options. |
+| 3 | **Text sizes.** The reference sets most labels at 8.5 to 11.5px; `design-language.spec.ts` fails text under 12px. | **Decided 1 Dec: match the reference.** The spec's floor is lowered to the reference's smallest size (8.5px) deliberately. |
+| 4 | **Muted text.** Reference grey (ink at 45 to 50%) measures 2.9 to 3.4:1. | **Decided: match the reference.** Fails WCAG AA; recorded as an accepted exception. |
+| 5 | **Ember as text.** 3.74:1 on Surface. | **Decided: match the reference.** Ember #D4561F is used for risk text. Fails AA for small text. |
+| 6 | **Next-up card text.** White on the gradient is 1.81 to 3.55:1. | **Decided: match the reference.** White text. Fails AA. |
+| 7 | **Green.** The reference has none. | **Decided: match the reference.** Done is muted grey, paid is periwinkle, success toasts use ink. No green anywhere. |
+| 8 | **Two risk levels in one hue.** | **Decided: match the reference.** Attention = white with ember outline, critical = ember hatching, butter only for pending money. |
 | 9 | **Navigation.** 22 sidebar entries do not fit a pill bar. | Pills for the user's pinned modules (the sidebar already has pinning), everything else in a grouped "More" menu. See section 4. |
 | 10 | **Icons.** The reference uses lucide; the ERP has its own `app-icon` set and a spec that forbids anything else. | Keep `app-icon`, set its stroke to 1.5px. No new dependency. |
 | 11 | **Widgets with no data.** "No redos", "Conversion", KPI targets, the chair target, "Send payment links" and the "3 suggestions" chip have no source. | Drop or replace as listed in section 5. Three additive backend endpoints cover the rest. |

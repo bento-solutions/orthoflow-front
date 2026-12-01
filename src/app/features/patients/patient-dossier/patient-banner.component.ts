@@ -169,6 +169,7 @@ export interface PatientState {
     .pb-who { display: flex; align-items: center; gap: .625rem; min-width: 0; flex: 0 1 auto; }
     /* In the one-row form the name keeps its room; the chips give way first. */
     :host(.is-compact) .pb-who { flex: 0 0 auto; max-width: 45%; }
+    :host(:not(.is-compact)) .pb-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
     .pb-name { margin: 0; font-size: var(--text-2xl); font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :host(.is-compact) .pb-name { font-size: var(--text-md); font-weight: 600; letter-spacing: 0; }
     .pb-who .pill { flex: none; }

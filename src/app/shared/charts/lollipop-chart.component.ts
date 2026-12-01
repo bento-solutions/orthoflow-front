@@ -33,7 +33,7 @@ export interface LollipopPoint {
     </svg>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; direction: ltr; }
     .stem-now { stroke: var(--surface-inverse); }
     .stem-past { stroke: rgb(var(--periwinkle)); }
     .stem-future { stroke: rgb(var(--ink-900) / 0.15); }

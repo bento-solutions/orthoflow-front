@@ -19,8 +19,8 @@ export interface FolderTab {
   standalone: true,
   imports: [RouterLink],
   template: `
-    <div class="flex flex-wrap items-end justify-between gap-x-4">
-      <div role="tablist" class="flex min-w-0 items-end gap-[1.375rem] overflow-x-auto pe-6 [scrollbar-width:none]">
+    <div class="flex flex-wrap items-end justify-between gap-x-4 lg:flex-nowrap">
+      <div role="tablist" class="flex min-w-0 flex-1 items-end gap-[1.375rem] overflow-x-auto pe-6 [scrollbar-width:none]">
         @for (t of tabs(); track t.value) {
           @if (t.value === active()) {
             <button type="button" role="tab" aria-selected="true" class="folder-tab tab-join-r" [class.tab-join-l]="!$first">
@@ -40,7 +40,7 @@ export interface FolderTab {
           }
         }
       </div>
-      <div class="mb-[7px] flex flex-wrap items-center gap-2 empty:hidden"><ng-content select="[tabs-end]" /></div>
+      <div class="mb-[7px] flex shrink-0 flex-wrap items-center gap-2 empty:hidden lg:flex-nowrap"><ng-content select="[tabs-end]" /></div>
     </div>
     <div class="folder-card" [class.first-active]="firstActive()"><ng-content /></div>
   `,
@@ -48,7 +48,7 @@ export interface FolderTab {
     :host { display: block; }
     .folder-tab {
       position: relative; display: flex; align-items: center; gap: .5rem; flex: none;
-      height: 2.625rem; min-width: 13rem; padding-inline: 1.125rem; border: 0;
+      height: 2.625rem; min-width: 11rem; padding-inline: 1.125rem; border: 0;
       border-start-start-radius: var(--radius-tab); border-start-end-radius: var(--radius-tab);
       background: var(--card); color: var(--text); font-family: inherit; font-size: var(--text-md); font-weight: 600; white-space: nowrap;
     }

@@ -10,18 +10,18 @@ import { IconComponent } from './icon.component';
   template: `
     @if (link(); as to) {
       <a [routerLink]="to" [queryParams]="queryParams()" class="assistant-pill">
-        <app-icon name="sparkle" [size]="11" /><span class="truncate"><ng-content /></span>
+        <app-icon name="sparkle" [size]="11" /><span class="truncate">{{ label() }}</span>
         <span class="go"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
       </a>
     } @else {
       <button type="button" class="assistant-pill" [disabled]="disabled()" (click)="run.emit()">
-        <app-icon name="sparkle" [size]="11" /><span class="truncate"><ng-content /></span>
+        <app-icon name="sparkle" [size]="11" /><span class="truncate">{{ label() }}</span>
         <span class="go"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
       </button>
     }
   `,
   styles: [`
-    :host { display: inline-flex; max-width: 100%; }
+    :host { display: inline-flex; flex: none; max-width: 100%; }
     .assistant-pill {
       display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; height: 2rem;
       padding-inline: .75rem 3px; border: 0; border-radius: var(--radius-full);
@@ -35,6 +35,8 @@ import { IconComponent } from './icon.component';
   `],
 })
 export class AssistantPillComponent {
+  /** The sentence on the pill. */
+  readonly label = input.required<string>();
   /** Where the action leads; without it the pill is a button that emits `run`. */
   readonly link = input<string | unknown[] | null>(null);
   readonly queryParams = input<Record<string, unknown> | null>(null);

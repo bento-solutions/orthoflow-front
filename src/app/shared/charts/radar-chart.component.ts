@@ -31,7 +31,7 @@ const R = 60;
     </svg>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; direction: ltr; }
     .grid-outer { fill: rgb(var(--white) / 0.5); stroke: rgb(var(--ink-900) / 0.15); }
     .grid-inner { fill: none; stroke: rgb(var(--ink-900) / 0.08); }
     .shape { fill: rgb(var(--periwinkle)); stroke: rgb(var(--ink-900)); }

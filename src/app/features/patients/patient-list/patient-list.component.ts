@@ -48,28 +48,6 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
   template: `
     <div class="anim-rise">
       <app-page-header>
-        <div page-actions class="contents">
-          @if (canReviewRegistrations()) {
-            <a class="btn btn-secondary" routerLink="registrations">
-              {{ 'INT.TABS.REGISTRATIONS' | translate }}
-              @if (counts.registrations() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ counts.registrations() }}</span> }
-            </a>
-          }
-          @if (canMerge()) {
-            <a class="btn btn-secondary" routerLink="duplicates" data-tour="patients-duplicates">
-              {{ 'PAT.DUPLICATES' | translate }}
-              @if (duplicateCount() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ duplicateCount() }}</span> }
-            </a>
-          }
-          <button type="button" class="btn btn-secondary" (click)="quickOpen.set(!quickOpen())" [attr.aria-expanded]="quickOpen()" aria-controls="quick-add">
-            <app-icon name="user-plus" [size]="16" />
-            {{ 'PATIENTS.QUICK_ADD.BUTTON' | translate }}
-          </button>
-          <a class="btn btn-primary" routerLink="register" data-tour="patients-add">
-            <app-icon name="user-plus" [size]="16" />
-            {{ 'PATIENTS.ADD' | translate }}
-          </a>
-        </div>
       </app-page-header>
 
       <!-- Someone is in the chair and nothing is known but their name. The rest
@@ -98,6 +76,28 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 
       <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22.9375rem]">
       <app-folder-tabs [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($event)">
+        <ng-container tabs-end>
+          @if (canReviewRegistrations()) {
+            <a class="btn btn-secondary btn-sm btn-tab" routerLink="registrations">
+              {{ 'INT.TABS.REGISTRATIONS' | translate }}
+              @if (counts.registrations() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ counts.registrations() }}</span> }
+            </a>
+          }
+          @if (canMerge()) {
+            <a class="btn btn-secondary btn-sm btn-tab" routerLink="duplicates" data-tour="patients-duplicates">
+              {{ 'PAT.DUPLICATES' | translate }}
+              @if (duplicateCount() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ duplicateCount() }}</span> }
+            </a>
+          }
+          <button type="button" class="btn btn-secondary btn-sm btn-tab" (click)="quickOpen.set(!quickOpen())" [attr.aria-expanded]="quickOpen()" aria-controls="quick-add">
+            <app-icon name="user-plus" [size]="16" />
+            {{ 'PATIENTS.QUICK_ADD.BUTTON' | translate }}
+          </button>
+          <a class="btn btn-primary btn-sm btn-tab" routerLink="register" data-tour="patients-add">
+            <app-icon name="user-plus" [size]="16" />
+            {{ 'PATIENTS.ADD' | translate }}
+          </a>
+        </ng-container>
       <div class="px-4 pt-3.5">
         <app-card-header icon="users" [title]="'PAT.PANEL.LIST' | translate" [subtitle]="listSub()" />
       </div>
@@ -305,7 +305,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
           <section class="border-t border-ink-900/[0.08] px-1 py-5">
             <h3 class="mb-4 text-md font-medium">{{ 'PAT.PANEL.TOOTH_CHART' | translate }}</h3>
             <app-mini-tooth-chart [patientId]="sp.id" />
-            <app-assistant-pill class="mt-6" link="/schedule" [queryParams]="{ patientId: sp.id }">{{ 'PAT.PANEL.BOOK_NEXT' | translate }}</app-assistant-pill>
+            <app-assistant-pill class="mt-6" link="/schedule" [queryParams]="{ patientId: sp.id }" [label]="'PAT.PANEL.BOOK_NEXT' | translate" />
           </section>
           <section class="border-t border-ink-900/[0.08] px-1 pb-2 pt-5">
             <h3 class="text-md font-medium">{{ 'PATIENTS.NEXT_APPOINTMENT' | translate }}</h3>
@@ -328,7 +328,8 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     .data-table tbody tr.is-selected td { background: var(--surface-raised); }
     .data-table tbody tr.is-selected td:first-child { border-start-start-radius: 18px; border-end-start-radius: 18px; }
     .data-table tbody tr.is-selected td:last-child { border-start-end-radius: 18px; border-end-end-radius: 18px; }
-    .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; }
+    .panel-figure { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }
+    .btn-tab { min-height: 2.125rem; padding-inline: .75rem; }
     /* Sortable headers: the sorted column is in the action colour with its arrow; the others show a
        faint up-down mark that firms up on hover, so it is plain which headers sort. */
     .th-sort { display: inline-flex; width: auto; padding: .125rem .25rem; margin-inline: -.25rem; border-radius: var(--radius-sm); font-weight: inherit; text-transform: inherit; letter-spacing: inherit; }

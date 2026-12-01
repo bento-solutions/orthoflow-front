@@ -282,18 +282,7 @@
   /* At 320px wide a long label has to wrap, or the page scrolls sideways (WCAG 1.4.10). */
   @media (max-width: 480px) {
     .btn { white-space: normal; line-height: 1.2; text-align: center; }
-    .data-table thead th {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      background: var(--card);
-      padding: 0.625rem var(--space-4);
-      text-align: start;
-      font-size: var(--text-2xs);
-      font-weight: 400;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
+    .data-table thead th { white-space: normal; }
   }
 
   /* 1px is the whole gesture. The old `active:scale-95` was a consumer-app
@@ -690,21 +679,18 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--surface-sunken);
-    padding: 0.625rem var(--space-4);
+    background: var(--card);
+    padding: 0.625rem 0.75rem;
     text-align: start;
     font-size: var(--text-2xs);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-muted-on-tint);
+    font-weight: 400;
+    color: var(--text-muted);
     white-space: nowrap;
-    border-bottom: 1px solid var(--border);
   }
 
   .data-table tbody td {
 
-    padding: 0.75rem var(--space-4);
+    padding: 0.75rem;
 
     border-bottom: 1px solid rgb(var(--ink-900) / 0.06);
 

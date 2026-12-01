@@ -269,12 +269,12 @@ const timeOf = (iso: string | undefined) => {
             }
           </div>
           <p class="caption mt-auto pt-4">{{ 'DASH.KPI_NOTE' | translate }}</p>
-          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-4 w-fit">{{ 'DASH.OPEN_RECALLS' | translate }}</app-assistant-pill>
+          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-4 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
         </section>
 
         <section *appCan="'FINANCE_VIEW'" class="card flex flex-col px-4 pb-4 pt-3.5 lg:col-span-2 lg:min-h-[12.375rem]">
           <app-card-header icon="wallet" [title]="'DASH.FIN_TITLE' | translate" [subtitle]="financeSub()" expandTo="/finance">
-            <app-assistant-pill *appCan="'BILLING_READ'" link="/finance/debts">{{ 'DASH.REVIEW_DEBTS' | translate }}</app-assistant-pill>
+            <app-assistant-pill *appCan="'BILLING_READ'" link="/finance/debts" [label]="'DASH.REVIEW_DEBTS' | translate" />
           </app-card-header>
           @if (finance(); as f) {
             <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3">
@@ -326,7 +326,7 @@ const timeOf = (iso: string | undefined) => {
 
         <section class="card px-4 pb-4 pt-3.5">
           <app-card-header icon="chart" [title]="'DASHBOARD.PATIENT_ANALYTICS' | translate" [subtitle]="'DASHBOARD.ANALYTICS_SUBTITLE' | translate">
-            <div class="seg" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
+            <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
               @for (g of granularities; track g.value) {
                 <button type="button" class="seg-item" [class.is-active]="granularity() === g.value" [attr.aria-pressed]="granularity() === g.value" (click)="granularity.set(g.value)">{{ g.key | translate }}</button>
               }

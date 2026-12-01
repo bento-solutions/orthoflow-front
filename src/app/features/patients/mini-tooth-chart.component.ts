@@ -29,10 +29,10 @@ function markOf(status: string | undefined): Mark {
   imports: [TranslateModule],
   template: `
     <div class="space-y-3.5" role="img" [attr.aria-label]="summary()">
-      @for (row of rows(); track $index) {
+      @for (row of rows(); track $index; let lower = $last) {
         <div class="flex justify-between">
           @for (t of row; track t.fdi) {
-            <div class="tooth" [class.flex-col-reverse]="$parent.$index === 1" [class.flex-col]="$parent.$index === 0" [class.ms-1.5]="$index === 8" [title]="t.fdi">
+            <div class="tooth" [class.lower]="lower" [class.gap-mid]="$index === 8" [title]="t.fdi">
               <span class="num">{{ t.fdi }}</span>
               <span class="bar" [class]="'bar bar-' + t.mark"></span>
             </div>
@@ -47,7 +47,9 @@ function markOf(status: string | undefined): Mark {
   `,
   styles: [`
     :host { display: block; }
-    .tooth { display: flex; align-items: center; gap: .25rem; width: 9px; }
+    .tooth { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 9px; }
+    .tooth.lower { flex-direction: column-reverse; }
+    .tooth.gap-mid { margin-inline-start: .375rem; }
     .num { font-size: var(--text-3xs); line-height: 1; color: rgb(var(--ink-900) / .45); transform: scale(.8); }
     .bar { width: 9px; height: 2.25rem; border-radius: var(--radius-full); }
     .bar-none { background: rgb(var(--ink-900) / .07); }

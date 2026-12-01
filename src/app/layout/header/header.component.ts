@@ -103,7 +103,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
           type="button"
           (click)="commandRegistry.open()"
           data-tour="search"
-          class="nav-pill hidden w-[17.5rem] justify-start font-normal text-ink-500 2xl:flex"
+          class="nav-pill hidden w-[15rem] justify-start font-normal text-ink-500 min-[1380px]:flex 2xl:w-[17.5rem]"
           aria-keyshortcuts="Meta+K Control+K"
         >
           <app-icon name="search" [size]="14" class="text-ink-900" />
@@ -114,7 +114,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
         <button
           type="button"
           (click)="commandRegistry.open()"
-          class="btn btn-ghost btn-icon 2xl:hidden"
+          class="btn btn-ghost btn-icon min-[1380px]:hidden"
           [attr.aria-label]="'COMMON.OPEN_SEARCH' | translate"
         >
           <app-icon name="search" [size]="16" />

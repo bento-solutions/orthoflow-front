@@ -4,7 +4,6 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
 import type { IconName } from '../../shared/ui/icon.component';
 import type { Permission } from '../models/permission';
-import { AuthService } from './auth.service';
 import { NavCounts } from './nav-counts.service';
 import { PermissionService } from './permission.service';
 
@@ -32,7 +31,6 @@ export interface NavGroup {
 export class NavModel {
   private readonly permissions = inject(PermissionService);
   private readonly counts = inject(NavCounts);
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly groups: NavGroup[] = [
@@ -42,9 +40,9 @@ export class NavModel {
         { key: 'COMMON.OVERVIEW', path: '/', icon: 'grid', exact: true },
         { key: 'COMMON.PATIENTS', path: '/patients', icon: 'users', permission: ['PATIENT_READ'] },
         { key: 'COMMON.SCHEDULE', path: '/schedule', icon: 'calendar', permission: ['AGENDA_VIEW'] },
-        { key: 'NAV.FRONT_DESK', path: '/front-desk', icon: 'clock', permission: ['AGENDA_VIEW', 'WAITING_ROOM_MANAGE'] },
+        { key: 'NAV.FRONT_DESK', path: '/front-desk', icon: 'concierge', permission: ['AGENDA_VIEW', 'WAITING_ROOM_MANAGE'] },
         { key: 'NAV.RECALLS', path: '/recalls', icon: 'phone', permission: ['AGENDA_VIEW'] },
-        { key: 'COMMON.TREATMENTS', path: '/treatments', icon: 'activity' },
+        { key: 'COMMON.TREATMENTS', path: '/treatments', icon: 'stethoscope' },
         { key: 'NAV.LAB_ORDERS', path: '/lab-orders', icon: 'flask', permission: ['LAB_ORDERS_MANAGE'] },
         { key: 'NAV.STERILIZATION', path: '/sterilization', icon: 'shield', permission: ['STERILIZATION_MANAGE'] },
         { key: 'NAV.TASKS', path: '/tasks', icon: 'clipboard', permission: ['TASKS_MANAGE'], badge: 'tasks' },
@@ -58,7 +56,7 @@ export class NavModel {
         { key: 'NAV.INSURANCE_FORMS', path: '/insurance-forms', icon: 'shield', permission: ['BILLING_READ'] },
         { key: 'NAV.FINANCE', path: '/finance', icon: 'wallet', permission: ['FINANCE_VIEW', 'BILLING_READ'] },
         { key: 'NAV.RETROCESSIONS', path: '/retrocessions', icon: 'percent', permission: ['RETROCESSION_VIEW'] },
-        { key: 'COMMON.STOCK', path: '/stock', icon: 'box', permission: ['STOCK_READ'] },
+        { key: 'NAV.INVENTORY', path: '/stock', icon: 'box', permission: ['STOCK_READ'] },
         { key: 'COMMON.ANALYTICS', path: '/analytics', icon: 'chart', permission: ['ANALYTICS_VIEW', 'FINANCE_VIEW'] },
       ],
     },
@@ -80,12 +78,12 @@ export class NavModel {
     },
   ];
 
-  /** The destinations each role uses every day, in that order; the rest go under More (P2-8). */
-  private static readonly DAILY: Readonly<Record<string, readonly string[]>> = {
-    ASSISTANT: ['/', '/schedule', '/front-desk', '/patients', '/billing'],
-    DOCTOR: ['/', '/patients', '/schedule', '/treatments'],
-    ADMIN: ['/', '/patients', '/schedule', '/treatments', '/billing'],
-  };
+  /**
+   * The top bar's pills, in the reference design's order: overview, patients, front desk, treatments,
+   * inventory, finance, analytics. The same for every role; a pill the person may not open is left
+   * out, and everything else is under More.
+   */
+  private static readonly PILLS: readonly string[] = ['/', '/patients', '/front-desk', '/treatments', '/stock', '/finance', '/analytics'];
 
   /** The groups this person may see, with empty ones dropped so no heading hangs over nothing. */
   readonly visibleGroups = computed(() =>
@@ -95,9 +93,8 @@ export class NavModel {
   );
 
   readonly primaryItems = computed(() => {
-    const daily = NavModel.DAILY[this.auth.currentUser()?.role ?? 'DOCTOR'] ?? NavModel.DAILY['DOCTOR'];
     const all = this.visibleGroups().flatMap(g => g.items);
-    return daily.map(path => all.find(item => item.path === path)).filter((item): item is NavItem => !!item);
+    return NavModel.PILLS.map(path => all.find(item => item.path === path)).filter((item): item is NavItem => !!item);
   });
 
   readonly moreGroups = computed(() => {

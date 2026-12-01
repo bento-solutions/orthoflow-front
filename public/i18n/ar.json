@@ -1380,7 +1380,8 @@
     "INSURANCE_FORMS": "أوراق العلاج",
     "PRESCRIPTION_TEMPLATES": "نماذج الوصفات",
     "DAILY": "اليومي",
-    "MORE": "المزيد"
+    "MORE": "المزيد",
+    "INVENTORY": "المخزون"
   },
   "STATUS": {
     "ACTIVE": "نشط",

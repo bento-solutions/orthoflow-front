@@ -57,7 +57,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
           <a [routerLink]="item.path" routerLinkActive="is-active" ariaCurrentWhenActive="page"
              [routerLinkActiveOptions]="{ exact: item.exact ?? false }" class="nav-pill" [title]="item.key | translate">
             <app-icon [name]="item.icon" [size]="14" />
-            <span class="hidden xl:inline">{{ item.key | translate }}</span>
+            <span class="hidden min-[1360px]:inline">{{ item.key | translate }}</span>
             @if (nav.count(item.badge); as n) { <span class="nav-badge">{{ n > 99 ? '99+' : n }}</span> }
           </a>
         }
@@ -66,7 +66,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
             <button type="button" class="nav-pill" [class.is-active]="nav.inMore()" (click)="toggleMore($event)"
                     [attr.aria-expanded]="moreOpen()" aria-controls="nav-more-menu" [title]="'NAV.MORE' | translate">
               <app-icon name="more" [size]="14" />
-              <span class="hidden xl:inline">{{ 'NAV.MORE' | translate }}</span>
+              <span class="hidden min-[1360px]:inline">{{ 'NAV.MORE' | translate }}</span>
               @if (nav.moreCount(); as n) { <span class="nav-badge">{{ n > 99 ? '99+' : n }}</span> }
               <app-icon [name]="moreOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" />
             </button>
@@ -103,7 +103,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
           type="button"
           (click)="commandRegistry.open()"
           data-tour="search"
-          class="nav-pill hidden w-[15rem] justify-start font-normal text-ink-500 min-[1380px]:flex 2xl:w-[17.5rem]"
+          class="nav-pill hidden w-[15rem] justify-start font-normal text-ink-500 min-[1620px]:flex"
           aria-keyshortcuts="Meta+K Control+K"
         >
           <app-icon name="search" [size]="14" class="text-ink-900" />
@@ -114,7 +114,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
         <button
           type="button"
           (click)="commandRegistry.open()"
-          class="btn btn-ghost btn-icon min-[1380px]:hidden"
+          class="btn btn-ghost btn-icon min-[1620px]:hidden"
           [attr.aria-label]="'COMMON.OPEN_SEARCH' | translate"
         >
           <app-icon name="search" [size]="16" />

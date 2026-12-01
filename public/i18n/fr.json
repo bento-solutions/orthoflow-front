@@ -1365,7 +1365,7 @@
     "PRACTICE": "Cabinet",
     "SYSTEM": "Système",
     "PRACTICE_LABEL": "Cabinet",
-    "FRONT_DESK": "Accueil",
+    "FRONT_DESK": "Réception",
     "RECALLS": "Rappels patients",
     "LAB_ORDERS": "Laboratoire",
     "STERILIZATION": "Stérilisation",
@@ -1380,7 +1380,8 @@
     "INSURANCE_FORMS": "Feuilles de soins",
     "PRESCRIPTION_TEMPLATES": "Ordonnances types",
     "DAILY": "Au quotidien",
-    "MORE": "Plus"
+    "MORE": "Plus",
+    "INVENTORY": "Inventaire"
   },
   "STATUS": {
     "ACTIVE": "Actif",
@@ -2145,7 +2146,7 @@
     "LOGO_TOO_BIG": "Le logo ne doit pas dépasser 500 Ko."
   },
   "FD": {
-    "TITLE": "Accueil",
+    "TITLE": "Réception",
     "SUBTITLE": "Qui est là, qui est le prochain, qui est dans quel fauteuil, et qui est encore attendu.",
     "OFFLINE": "Mises à jour en direct interrompues",
     "WALK_IN": "Patient sans rendez-vous",

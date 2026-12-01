@@ -1380,7 +1380,8 @@
     "INSURANCE_FORMS": "Care forms",
     "PRESCRIPTION_TEMPLATES": "Prescription templates",
     "DAILY": "Every day",
-    "MORE": "More"
+    "MORE": "More",
+    "INVENTORY": "Inventory"
   },
   "STATUS": {
     "ACTIVE": "Active",

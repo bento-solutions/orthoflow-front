@@ -1,6 +1,6 @@
 # OrthoFlow redesign: Phase 0 plan
 
-Branch `redesign/steel`. Status: **awaiting approval**. No feature code has been written.
+Branch `new-design` (not pushed; `main` is untouched). Status: **awaiting approval**. No feature code has been written.
 
 **Priority set by the owner on 1 Dec 2026: the ERP must look like the React reference.** Where the reference and the ERP's accessibility rules disagree, the reference wins. Consequence: the acceptance criterion "text contrast meets WCAG AA" will not be met for muted text, ember text and the next-up card, and the contrast tables in section 2 describe the earlier AA-first values, not what will ship.
 
@@ -379,7 +379,7 @@ With eight or nine tabs the row scrolls horizontally on narrow screens; the acti
 | Voice bar "3 suggestions" chip | none | no real source, propose showing the staged-items count from the session buffer, hidden at zero |
 | Analytics target cards (screenshot 8) | marketing targets, not data | no real source, propose dropping |
 
-Backend work if approved: three additive read endpoints, no schema change expected, so no migration. Each gets tests, then `npm run generate:api-types`. The `redesign/steel` branch in the backend repo is created when that work starts.
+Backend work if approved: three additive read endpoints, no schema change expected, so no migration. Each gets tests, then `npm run generate:api-types`. The `new-design` branch in the backend repo is created when that work starts.
 
 ## 6. ERP screens with no reference counterpart
 

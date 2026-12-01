@@ -1166,9 +1166,9 @@ One commit per folder, after build and tests are green and that folder's parity 
 #### 89. `/treatments` — TreatmentsListComponent
 `features/treatments/pages/treatments-list/treatments-list.component.ts` · 1 component files, 487 lines · guards: onboardingGuard, authGuard
 
-- [ ] Actions (11): `openAddModal`, `openEditModal`, `deleteTreatment`, `toggleExpanded`, `closeModal`, `clearAct`, `pickAct`, `addConsumableLine`, `onItemChange`, `removeConsumableLine`, `saveTreatment`
-- [ ] Form fields (9): `form.code`, `form.basePrice`, `form.type`, `faceTariff[n]`, `form.name`, `ngapQuery`, `form.actCoefficient`, `c.stockItem`, `c.quantityUsed`
-- [ ] Dialogs (1): `treatments-list dialog`
-- [ ] Confirm prompts in (1): `treatments-list`
-- [ ] API calls (5): `GET /stock/treatments`, `GET /stock/items`, `PUT /stock/treatments/{id}`, `POST /stock/treatments`, `DELETE /stock/treatments/{id}`
-
+- [x] Actions (11): `openAddModal`, `openEditModal`, `deleteTreatment`, `toggleExpanded`, `closeModal`, `clearAct`, `pickAct`, `addConsumableLine`, `onItemChange`, `removeConsumableLine`, `saveTreatment`
+- [x] Form fields (9): `form.code`, `form.basePrice`, `form.type`, `faceTariff[n]`, `form.name`, `ngapQuery`, `form.actCoefficient`, `c.stockItem`, `c.quantityUsed`
+- [x] Dialogs (1): `treatments-list dialog`
+- [x] Confirm prompts in (1): `treatments-list`
+- [x] API calls (5): `GET /stock/treatments`, `GET /stock/items`, `PUT /stock/treatments/{id}`, `POST /stock/treatments`, `DELETE /stock/treatments/{id}`
+- Done 1 Dec 2026 in the reference's Treatments layout: title "Treatments, N in catalog", folder tabs by type, a catalogue table (treatment, category, NGAP act, price, material cost, margin %), and a consumptions panel for the selected treatment (price, material cost, margin, cost share strip, quantity steppers with live cost and margin, Save quantities through the existing update call). Kept: add, edit and delete with their dialog and every field. The reference's Duration column has no ERP source; the NGAP act takes its place. Seen signed in with 13 treatments. Not clicked: steppers, save, edit, delete.

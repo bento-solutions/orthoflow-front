@@ -1,6 +1,6 @@
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
-import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, signal, computed, effect, inject, untracked, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -11,105 +11,151 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { NgapAct, NgapService, cotation, plainText } from '../../../../core/services/ngap.service';
 import { DialogDirective } from '../../../../shared/ui/dialog.directive';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { FolderTab, FolderTabsComponent } from '../../../../shared/ui/folder-tabs.component';
+import { CardHeaderComponent } from '../../../../shared/ui/card-header.component';
+import { BarcodeStripComponent } from '../../../../shared/ui/barcode-strip.component';
+import { PageLabelService } from '../../../../core/services/page-label.service';
 
 @Component({
   selector: 'app-treatments-list',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, BarcodeStripComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
-    <div class="space-y-6">
-      <!-- The page frame: its title, and the main action top right like every list page (P2-5). -->
-      <app-page-header>
-        <button page-actions type="button" class="btn btn-primary" (click)="openAddModal()">
-          <app-icon name="plus" [size]="16" /> {{ "TREATMENTS.ADD_NEW_TREATMENT" | translate }}
-        </button>
-      </app-page-header>
+    <div>
+      <app-page-header />
 
-      <!-- Treatments Grid / Catalog -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @for (t of treatments(); track t.id) {
-          <div class="card p-6 flex flex-col justify-between space-y-4">
-            
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 bg-petrol-900/5 text-ink-900 font-mono text-xs font-bold rounded-lg border border-petrol-900/10 uppercase">{{ t.code }}</span>
-                  @if (t.type === 'GENERAL') {
-                    <span class="px-2 py-0.5 bg-petrol-100 text-petrol-700 text-xs font-semibold rounded-md border border-petrol-200">
-                      {{ "TREATMENTS.TYPE_GENERAL" | translate }}
-                    </span>
-                  } @else {
-                    <span class="px-2 py-0.5 bg-ink-100 text-ink-600 text-xs font-semibold rounded-md border border-ink-200">
-                      {{ "TREATMENTS.TYPE_SPECIFIC" | translate }}
-                    </span>
-                  }
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button [attr.aria-label]="'COMMON.EDIT' | translate" type="button" (click)="openEditModal(t)" class="btn btn-ghost btn-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-                  </button>
-                  <button [attr.aria-label]="'COMMON.DELETE' | translate" type="button" (click)="deleteTreatment(t)" class="btn btn-ghost btn-icon text-critical-700">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                  </button>
-                </div>
+      <!-- The reference's Treatments module: the catalogue as a table, the selected treatment's consumptions beside it. -->
+      <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_27.5rem]">
+        <app-folder-tabs class="min-w-0" [tabs]="categoryTabs()" [active]="category()" (activeChange)="category.set($event)">
+          <ng-container tabs-end>
+            <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">
+              <app-icon name="plus" [size]="15" /> {{ "TREATMENTS.ADD_NEW_TREATMENT" | translate }}
+            </button>
+          </ng-container>
+          <div class="min-h-[35rem] pb-4">
+            <div class="px-4 pb-1 pt-3.5">
+              <app-card-header icon="stethoscope" [title]="'TREATMENTS.CAT.CATALOG' | translate"
+                               [subtitle]="'TREATMENTS.CAT.CATALOG_SUB' | translate: { count: rows().length, risk: atRisk(), target: marginTarget }" />
+            </div>
+            <div class="table-wrap table-plain">
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'TREATMENTS.CAT.COL_TREATMENT' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.CAT.COL_CATEGORY' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.ACT_CODE' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.CAT.COL_PRICE' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.MATERIALS_COST' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.CAT.COL_MARGIN' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of shown(); track r.t.id) {
+                      <tr class="row-clickable" [class.is-selected]="selected()?.t?.id === r.t.id" [attr.aria-selected]="selected()?.t?.id === r.t.id"
+                          (click)="select(r.t.id!)">
+                        <td>
+                          <span class="block leading-tight">
+                            <!-- The row is a larger target for this button, which is what the keyboard uses. -->
+                            <button type="button" class="row-name" (click)="select(r.t.id!); $event.stopPropagation()">{{ r.t.name }}</button>
+                            <span class="caption block truncate"><span class="ltr-data">{{ r.t.code }}</span> · {{ 'TREATMENTS.CAT.MATERIALS_N' | translate: { n: r.t.consumables?.length || 0 } }}</span>
+                          </span>
+                        </td>
+                        <td>{{ (r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</td>
+                        <td>
+                          @if (r.t.actCode) { <span class="ltr-data">{{ r.t.actCode }}</span>@if (cotationOf(r.t); as c) { <span class="caption"> · {{ c }}</span> } } @else { <span class="text-ink-500">—</span> }
+                        </td>
+                        <td class="font-semibold">{{ r.t.basePrice | money }}</td>
+                        <td>{{ r.cost | money }}</td>
+                        <td><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ "TREATMENTS.NO_TREATMENTS_CONFIGURED" | translate }}</td></tr>
+                    }
+                  </tbody>
+                </table>
               </div>
+            </div>
+          </div>
+        </app-folder-tabs>
 
-              <h2 class="font-bold text-lg text-ink-900 tracking-tight leading-tight">{{ t.name }}</h2>
-              
-              @if (t.actCode) {
-                <p class="text-xs text-ink-500 font-semibold">{{ "TREATMENTS.ACT_CODE" | translate }}: <span class="font-mono text-ink-700">{{ t.actCode }}</span>@if (cotationOf(t); as c) { · {{ "TREATMENTS.NGAP_COTATION" | translate }} <span class="font-mono text-ink-700">{{ c }}</span> } @else if (t.actCoefficient != null) { · {{ "TREATMENTS.ACT_COEFFICIENT" | translate }} <span class="text-ink-700">{{ t.actCoefficient }}</span> }</p>
-              }
-              <div class="flex items-baseline gap-1.5 pt-1">
-                <span class="text-xs text-ink-500 font-semibold uppercase tracking-wide">{{ "TREATMENTS.BASE_PRICE" | translate }}:</span>
-                <span class="text-lg font-extrabold text-ink-900">{{ t.basePrice | money }}</span>
-              </div>
-              @if (t.surfacePrices?.length) {
-                <p class="text-xs text-ink-500 font-semibold">
-                  @for (sp of t.surfacePrices; track sp.surfaceCount; let last = $last) {
-                    {{ "TREATMENTS.FACES_N" | translate: { n: sp.surfaceCount } }} <span class="text-ink-700">{{ sp.price | money }}</span>@if (!last) { · }
-                  }
+        @if (selected(); as s) {
+          <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="s.t.name">
+            <div class="flex items-start justify-between gap-3 px-1">
+              <div class="min-w-0">
+                <p class="eyebrow text-ink-500">{{ (s.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</p>
+                <h2 class="mt-1.5 truncate text-xl font-light leading-tight tracking-[-0.02em]">{{ s.t.name }}</h2>
+                <p class="card-sub mt-1">
+                  <span class="ltr-data">{{ s.t.code }}</span> · {{ 'TREATMENTS.CAT.MATERIALS_N' | translate: { n: s.t.consumables?.length || 0 } }}
+                  @if (s.t.actCode) { · {{ "TREATMENTS.ACT_CODE" | translate }} <span class="ltr-data">{{ s.t.actCode }}</span>@if (cotationOf(s.t); as c) { · {{ "TREATMENTS.NGAP_COTATION" | translate }} {{ c }} } }
                 </p>
-              }
-            </div>
-
-            <!-- Consumables list summary -->
-            <div class="border-t border-petrol-900/5 pt-4 space-y-2 flex-1">
-              <span class="text-xs font-bold text-ink-500 uppercase tracking-wider block">{{ "TREATMENTS.CONSUMABLES" | translate }} ({{ t.consumables?.length || 0 }})</span>
-
-              <!-- The first three, then how many more: no scroll area inside a card (P2-10). -->
-              <div class="space-y-1.5">
-                @for (c of (expanded().has(t.id!) ? t.consumables : t.consumables?.slice(0, 3)); track $index) {
-                  <div class="flex items-center justify-between text-xs font-semibold text-ink-700 bg-ink-50 border border-ink-100 rounded-lg p-2">
-                    <span class="truncate max-w-[150px]">{{ c.stockItem?.name }}</span>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <!-- The unit is the whole point: "x8" never said whether that was
-                           pieces, grams or millilitres. -->
-                      <span class="font-bold text-ink-500">{{ c.quantityUsed }} {{ c.stockItem?.unitSymbol || '' }}</span>
-                      <span class="text-ink-900 font-extrabold">{{ (c.quantityUsed * c.stockItem.pricePerUse) | money }}</span>
-                    </div>
-                  </div>
-                } @empty {
-                  <span class="text-xs text-ink-500 block py-1">{{ "TREATMENTS.NO_CONSUMABLES_CONFIGURED" | translate }}</span>
-                }
-                @if ((t.consumables?.length ?? 0) > 3) {
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="toggleExpanded(t.id!)" [attr.aria-expanded]="expanded().has(t.id!)">
-                    {{ (expanded().has(t.id!) ? 'TREATMENTS.SHOW_FEWER' : 'TREATMENTS.SHOW_MORE') | translate: { n: t.consumables!.length - 3 } }}
-                  </button>
-                }
+              </div>
+              <div class="flex shrink-0 gap-1.5">
+                <button type="button" class="icon-circle" (click)="openEditModal(s.t)" [attr.aria-label]="'COMMON.EDIT' | translate" [title]="'COMMON.EDIT' | translate"><app-icon name="edit" [size]="15" /></button>
+                <button type="button" class="icon-circle text-critical-700" (click)="deleteTreatment(s.t)" [attr.aria-label]="'COMMON.DELETE' | translate" [title]="'COMMON.DELETE' | translate"><app-icon name="trash" [size]="15" /></button>
               </div>
             </div>
 
-            <!-- Cumulative cost summary -->
-            <div class="border-t border-petrol-900/5 pt-3 flex justify-between items-center text-xs">
-              <span class="text-ink-500 font-bold uppercase tracking-wider">{{ "TREATMENTS.MATERIALS_COST" | translate }}</span>
-              <span class="font-bold text-ink-900">{{ getConsumablesTotal(t) | money }}</span>
+            <div class="grid grid-cols-3 gap-3 px-1 pb-5 pt-6">
+              <div><p class="panel-figure">{{ s.t.basePrice | money }}</p><p class="caption mt-0.5">{{ 'TREATMENTS.CAT.PRICE' | translate }}</p></div>
+              <div><p class="panel-figure">{{ draftCost() | money }}</p><p class="caption mt-0.5">{{ 'TREATMENTS.CAT.COST' | translate }}</p></div>
+              <div><p class="panel-figure" [class.text-critical-700]="draftRisk()">{{ draftMargin() }}%</p><p class="caption mt-0.5">{{ (draftRisk() ? 'TREATMENTS.CAT.MARGIN_TARGET' : 'TREATMENTS.CAT.MARGIN') | translate: { target: marginTarget } }}</p></div>
             </div>
+            @if (s.t.surfacePrices?.length) {
+              <p class="caption px-1 pb-4">
+                @for (sp of s.t.surfacePrices; track sp.surfaceCount; let last = $last) {
+                  {{ "TREATMENTS.FACES_N" | translate: { n: sp.surfaceCount } }} <span class="text-ink-900">{{ sp.price | money }}</span>@if (!last) { · }
+                }
+              </p>
+            }
 
-          </div>
-        } @empty {
-          <div class="card col-span-full p-12 text-center text-ink-500">
-            {{ "TREATMENTS.NO_TREATMENTS_CONFIGURED" | translate }}
-          </div>
+            <section class="border-t border-ink-900/[0.08] px-1 py-5">
+              <div class="flex items-baseline justify-between">
+                <h3 class="text-md font-medium">{{ 'TREATMENTS.CAT.SHARE' | translate }}</h3>
+                <span class="caption" [class.text-critical-700]="draftRisk()">{{ 'TREATMENTS.CAT.SHARE_PCT' | translate: { pct: draftShare() } }}</span>
+              </div>
+              <app-barcode-strip class="mt-4 h-9" [value]="draftShare() / 100" [riskFrom]="draftRisk() ? 0 : null" [ticks]="56" />
+              <p class="caption mt-3">{{ (draftRisk() ? 'TREATMENTS.CAT.SHARE_RISK' : 'TREATMENTS.CAT.SHARE_OK') | translate: { margin: draftMargin(), target: marginTarget } }}</p>
+            </section>
+
+            <section class="border-t border-ink-900/[0.08] px-1 pb-1 pt-5">
+              <h3 class="text-md font-medium">{{ 'TREATMENTS.CAT.CONSUMPTIONS' | translate }}</h3>
+              <div class="bom-row caption mt-3 h-7">
+                <span>{{ 'TREATMENTS.CAT.MATERIAL' | translate }}</span>
+                <span>{{ 'TREATMENTS.CAT.QUANTITY' | translate }}</span>
+                <span>{{ 'TREATMENTS.CAT.UNIT' | translate }}</span>
+                <span class="text-end">{{ 'TREATMENTS.CAT.UNIT_COST' | translate }}</span>
+                <span class="text-end">{{ 'TREATMENTS.CAT.LINE_COST' | translate }}</span>
+              </div>
+              @for (c of s.t.consumables ?? []; track $index; let i = $index) {
+                <div class="bom-row bom-line text-sm">
+                  <span class="truncate font-medium">{{ c.stockItem?.name }}</span>
+                  <span class="flex items-center gap-1">
+                    <button type="button" class="stepper" (click)="setQty(i, qty(i) - 1)" [attr.aria-label]="('COMMON.LESS' | translate) + ' ' + c.stockItem?.name"><app-icon name="minus" [size]="10" /></button>
+                    <input type="number" min="0" step="any" class="stepper-input" [ngModel]="qty(i)" (ngModelChange)="setQty(i, $event)"
+                           [attr.aria-label]="('TREATMENTS.CAT.QUANTITY' | translate) + ' ' + c.stockItem?.name" />
+                    <button type="button" class="stepper" (click)="setQty(i, qty(i) + 1)" [attr.aria-label]="('COMMON.MORE' | translate) + ' ' + c.stockItem?.name"><app-icon name="plus" [size]="10" /></button>
+                  </span>
+                  <span class="truncate text-ink-500">{{ c.stockItem?.unitSymbol || '—' }}</span>
+                  <span class="text-end text-ink-500">{{ c.stockItem?.pricePerUse | money }}</span>
+                  <span class="text-end font-medium">{{ qty(i) * (c.stockItem?.pricePerUse || 0) | money }}</span>
+                </div>
+              } @empty {
+                <p class="caption py-3">{{ "TREATMENTS.NO_CONSUMABLES_CONFIGURED" | translate }}</p>
+              }
+              <div class="bom-row bom-line text-sm font-semibold">
+                <span class="col-span-4">{{ 'TREATMENTS.CAT.TOTAL' | translate }}</span>
+                <span class="text-end">{{ draftCost() | money }}</span>
+              </div>
+              @if (dirty()) {
+                <div class="mt-3 flex justify-end gap-2">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="resetQty()">{{ 'COMMON.CANCEL' | translate }}</button>
+                  <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQty()" (click)="saveQty()">{{ 'TREATMENTS.CAT.SAVE_QTY' | translate }}</button>
+                </div>
+              }
+              <p class="caption mt-3">{{ 'TREATMENTS.CAT.NOTE' | translate }}</p>
+            </section>
+          </aside>
         }
       </div>
 
@@ -287,6 +333,19 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     </div>
   `,
   styles: [`
+    .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
+    .data-table tbody tr.is-selected td { background: var(--surface-raised); }
+    .data-table tbody tr.is-selected td:first-child { border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md); }
+    .data-table tbody tr.is-selected td:last-child { border-start-end-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
+    .row-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--text); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
+    .bom-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 2.75rem 4.25rem 4.75rem; align-items: center; column-gap: 0.5rem; }
+    .bom-line { min-height: 2.75rem; box-shadow: 0 -1px 0 rgb(var(--ink-900) / 0.06); }
+    .stepper { display: grid; place-items: center; flex: none; width: 1.375rem; height: 1.375rem; border: 0; border-radius: var(--radius-full); background: var(--surface-raised); box-shadow: var(--shadow-xs); cursor: pointer; }
+    .stepper:hover { background: var(--surface-inverse); color: var(--text-inverse); }
+    .stepper-input { width: 2.375rem; height: 1.375rem; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--surface-raised); box-shadow: var(--shadow-xs); text-align: center; font: inherit; font-size: var(--text-xs); font-weight: 500; appearance: textfield; }
+    .stepper-input::-webkit-inner-spin-button { appearance: none; }
+
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;
     }
@@ -342,6 +401,113 @@ export class TreatmentsListComponent implements OnInit {
       return acc + (curr.quantityUsed * p);
     }, 0);
   });
+
+  // ── The reference's catalogue layout: table, selection, live consumptions ──
+
+  private readonly pageLabel = inject(PageLabelService);
+  /** A margin under this share of the price is flagged as a risk. */
+  readonly marginTarget = 50;
+  readonly category = signal('all');
+  private readonly selectedId = signal<string | null>(null);
+  /** Quantities being tried in the panel, by line; saved only when the person says so. */
+  private readonly draft = signal<Record<number, number>>({});
+  readonly savingQty = signal(false);
+
+  readonly rows = computed(() => this.treatments().map(t => {
+    const cost = this.getConsumablesTotal(t);
+    const margin = t.basePrice ? Math.round(((t.basePrice - cost) / t.basePrice) * 100) : 0;
+    return { t, cost, margin, risk: margin < this.marginTarget };
+  }));
+  readonly atRisk = computed(() => this.rows().filter(r => r.risk).length);
+  readonly shown = computed(() => this.category() === 'all' ? this.rows() : this.rows().filter(r => (r.t.type || 'SPECIFIC') === this.category()));
+  readonly selected = computed(() => this.rows().find(r => r.t.id === this.selectedId()) ?? this.shown()[0] ?? null);
+
+  private readonly langTick = signal(0);
+  readonly categoryTabs = computed<FolderTab[]>(() => {
+    this.langTick();
+    const n = (type: string) => this.rows().filter(r => (r.t.type || 'SPECIFIC') === type).length;
+    return [
+      { value: 'all', label: this.translate.instant('TREATMENTS.CAT.ALL'), count: this.rows().length },
+      { value: 'GENERAL', label: this.translate.instant('TREATMENTS.TYPE_GENERAL'), count: n('GENERAL') },
+      { value: 'SPECIFIC', label: this.translate.instant('TREATMENTS.TYPE_SPECIFIC'), count: n('SPECIFIC') },
+    ];
+  });
+
+  private setUpCatalog(): void {
+    const destroy = inject(DestroyRef);
+    const sub = this.translate.onLangChange.subscribe(() => this.langTick.update(n => n + 1));
+    destroy.onDestroy(() => {
+      sub.unsubscribe();
+      this.pageLabel.clear(this);
+    });
+    // "Treatments, 9 in catalog": the muted half of the page title.
+    effect(() => {
+      this.langTick();
+      const count = this.treatments().length;
+      untracked(() => this.pageLabel.set(this.translate.instant('TREATMENTS.TITLE') + ',', this, this.translate.instant('TREATMENTS.CAT.IN_CATALOG', { count })));
+    });
+  }
+
+  select(id: string): void {
+    this.selectedId.set(id);
+    this.draft.set({});
+  }
+
+  qty(index: number): number {
+    return this.draft()[index] ?? this.selected()?.t.consumables?.[index]?.quantityUsed ?? 0;
+  }
+
+  setQty(index: number, value: number | string | null): void {
+    const n = Math.max(0, Number(value) || 0);
+    this.draft.update(d => ({ ...d, [index]: n }));
+  }
+
+  resetQty(): void {
+    this.draft.set({});
+  }
+
+  readonly dirty = computed(() => {
+    const lines = this.selected()?.t.consumables ?? [];
+    return Object.entries(this.draft()).some(([i, q]) => lines[Number(i)] && lines[Number(i)].quantityUsed !== q);
+  });
+
+  readonly draftCost = computed(() => (this.selected()?.t.consumables ?? []).reduce((sum, c, i) => sum + this.qty(i) * (c.stockItem?.pricePerUse || 0), 0));
+  readonly draftMargin = computed(() => {
+    const price = this.selected()?.t.basePrice ?? 0;
+    return price ? Math.round(((price - this.draftCost()) / price) * 100) : 0;
+  });
+  readonly draftRisk = computed(() => this.draftMargin() < this.marginTarget);
+  readonly draftShare = computed(() => {
+    const price = this.selected()?.t.basePrice ?? 0;
+    return price ? Math.min(100, Math.round((this.draftCost() / price) * 100)) : 0;
+  });
+
+  /** Saves the quantities tried in the panel, through the same update the dialog uses. */
+  saveQty(): void {
+    const t = this.selected()?.t;
+    if (!t?.id || !this.dirty()) return;
+    this.savingQty.set(true);
+    const consumables = (t.consumables ?? []).map((c, i) => ({
+      stockItem: { id: c.stockItem.id, pricePerUse: c.stockItem.pricePerUse } as StockItem,
+      quantityUsed: this.qty(i),
+    }));
+    this.stockService.updateTreatment(t.id, { ...t, consumables }).subscribe({
+      next: () => {
+        this.savingQty.set(false);
+        this.draft.set({});
+        this.toast.success(this.translate.instant('TREATMENTS.CAT.SAVED'));
+        this.loadAllData();
+      },
+      error: (err) => {
+        this.savingQty.set(false);
+        this.toast.error(err.error?.detail || err.error?.message || 'Could not save the quantities.');
+      },
+    });
+  }
+
+  constructor() {
+    this.setUpCatalog();
+  }
 
   ngOnInit() {
     this.loadAllData();

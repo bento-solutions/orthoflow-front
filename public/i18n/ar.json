@@ -109,7 +109,9 @@
     "SAVE_FAILED": "تعذر الحفظ. حاول مرة أخرى.",
     "FILTERS": "عوامل التصفية",
     "SAVE_CHANGES": "حفظ التعديلات",
-    "REQUIRED_FIELDS": "إلزامي"
+    "REQUIRED_FIELDS": "إلزامي",
+    "LESS": "أقل",
+    "MORE": "أكثر"
   },
   "DASHBOARD": {
     "TODAYS_VISITS": "زيارات اليوم",
@@ -1242,7 +1244,36 @@
       "SESSION_DELETED": "تم حذف مسودة الجلسة."
     },
     "SHOW_MORE": "+ {{n}} أخرى",
-    "SHOW_FEWER": "عرض أقل"
+    "SHOW_FEWER": "عرض أقل",
+    "CAT": {
+      "IN_CATALOG": "{{count}} في القائمة",
+      "ALL": "جميع العلاجات",
+      "CATALOG": "قائمة العلاجات",
+      "CATALOG_SUB": "{{count}} علاجات · {{risk}} دون هدف الهامش {{target}}٪",
+      "COL_TREATMENT": "العلاج",
+      "COL_CATEGORY": "الفئة",
+      "COL_PRICE": "السعر",
+      "COL_MARGIN": "الهامش ٪",
+      "MATERIALS_N": "{{n}} مواد",
+      "PRICE": "السعر",
+      "COST": "تكلفة المواد",
+      "MARGIN": "الهامش",
+      "MARGIN_TARGET": "الهامش · الهدف {{target}}٪",
+      "SHARE": "حصة التكلفة من السعر",
+      "SHARE_PCT": "{{pct}}٪ مواد",
+      "SHARE_OK": "من كل 100 مفوترة يبقى {{margin}} بعد المواد.",
+      "SHARE_RISK": "المواد تترك هامشا {{margin}}٪، دون الهدف {{target}}٪.",
+      "CONSUMPTIONS": "الاستهلاكات",
+      "MATERIAL": "المادة",
+      "QUANTITY": "الكمية",
+      "UNIT": "الوحدة",
+      "UNIT_COST": "تكلفة الوحدة",
+      "LINE_COST": "تكلفة السطر",
+      "TOTAL": "تكلفة المواد لكل زيارة",
+      "SAVE_QTY": "حفظ الكميات",
+      "SAVED": "تم حفظ الكميات",
+      "NOTE": "يخصم المخزون بهذه الكميات عند تسجيل جلسة علاج."
+    }
   },
   "SETTINGS": {
     "TITLE": "الإعدادات",

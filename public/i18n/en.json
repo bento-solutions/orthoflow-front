@@ -109,7 +109,9 @@
     "SAVE_FAILED": "Could not save. Try again.",
     "FILTERS": "Filters",
     "SAVE_CHANGES": "Save changes",
-    "REQUIRED_FIELDS": "Required"
+    "REQUIRED_FIELDS": "Required",
+    "LESS": "Less",
+    "MORE": "More"
   },
   "DASHBOARD": {
     "TODAYS_VISITS": "Today's visits",
@@ -1242,7 +1244,36 @@
       "SESSION_DELETED": "Draft treatment session deleted."
     },
     "SHOW_MORE": "+ {{n}} more",
-    "SHOW_FEWER": "Show fewer"
+    "SHOW_FEWER": "Show fewer",
+    "CAT": {
+      "IN_CATALOG": "{{count}} in catalog",
+      "ALL": "All treatments",
+      "CATALOG": "Treatment catalog",
+      "CATALOG_SUB": "{{count}} treatments · {{risk}} below the {{target}}% margin target",
+      "COL_TREATMENT": "Treatment",
+      "COL_CATEGORY": "Category",
+      "COL_PRICE": "Price",
+      "COL_MARGIN": "Margin %",
+      "MATERIALS_N": "{{n}} materials",
+      "PRICE": "price",
+      "COST": "material cost",
+      "MARGIN": "margin",
+      "MARGIN_TARGET": "margin · target {{target}}%",
+      "SHARE": "Cost share of price",
+      "SHARE_PCT": "{{pct}}% materials",
+      "SHARE_OK": "Every 100 billed keeps {{margin}} after materials.",
+      "SHARE_RISK": "Materials leave a {{margin}}% margin, below the {{target}}% target.",
+      "CONSUMPTIONS": "Consumptions",
+      "MATERIAL": "Material",
+      "QUANTITY": "Quantity",
+      "UNIT": "Unit",
+      "UNIT_COST": "Unit cost",
+      "LINE_COST": "Line cost",
+      "TOTAL": "Material cost per visit",
+      "SAVE_QTY": "Save quantities",
+      "SAVED": "Quantities saved",
+      "NOTE": "Stock is deducted by these quantities when a treatment session is recorded."
+    }
   },
   "SETTINGS": {
     "TITLE": "Settings",

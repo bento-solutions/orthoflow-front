@@ -109,7 +109,9 @@
     "SAVE_FAILED": "Enregistrement impossible. Réessayez.",
     "FILTERS": "Filtres",
     "SAVE_CHANGES": "Enregistrer les modifications",
-    "REQUIRED_FIELDS": "Obligatoire"
+    "REQUIRED_FIELDS": "Obligatoire",
+    "LESS": "Moins",
+    "MORE": "Plus"
   },
   "DASHBOARD": {
     "TODAYS_VISITS": "Visites du jour",
@@ -1242,7 +1244,36 @@
       "SESSION_DELETED": "Brouillon de séance supprimé."
     },
     "SHOW_MORE": "+ {{n}} de plus",
-    "SHOW_FEWER": "Afficher moins"
+    "SHOW_FEWER": "Afficher moins",
+    "CAT": {
+      "IN_CATALOG": "{{count}} au catalogue",
+      "ALL": "Tous les traitements",
+      "CATALOG": "Catalogue des traitements",
+      "CATALOG_SUB": "{{count}} traitements · {{risk}} sous l'objectif de marge de {{target}} %",
+      "COL_TREATMENT": "Traitement",
+      "COL_CATEGORY": "Catégorie",
+      "COL_PRICE": "Prix",
+      "COL_MARGIN": "Marge %",
+      "MATERIALS_N": "{{n}} matériaux",
+      "PRICE": "prix",
+      "COST": "coût matière",
+      "MARGIN": "marge",
+      "MARGIN_TARGET": "marge · objectif {{target}} %",
+      "SHARE": "Part du coût dans le prix",
+      "SHARE_PCT": "{{pct}} % de matière",
+      "SHARE_OK": "Sur 100 facturés, il reste {{margin}} après la matière.",
+      "SHARE_RISK": "La matière laisse {{margin}} % de marge, sous l'objectif de {{target}} %.",
+      "CONSUMPTIONS": "Consommations",
+      "MATERIAL": "Matériau",
+      "QUANTITY": "Quantité",
+      "UNIT": "Unité",
+      "UNIT_COST": "Coût unitaire",
+      "LINE_COST": "Coût ligne",
+      "TOTAL": "Coût matière par visite",
+      "SAVE_QTY": "Enregistrer les quantités",
+      "SAVED": "Quantités enregistrées",
+      "NOTE": "Le stock est décompté de ces quantités à l'enregistrement d'une séance de traitement."
+    }
   },
   "SETTINGS": {
     "TITLE": "Paramètres",

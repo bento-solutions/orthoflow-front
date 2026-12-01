@@ -49,12 +49,14 @@ describe('TreatmentsListComponent — NGAP act', () => {
     });
   });
 
-  it('shows the act and its cotation on the card, and nothing for a treatment without one', async () => {
+  it('shows the act and its cotation on the catalogue row, and nothing for a treatment without one', async () => {
     const fixture = await open();
-    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h2')).map(h => h.closest('div.flex-col')?.textContent ?? '');
-    expect(cards.find(c => c.includes('Bague'))).toContain('D629');
-    expect(cards.find(c => c.includes('Bague'))).toContain('D 90');
-    expect(cards.find(c => c.includes('Consultation'))).not.toContain('TREATMENTS.ACT_CODE');
+    // The catalogue is a table since the steel design: one row per treatment, the act in its own column.
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map(r => r.textContent ?? '');
+    expect(rows.find(c => c.includes('Bague'))).toContain('D629');
+    expect(rows.find(c => c.includes('Bague'))).toContain('D 90');
+    expect(rows.find(c => c.includes('Consultation'))).not.toContain('D629');
+    expect(rows.find(c => c.includes('Consultation'))).toContain('—');
   });
 
   it('shows the chosen act, its coefficient and that it needs prior agreement', async () => {

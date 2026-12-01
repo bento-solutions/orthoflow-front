@@ -1134,6 +1134,22 @@
       "ADJUSTMENT": "Adjustment",
       "RETURN": "Return",
       "WRITE_OFF": "Write-off"
+    },
+    "INV": {
+      "MATERIALS": "{{count}} materials",
+      "ALL": "All materials",
+      "STOCK": "Stock",
+      "STOCK_SUB": "{{count}} materials · {{low}} at or below reorder point",
+      "MATERIAL": "Material",
+      "ON_HAND": "On hand",
+      "REORDER_POINT": "Reorder point",
+      "DAYS_COVER": "Days of cover",
+      "DAYS": "{{days}} days",
+      "LOW": "Low stock",
+      "IN_STOCK": "In stock",
+      "REORDER": "Reorder {{count}} low items",
+      "LOG": "Consumption log",
+      "LOG_SUB": "Last {{count}} movements out of stock"
     }
   },
   "TREATMENTS": {

@@ -1134,6 +1134,22 @@
       "ADJUSTMENT": "Ajustement",
       "RETURN": "Retour",
       "WRITE_OFF": "Mise au rebut"
+    },
+    "INV": {
+      "MATERIALS": "{{count}} articles",
+      "ALL": "Tous les articles",
+      "STOCK": "Stock",
+      "STOCK_SUB": "{{count}} articles · {{low}} au seuil de réapprovisionnement ou en dessous",
+      "MATERIAL": "Article",
+      "ON_HAND": "En stock",
+      "REORDER_POINT": "Seuil de commande",
+      "DAYS_COVER": "Jours de couverture",
+      "DAYS": "{{days}} jours",
+      "LOW": "Stock bas",
+      "IN_STOCK": "En stock",
+      "REORDER": "Commander {{count}} articles bas",
+      "LOG": "Journal des consommations",
+      "LOG_SUB": "{{count}} dernières sorties de stock"
     }
   },
   "TREATMENTS": {

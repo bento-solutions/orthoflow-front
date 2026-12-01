@@ -1134,6 +1134,22 @@
       "ADJUSTMENT": "تعديل",
       "RETURN": "إرجاع",
       "WRITE_OFF": "شطب"
+    },
+    "INV": {
+      "MATERIALS": "{{count}} مواد",
+      "ALL": "جميع المواد",
+      "STOCK": "المخزون",
+      "STOCK_SUB": "{{count}} مواد · {{low}} عند حد إعادة الطلب أو دونه",
+      "MATERIAL": "المادة",
+      "ON_HAND": "المتوفر",
+      "REORDER_POINT": "حد إعادة الطلب",
+      "DAYS_COVER": "أيام التغطية",
+      "DAYS": "{{days}} أيام",
+      "LOW": "مخزون منخفض",
+      "IN_STOCK": "متوفر",
+      "REORDER": "اطلب {{count}} مواد منخفضة",
+      "LOG": "سجل الاستهلاك",
+      "LOG_SUB": "آخر {{count}} حركات خروج من المخزون"
     }
   },
   "TREATMENTS": {

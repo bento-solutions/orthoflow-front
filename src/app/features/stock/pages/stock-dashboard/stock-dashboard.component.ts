@@ -3,7 +3,11 @@ import { IconComponent } from '../../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
-import { Component, signal, computed, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, signal, computed, effect, inject, untracked, OnInit, OnDestroy } from '@angular/core';
+import { FolderTab, FolderTabsComponent } from '../../../../shared/ui/folder-tabs.component';
+import { CardHeaderComponent } from '../../../../shared/ui/card-header.component';
+import { AssistantPillComponent } from '../../../../shared/ui/assistant-pill.component';
+import { PageLabelService } from '../../../../core/services/page-label.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -21,92 +25,42 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
 @Component({
   selector: 'app-stock-dashboard',
   standalone: true,
-  imports: [StockNavComponent, IconComponent, PageHeaderComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [StockNavComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
-    <div class="space-y-6">
-      <!-- The page frame: its title, and the main action top right like every list page (P2-5). -->
-      <app-page-header>
-        <button page-actions type="button" class="btn btn-primary" (click)="openAddModal()">
-          <app-icon name="plus" [size]="16" /> {{ "STOCK.ADD_NEW_ITEM" | translate }}
-        </button>
-      </app-page-header>
+    <div>
+      <app-page-header />
 
-      <!-- Module Navigation Pills -->
+      <!-- The stock module's other screens (procurement, sales, sessions, insights). -->
       <app-stock-nav />
 
-      <!-- KPI Summary Dashboard -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        
-        <!-- {{ "STOCK.TOTAL_ITEMS" | translate }} -->
-        <div class="card p-5 flex items-center gap-4">
-          <div class="p-3 bg-petrol-900/5 text-ink-900 rounded-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-          </div>
-          <div>
-            <div class="text-xs text-ink-500 font-semibold uppercase tracking-wider">{{ "STOCK.TOTAL_ITEMS" | translate }}</div>
-            <div class="text-2xl font-bold text-ink-900">{{ kpiTotalItems() }}</div>
-          </div>
-        </div>
-
-        <!-- {{ "STOCK.OUT_OF_STOCK" | translate }} -->
-        <div class="card p-5 flex items-center gap-4">
-          <div class="p-3 bg-critical-50 text-critical-700 rounded-xl" [class.animate-pulse]="kpiOutOfStock() > 0">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          </div>
-          <div>
-            <div class="text-xs text-ink-500 font-semibold uppercase tracking-wider">{{ "STOCK.OUT_OF_STOCK" | translate }}</div>
-            <div class="text-2xl font-bold" [class.text-critical-700]="kpiOutOfStock() > 0" [class.text-ink-900]="kpiOutOfStock() === 0">{{ kpiOutOfStock() }}</div>
-          </div>
-        </div>
-
-        <!-- {{ "STOCK.LOW_STOCK" | translate }} -->
-        <div class="card p-5 flex items-center gap-4">
-          <div class="p-3 bg-caution-50 text-caution-700 rounded-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-          </div>
-          <div>
-            <div class="text-xs text-ink-500 font-semibold uppercase tracking-wider">{{ "STOCK.LOW_STOCK" | translate }}</div>
-            <div class="text-2xl font-bold" [class.text-caution-700]="kpiLowStock() > 0" [class.text-ink-900]="kpiLowStock() === 0">{{ kpiLowStock() }}</div>
-          </div>
-        </div>
-
-        <!-- Valuation -->
-        <div class="card p-5 flex items-center gap-4">
-          <div class="p-3 bg-petrol-50 text-petrol-700 rounded-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-          </div>
-          <div class="min-w-0">
-            <div class="text-xs text-ink-500 font-semibold uppercase tracking-wider">{{ "STOCK.VALUATION" | translate }}</div>
-            <div class="text-xl font-bold text-ink-900 tabular-nums [overflow-wrap:anywhere]">{{ kpiValuation() | money }}</div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Navigation Tabs -->
-      <div class="border-b border-petrol-900/10 flex flex-wrap gap-x-6 gap-y-1">
-        <button type="button" (click)="activeTab.set('catalog')" class="seg-item" [class.is-active]="activeTab() === 'catalog'" [attr.aria-pressed]="activeTab() === 'catalog'">
-          {{ "STOCK.ITEMS" | translate }}
-        </button>
-        <button type="button" (click)="activeTab.set('movements')" class="seg-item" [class.is-active]="activeTab() === 'movements'" [attr.aria-pressed]="activeTab() === 'movements'">
-          {{ "STOCK.MOVEMENTS" | translate }}
-        </button>
-        <button type="button" (click)="activeTab.set('suppliers')" class="seg-item" [class.is-active]="activeTab() === 'suppliers'" [attr.aria-pressed]="activeTab() === 'suppliers'">
-          {{ "STOCK.SUPPLIER" | translate }}
-        </button>
-        <button type="button" (click)="activeTab.set('reconciliation')" class="seg-item" [class.is-active]="activeTab() === 'reconciliation'" [attr.aria-pressed]="activeTab() === 'reconciliation'">
-          {{ "STOCK.RECONCILIATION" | translate }}
-        </button>
-      </div>
+      <!-- The reference's Inventory module: stock per material, low stock flagged, the consumption log beside it. -->
+      <div class="mt-3 grid items-start gap-3" [class.with-side]="activeTab() === 'catalog'">
+      <app-folder-tabs class="min-w-0" [tabs]="stockTabs()" [active]="tabValue()" (activeChange)="pickTab($event)">
+        <ng-container tabs-end>
+          @if (kpiLowStock() + kpiOutOfStock() > 0) {
+            <app-assistant-pill link="/stock/procurement" [label]="'STOCK.INV.REORDER' | translate: { count: kpiLowStock() + kpiOutOfStock() }" />
+          }
+          <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">
+            <app-icon name="plus" [size]="15" /> {{ "STOCK.ADD_NEW_ITEM" | translate }}
+          </button>
+        </ng-container>
 
       <!-- Content Views -->
       @if (activeTab() === 'catalog') {
-        
-        <!-- Catalog Tab -->
-        <div class="card overflow-hidden">
-          
-                <!-- Filters & Search Bar -->
-          <div class="p-4 border-b border-petrol-900/5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-petrol-900/[0.01]">
+        <div class="min-h-[35rem] pb-4">
+          <div class="px-4 pt-3.5">
+            <app-card-header icon="box" [title]="'STOCK.INV.STOCK' | translate"
+                             [subtitle]="'STOCK.INV.STOCK_SUB' | translate: { count: kpiTotalItems(), low: kpiLowStock() + kpiOutOfStock() }" />
+          </div>
+          <section class="flex flex-wrap gap-x-8 gap-y-2 px-5 pt-3">
+            <div><p class="panel-figure">{{ kpiTotalItems() }}</p><p class="caption mt-0.5">{{ "STOCK.TOTAL_ITEMS" | translate }}</p></div>
+            <div><p class="panel-figure" [class.text-critical-700]="kpiOutOfStock() > 0">{{ kpiOutOfStock() }}</p><p class="caption mt-0.5">{{ "STOCK.OUT_OF_STOCK" | translate }}</p></div>
+            <div><p class="panel-figure" [class.text-critical-700]="kpiLowStock() > 0">{{ kpiLowStock() }}</p><p class="caption mt-0.5">{{ "STOCK.LOW_STOCK" | translate }}</p></div>
+            <div><p class="panel-figure">{{ kpiValuation() | money }}</p><p class="caption mt-0.5">{{ "STOCK.VALUATION" | translate }}</p></div>
+          </section>
+
+          <!-- Filters & Search Bar -->
+          <div class="flex flex-col gap-2 px-4 pb-2 pt-4 md:flex-row md:items-center md:justify-between">
             <label class="search max-w-md w-full">
               <app-icon name="search" [size]="16" />
               <input
@@ -119,108 +73,108 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
               />
             </label>
 
-            <div class="flex items-center gap-3 self-end">
+            <div class="flex items-center gap-2 self-end">
               <label class="sr-only" for="catalog-category">{{ 'STOCK.CATEGORY' | translate }}</label>
               <select
                 id="catalog-category"
                 [ngModel]="catalogCategory()"
                 (ngModelChange)="onCatalogCategoryChange($event)"
-                class="select"
+                class="select w-auto"
               >
                 @for (cat of stockCategories; track cat.value) {
                   <option [value]="cat.value">{{ cat.label | translate }}</option>
                 }
               </select>
+              <label class="sr-only" for="catalog-sort">{{ 'PAT.SORT' | translate }}</label>
+              <select id="catalog-sort" class="select w-auto" [ngModel]="catalogSortBy()" (ngModelChange)="sortCatalog($event)">
+                <option value="name">{{ 'STOCK.UI.ITEM_NAME' | translate }}</option>
+                <option value="sku">{{ 'STOCK.UI.SKU_CODE' | translate }}</option>
+                <option value="category">{{ 'STOCK.UI.CATEGORY' | translate }}</option>
+                <option value="currentStock">{{ 'STOCK.UI.AVAILABLE' | translate }}</option>
+                <option value="purchasePrice">{{ 'STOCK.UI.UNIT_COST' | translate }}</option>
+                <option value="pricePerUse">{{ 'STOCK.UI.USAGE_COST' | translate }}</option>
+              </select>
             </div>
           </div>
 
-                    <!-- Catalog Table -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-start border-collapse text-sm">
+          <!-- Catalog Table -->
+          <div class="table-wrap table-plain">
+            <div class="table-scroll">
+            <table class="data-table">
               <thead>
-                <tr class="bg-petrol-900/[0.02] text-ink-500 font-semibold border-b border-petrol-900/5">
-                  <th scope="col" class="p-4" [attr.aria-sort]="ariaSort('catalog','sku')">
-                    <button type="button" class="sort-button group" (click)="sortCatalog('sku')">{{ 'STOCK.UI.SKU_CODE' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','sku') }}</span></button>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="ariaSort('catalog','name')">
+                    <button type="button" class="sort-button group" (click)="sortCatalog('name')">{{ 'STOCK.INV.MATERIAL' | translate }}</button>
                   </th>
-                  <th scope="col" class="p-4" [attr.aria-sort]="ariaSort('catalog','name')">
-                    <button type="button" class="sort-button group" (click)="sortCatalog('name')">{{ 'STOCK.UI.ITEM_NAME' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','name') }}</span></button>
+                  <th scope="col" [attr.aria-sort]="ariaSort('catalog','currentStock')">
+                    <button type="button" class="sort-button group" (click)="sortCatalog('currentStock')">{{ 'STOCK.INV.ON_HAND' | translate }}</button>
                   </th>
-                  <th scope="col" class="p-4" [attr.aria-sort]="ariaSort('catalog','category')">
-                    <button type="button" class="sort-button group" (click)="sortCatalog('category')">{{ 'STOCK.UI.CATEGORY' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','category') }}</span></button>
-                  </th>
-                  <th scope="col" class="p-4 text-center" [attr.aria-sort]="ariaSort('catalog','currentStock')">
-                    <button type="button" class="sort-button group justify-center" (click)="sortCatalog('currentStock')">{{ 'STOCK.UI.AVAILABLE' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','currentStock') }}</span></button>
-                  </th>
-                  <th scope="col" class="p-4 text-end" [attr.aria-sort]="ariaSort('catalog','purchasePrice')">
-                    <button type="button" class="sort-button group justify-end" (click)="sortCatalog('purchasePrice')">{{ 'STOCK.UI.UNIT_COST' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','purchasePrice') }}</span></button>
-                  </th>
-                  <th scope="col" class="p-4 text-end" [attr.aria-sort]="ariaSort('catalog','pricePerUse')">
-                    <button type="button" class="sort-button group justify-end" (click)="sortCatalog('pricePerUse')">{{ 'STOCK.UI.USAGE_COST' | translate }} <span aria-hidden="true" class="opacity-50 group-hover:opacity-100">{{ getSortIcon('catalog','pricePerUse') }}</span></button>
-                  </th>
-                  <th scope="col" class="p-4">{{ 'STOCK.UI.SUPPLIER' | translate }}</th>
-                  <th scope="col" class="p-4 text-end">{{ 'COMMON.ACTIONS' | translate }}</th>
+                  <th scope="col">{{ 'STOCK.INV.REORDER_POINT' | translate }}</th>
+                  <th scope="col">{{ 'STOCK.INV.DAYS_COVER' | translate }}</th>
+                  <th scope="col">{{ 'STOCK.UI.SUPPLIER' | translate }}</th>
+                  <th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
+                  <th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-petrol-900/5">
-                @for (item of items(); track item.id) {
-                  <tr class="hover:bg-petrol-900/[0.01] transition">
-                    <td class="p-4 font-mono text-xs font-semibold text-ink-600">{{ item.sku }}</td>
-                    <td class="p-4">
-                      <div class="font-bold text-ink-900">{{ item.name }}</div>
-                    </td>
-                    <td class="p-4">
-                      <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-petrol-900/5 text-ink-900">
-                        {{ ('STOCK.CATEGORIES.' + item.category) | translate }}
+              <tbody>
+                @for (item of shownItems(); track item.id) {
+                  <tr>
+                    <td>
+                      <span class="block leading-tight">
+                        <span class="block truncate text-sm font-semibold">{{ item.name }}</span>
+                        <span class="caption block truncate">
+                          <span class="ltr-data">{{ item.sku }}</span> · {{ ('STOCK.CATEGORIES.' + item.category) | translate }} · {{ item.purchasePrice | money }} /{{ item.unitSize }} · {{ item.pricePerUse | money }}
+                        </span>
                       </span>
                     </td>
-                    <td class="p-4 text-center">
-                      <div class="flex items-center justify-center gap-2">
-                        <span class="font-bold" [class.text-critical-700]="item.currentStock === 0" [class.text-caution-700]="item.currentStock > 0 && item.currentStock <= item.minimumStock" [class.text-positive-700]="item.currentStock > item.minimumStock">
-                          @if (item.packCount > 0) {
-                            <!-- Nobody counts a shelf in millilitres: lead with the bottles. -->
-                            <span class="block">{{ item.packCount }} × {{ item.unitLabel }}</span>
-                            <span class="block text-xs font-normal text-ink-500">
-                              {{ item.currentStock }} {{ item.unitSymbol || item.unit || 'units' }}@if (item.packRemainder > 0) { · {{ 'STOCK.PACK_OPEN' | translate: { qty: item.packRemainder, unit: item.unitSymbol } }} }
-                            </span>
-                          } @else {
-                            {{ item.currentStock }} {{ item.unitSymbol || item.unit || 'units' }}
-                          }
-                          @if (item.usesPerUnit > 1) {
-                            <span class="ms-1 inline-block rounded px-1.5 py-0.5 text-xs font-bold bg-petrol-50 text-petrol-700"
-                                  [title]="'STOCK.UI.USES_IN_SERVICE' | translate">{{ item.usesOnCurrentUnit }}/{{ item.usesPerUnit }}</span>
-                          }
-                        </span>
-                        @if (item.currentStock === 0) {
-                          <span class="px-1.5 py-0.5 text-xs font-bold bg-critical-50 text-critical-700 rounded border border-critical-200 uppercase">{{ 'STOCK.UI.EMPTY' | translate }}</span>
-                        } @else if (item.currentStock <= item.minimumStock) {
-                          <span class="px-1.5 py-0.5 text-xs font-bold bg-caution-50 text-caution-700 rounded border border-caution-200 uppercase">{{ 'STOCK.UI.LOW' | translate }}</span>
+                    <td>
+                      <span class="font-semibold" [class.text-critical-700]="item.currentStock <= item.minimumStock">
+                        @if (item.packCount > 0) {
+                          <!-- Nobody counts a shelf in millilitres: lead with the bottles. -->
+                          <span class="block">{{ item.packCount }} × {{ item.unitLabel }}</span>
+                          <span class="caption block font-normal">
+                            {{ item.currentStock }} {{ item.unitSymbol || item.unit || 'units' }}@if (item.packRemainder > 0) { · {{ 'STOCK.PACK_OPEN' | translate: { qty: item.packRemainder, unit: item.unitSymbol } }} }
+                          </span>
+                        } @else {
+                          {{ item.currentStock }} <span class="font-normal opacity-70">{{ item.unitSymbol || item.unit || 'units' }}</span>
                         }
-                      </div>
+                        @if (item.usesPerUnit > 1) {
+                          <span class="pill pill-active ms-1" [title]="'STOCK.UI.USES_IN_SERVICE' | translate">{{ item.usesOnCurrentUnit }}/{{ item.usesPerUnit }}</span>
+                        }
+                      </span>
                     </td>
-                    <td class="p-4 text-end font-medium text-ink-700">{{ item.purchasePrice | money }} <span class="text-xs text-ink-500">/{{ item.unitSize }}</span></td>
-                    <td class="p-4 text-end font-medium text-ink-900">{{ item.pricePerUse | money }}</td>
-                    <td class="p-4 text-ink-500 font-medium">{{ item.supplier?.name || 'N/A' }}</td>
-                    <td class="p-4 text-end">
-                      <div class="flex items-center justify-end gap-2">
-                        <button type="button" (click)="openAdjustmentModal(item)" class="btn btn-secondary btn-sm">
+                    <td>{{ item.minimumStock }}</td>
+                    <td>
+                      @if (daysOfCover(item); as d) { <span [class.text-critical-700]="item.currentStock <= item.minimumStock">{{ 'STOCK.INV.DAYS' | translate: { days: d } }}</span> } @else { <span class="text-ink-500">—</span> }
+                    </td>
+                    <td>{{ item.supplier?.name || '—' }}</td>
+                    <td>
+                      @if (item.currentStock === 0) {
+                        <span class="pill pill-critical">{{ 'STOCK.UI.EMPTY' | translate }}</span>
+                      } @else if (item.currentStock <= item.minimumStock) {
+                        <span class="pill pill-attention">{{ 'STOCK.INV.LOW' | translate }}</span>
+                      } @else {
+                        <span class="pill pill-idle">{{ 'STOCK.INV.IN_STOCK' | translate }}</span>
+                      }
+                    </td>
+                    <td class="cell-actions">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" (click)="openAdjustmentModal(item)" class="btn btn-secondary btn-xs">
                           {{ 'STOCK.UI.ADJUST' | translate }}
                         </button>
-                        <button type="button" (click)="openEditModal(item)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' — ' + item.name" [title]="'COMMON.EDIT' | translate" class="btn btn-ghost btn-icon">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-                        </button>
-                        <button type="button" (click)="deleteItem(item)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' — ' + item.name" [title]="'COMMON.DELETE' | translate" class="btn btn-ghost btn-icon text-critical-700">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                        </button>
+                        <button type="button" (click)="openEditModal(item)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' — ' + item.name" [title]="'COMMON.EDIT' | translate" class="icon-circle icon-circle-sm"><app-icon name="edit" [size]="13" /></button>
+                        <button type="button" (click)="deleteItem(item)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' — ' + item.name" [title]="'COMMON.DELETE' | translate" class="icon-circle icon-circle-sm text-critical-700"><app-icon name="trash" [size]="13" /></button>
                       </div>
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="9" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_ITEMS' | translate }}</td>
+                    <td colspan="7" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_ITEMS' | translate }}</td>
                   </tr>
                 }
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -559,6 +513,32 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
 
       }
 
+      </app-folder-tabs>
+
+      <!-- What left the shelves lately, and for what. -->
+      @if (activeTab() === 'catalog') {
+        <section class="card px-4 pb-4 pt-3.5 xl:mt-[2.625rem]">
+          <app-card-header icon="clipboard" [title]="'STOCK.INV.LOG' | translate" [subtitle]="'STOCK.INV.LOG_SUB' | translate: { count: consumptionLog().length }">
+            <button type="button" class="icon-circle" (click)="activeTab.set('movements')" [attr.aria-label]="'STOCK.MOVEMENTS' | translate" [title]="'STOCK.MOVEMENTS' | translate"><app-icon name="arrow-up-right" [size]="15" class="rtl:-scale-x-100" /></button>
+          </app-card-header>
+          <ul class="mt-3">
+            @for (mov of consumptionLog(); track mov.id) {
+              <li class="log-line">
+                <span class="caption w-[4.25rem] shrink-0">{{ mov.createdAt | appDate:'datetime' }}</span>
+                <span class="min-w-0 flex-1 leading-tight">
+                  <span class="block truncate text-sm font-semibold">{{ mov.stockItem?.name }}</span>
+                  <span class="caption block truncate">{{ mov.sourceType }} {{ mov.sourceReference }}</span>
+                </span>
+                <span class="shrink-0 text-sm font-medium">−{{ mov.quantity }} <span class="text-ink-500">{{ mov.stockItem?.unitSymbol }}</span></span>
+              </li>
+            } @empty {
+              <li class="caption px-1 py-2">{{ 'STOCK.UI.NO_MOVES' | translate }}</li>
+            }
+          </ul>
+        </section>
+      }
+      </div>
+
       <!-- Add/Edit Stock Item Modal -->
       @if (showItemModal()) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
@@ -761,6 +741,12 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
     </div>
   `,
   styles: [`
+    .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
+    .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
+    .icon-circle-sm { width: 1.5rem; height: 1.5rem; }
+    .log-line { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.625rem; box-shadow: 0 1px 0 rgb(var(--ink-900) / 0.06); }
+    @media (min-width: 1280px) { .with-side { grid-template-columns: minmax(0, 1fr) 22.9375rem; } }
+
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;
     }
@@ -877,6 +863,69 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   );
 
 
+
+  // ── The reference's Inventory layout ─────────────────────────────────
+
+  private readonly pageLabel = inject(PageLabelService);
+  /** Only what is at or under its reorder point. */
+  readonly lowOnly = signal(false);
+  private readonly langTick = signal(0);
+
+  readonly shownItems = computed(() => this.lowOnly() ? this.items().filter(i => i.currentStock <= i.minimumStock) : this.items());
+  readonly tabValue = computed(() => this.activeTab() === 'catalog' ? (this.lowOnly() ? 'low' : 'catalog') : this.activeTab());
+  readonly stockTabs = computed<FolderTab[]>(() => {
+    this.langTick();
+    const t = (key: string) => this.translate.instant(key);
+    return [
+      { value: 'catalog', label: t('STOCK.INV.ALL'), count: this.kpiTotalItems() },
+      { value: 'low', label: t('STOCK.LOW_STOCK'), count: this.kpiLowStock() + this.kpiOutOfStock() },
+      { value: 'movements', label: t('STOCK.MOVEMENTS') },
+      { value: 'suppliers', label: t('STOCK.SUPPLIER') },
+      { value: 'reconciliation', label: t('STOCK.RECONCILIATION') },
+    ];
+  });
+
+  pickTab(value: string): void {
+    if (value === 'catalog' || value === 'low') {
+      this.lowOnly.set(value === 'low');
+      this.activeTab.set('catalog');
+    } else if (value === 'movements' || value === 'suppliers' || value === 'reconciliation') {
+      this.activeTab.set(value);
+    }
+  }
+
+  /** The latest movements that took stock out, newest first. */
+  readonly consumptionLog = computed(() => this.movements()
+    .filter(m => !this.isAddition(m.movementType))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, 14));
+
+  /** How long the stock lasts at the pace of the last 30 days of movements loaded; null when nothing left the shelf. */
+  daysOfCover(item: StockItem): number | null {
+    const since = Date.now() - 30 * 86_400_000;
+    const used = this.movements()
+      .filter(m => m.stockItem?.id === item.id && !this.isAddition(m.movementType) && +new Date(m.createdAt as string) >= since)
+      .reduce((sum, m) => sum + (m.quantity || 0), 0);
+    return used > 0 ? Math.floor(item.currentStock / (used / 30)) : null;
+  }
+
+  private setUpInventory(): void {
+    const sub = this.translate.onLangChange.subscribe(() => this.langTick.update(n => n + 1));
+    inject(DestroyRef).onDestroy(() => {
+      sub.unsubscribe();
+      this.pageLabel.clear(this);
+    });
+    // "Inventory, 15 materials": the muted half of the page title.
+    effect(() => {
+      this.langTick();
+      const count = this.kpiTotalItems();
+      untracked(() => this.pageLabel.set(this.translate.instant('STOCK.TITLE') + ',', this, this.translate.instant('STOCK.INV.MATERIALS', { count })));
+    });
+  }
+
+  constructor() {
+    this.setUpInventory();
+  }
 
   ngOnInit() {
     // Wire debounced search for catalog

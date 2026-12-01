@@ -1,10 +1,13 @@
-import { Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { filter, map, startWith } from 'rxjs/operators';
 import { PageLabelService } from '../../core/services/page-label.service';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { CabinetService } from '../../core/services/cabinet.service';
+import { TranslateService } from '@ngx-translate/core';
 
 interface Crumb {
   /** Translation key of the route's own title. */
@@ -27,39 +30,84 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
 }
 
 /**
- * Where you are, in place of a page title: Overview › Settings › Hours. It is the only heading a
- * screen shows, so the one heading a screen reader needs is kept here, unseen.
+ * The page's title row: the trail that leads here in small type, then the screen's own name as the
+ * one heading, large and light, with the practice and the day at the end of the row. A screen may
+ * give the title a muted second half ("Patients, 1,248 active") and its own controls.
  */
 @Component({
   selector: 'app-breadcrumbs',
   standalone: true,
-  imports: [RouterLink, TranslateModule, IconComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslateModule, IconComponent],
   template: `
-    <nav [attr.aria-label]="'NAV.BREADCRUMB' | translate" class="min-w-0">
-      <ol class="flex min-w-0 flex-nowrap items-center gap-x-1.5 text-sm text-ink-500">
-        @for (crumb of trail(); track crumb.url; let last = $last; let first = $first) {
-          <!-- Earlier crumbs give way first; the last one, where you are, keeps the room. -->
-          <li class="flex min-w-0 items-center gap-x-1.5" [class.shrink-[3]]="!last">
-            @if (!first) {
-              <app-icon name="chevron-right" [size]="14" class="shrink-0 text-ink-300 rtl:rotate-180" aria-hidden="true" />
-            }
-            @if (last) {
-              <span class="truncate text-lg font-bold leading-tight tracking-[-0.014em] text-ink-900" aria-current="page">
-                @if (crumb.label) { {{ crumb.label }} } @else { {{ crumb.key | translate }} }
-              </span>
-            } @else {
-              <a [routerLink]="crumb.url" class="truncate rounded-sm font-medium hover:text-ink-900 hover:underline">{{ crumb.key | translate }}</a>
-            }
-          </li>
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div class="min-w-0">
+        @if (trail().length > 2) {
+          <nav [attr.aria-label]="'NAV.BREADCRUMB' | translate" class="mb-1 min-w-0">
+            <ol class="flex min-w-0 flex-nowrap items-center gap-x-1.5 text-sm text-ink-700">
+              @for (crumb of trail(); track crumb.url; let last = $last; let first = $first) {
+                @if (!last) {
+                  <li class="flex min-w-0 items-center gap-x-1.5">
+                    @if (!first) {
+                      <app-icon name="chevron-right" [size]="12" class="shrink-0 rtl:rotate-180" aria-hidden="true" />
+                    }
+                    <a [routerLink]="crumb.url" class="truncate rounded-full font-medium hover:text-ink-900 hover:underline">{{ crumb.key | translate }}</a>
+                  </li>
+                }
+              }
+            </ol>
+          </nav>
         }
-      </ol>
-    </nav>
-    <h1 class="sr-only">@if (current().label) { {{ current().label }} } @else { {{ current().key | translate }} }</h1>
+        <h1 class="display-title" aria-current="page">
+          @if (current().label) { {{ current().label }} } @else { {{ current().key | translate }} }
+          @if (accent(); as a) { <span class="accent">{{ a }}</span> }
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pb-2">
+        @if (cabinet.cabinetInfo()?.name; as name) {
+          <div class="hidden items-center gap-2.5 md:flex">
+            <span class="icon-circle h-9 w-9"><app-icon name="building" [size]="15" /></span>
+            <div class="leading-tight">
+              <p class="eyebrow-plain">{{ 'NAV.PRACTICE_LABEL' | translate }}</p>
+              <p class="whitespace-nowrap text-base font-medium text-ink-900">{{ name }}</p>
+            </div>
+          </div>
+        }
+        <div class="hidden items-center gap-2.5 sm:flex">
+          <span class="icon-circle h-9 w-9"><app-icon name="clock" [size]="15" /></span>
+          <div class="leading-tight">
+            <p class="eyebrow-plain">{{ 'COMMON.TODAY' | translate }}</p>
+            <p class="whitespace-nowrap text-base font-medium text-ink-900">{{ today() }}</p>
+          </div>
+        </div>
+        @if (controls(); as tpl) { <ng-container *ngTemplateOutlet="tpl" /> }
+      </div>
+    </div>
   `,
+  styles: [':host { display: block; } .eyebrow-plain { font-size: var(--text-3xs); color: rgb(var(--ink-900) / 0.5); }'],
 })
 export class BreadcrumbsComponent {
   private readonly router = inject(Router);
   private readonly pageLabel = inject(PageLabelService);
+  protected readonly cabinet = inject(CabinetService);
+  private readonly translate = inject(TranslateService);
+  protected readonly accent = this.pageLabel.accent;
+  protected readonly controls = this.pageLabel.controls;
+
+  private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
+    { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
+  private readonly now = signal(new Date());
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(new Date()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** "Thu 29 Oct · 11:40" in the person's language, on the 24-hour clock. */
+  protected readonly today = computed(() => {
+    const day = new Intl.DateTimeFormat(this.lang(), { weekday: 'short', day: '2-digit', month: 'short' }).format(this.now());
+    const time = new Intl.DateTimeFormat(this.lang(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(this.now());
+    return `${day} · ${time}`;
+  });
 
   private readonly crumbs = toSignal(
     this.router.events.pipe(

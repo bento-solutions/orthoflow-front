@@ -99,7 +99,7 @@ export class PerioProgressionComponent {
         colors: trend.series.map((s) => s.color),
         chart: {
           type: 'line', height: 220, toolbar: { show: false }, zoom: { enabled: false }, parentHeightOffset: 0,
-          fontFamily: 'Manrope, ui-sans-serif, system-ui, sans-serif', animations: { enabled: false },
+          fontFamily: 'Urbanist, ui-sans-serif, system-ui, sans-serif', animations: { enabled: false },
         },
         stroke: { curve: 'straight', width: 2.5 },
         markers: { size: 4, hover: { size: 6 } },

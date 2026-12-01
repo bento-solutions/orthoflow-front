@@ -6,6 +6,7 @@ import { AnnouncerService } from '../../core/services/announcer.service';
 import { NavCounts } from '../../core/services/nav-counts.service';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
+import { BreadcrumbsComponent } from '../breadcrumbs/breadcrumbs.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { HelpPanelComponent } from '../help-panel/help-panel.component';
 import { FirstRunService } from '../../core/help/first-run';
@@ -14,14 +15,14 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, HelpPanelComponent, FirstRunDialogComponent, TranslateModule],
+  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, FirstRunDialogComponent, TranslateModule],
   template: `
     <!-- A real link would leave the app: the address has a <base>, so #main-content would resolve against it. -->
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
 
-    <div class="relative flex min-h-screen bg-app-bg">
-      <!-- Full from 1280 px, an icon rail from 1024 px, a drawer below: a tablet keeps the room for the patient file (P0-6). -->
-      <app-sidebar #sidebar class="no-print hidden lg:block" [class.mobile-open]="isMobileMenuOpen()" [drawer]="isMobileMenuOpen()" />
+    <div class="app-backdrop relative">
+      <!-- The navigation is the top bar's pills from 1024 px; below, this drawer. -->
+      <app-sidebar #sidebar class="no-print hidden" [class.mobile-open]="isMobileMenuOpen()" [drawer]="true" />
 
       @if (isMobileMenuOpen()) {
         <div
@@ -31,24 +32,23 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
         ></div>
       }
 
-      <div class="flex w-full min-w-0 flex-1 flex-col">
+      <div class="app-frame mx-auto max-w-[110rem]">
         <app-header class="no-print" [menuOpen]="isMobileMenuOpen()" (menuToggle)="toggleMobileMenu()" />
-        <main #main id="main-content" tabindex="-1" class="flex-1 p-4 md:p-6 lg:p-8">
+        <main #main id="main-content" tabindex="-1">
+          <app-breadcrumbs class="no-print mb-[1.875rem] mt-8 md:mt-11" />
           @if (counts.urgentInbox() > 0) {
             <div role="alert" data-testid="urgent-whatsapp-banner"
-                 class="no-print mx-auto mb-4 flex max-w-[88rem] flex-wrap items-center justify-between gap-3 rounded-lg border border-critical-300 bg-critical-50 px-4 py-3 text-sm text-critical-900">
+                 class="no-print hatch-ember mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card px-5 py-3 text-sm text-ink-900">
               <div class="flex items-center gap-2 font-semibold">
-                <span class="rounded bg-critical-600 px-2 py-0.5 text-2xs font-bold uppercase text-white">{{ 'COM.INBOX.URGENT_BADGE' | translate }}</span>
+                <span class="rounded-full bg-critical-600 px-2.5 py-0.5 text-2xs font-semibold uppercase text-white">{{ 'COM.INBOX.URGENT_BADGE' | translate }}</span>
                 <span>{{ 'COM.INBOX.URGENT_BANNER' | translate: { count: counts.urgentInbox() } }}</span>
               </div>
-              <a routerLink="/communication" class="btn btn-sm bg-critical-600 text-white no-underline hover:bg-critical-700">
+              <a routerLink="/communication" class="btn btn-sm btn-primary no-underline">
                 {{ 'COM.INBOX.VIEW_INBOX' | translate }}
               </a>
             </div>
           }
-          <div class="mx-auto max-w-[88rem]">
-            <router-outlet />
-          </div>
+          <router-outlet />
         </main>
       </div>
     </div>

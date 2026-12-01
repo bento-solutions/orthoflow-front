@@ -285,25 +285,22 @@ export function patientState(status: string | null | undefined, treatments: read
     /* The banner and the tabs stick to the top edge. The app bar scrolls away (its host is only as tall as
        the bar, so it has nowhere to stick); an offset for it would leave a strip of page showing above. */
     .dossier-top {
-      position: sticky; top: 0; z-index: var(--z-sticky);
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      margin-inline: -1rem; margin-top: -1rem;
+      position: sticky; top: .5rem; z-index: var(--z-sticky);
+      background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
+      padding-bottom: .625rem;
     }
-    @media (min-width: 768px) { .dossier-top { margin-inline: -1.5rem; margin-top: -1.5rem; } }
-    @media (min-width: 1024px) { .dossier-top { margin-inline: -2rem; margin-top: -2rem; } }
-    .dossier-top.is-compact { box-shadow: var(--shadow-sm); }
+    .dossier-top.is-compact { box-shadow: var(--shadow-md); }
 
-    .dossier-tabs { display: flex; gap: 1.5rem; padding: 0 1.25rem; overflow-x: auto; scrollbar-width: none; }
+    /* The file's sections as pills: ink for the one on show. */
+    .dossier-tabs { display: flex; gap: .5rem; padding: .25rem 1.25rem 0; overflow-x: auto; scrollbar-width: none; }
     .dossier-tabs::-webkit-scrollbar { display: none; }
     .dossier-tabs button {
-      position: relative; display: flex; align-items: center; gap: .5rem; padding: .75rem 0; min-height: 2.75rem;
-      background: transparent; border: none; white-space: nowrap; cursor: pointer;
-      color: var(--text-muted); font: inherit; font-weight: 600; font-size: var(--text-base);
+      position: relative; display: flex; align-items: center; gap: .375rem; padding: 0 .875rem; min-height: 2.125rem;
+      background: var(--surface-raised); border: none; border-radius: var(--radius-full); box-shadow: var(--shadow-xs); white-space: nowrap; cursor: pointer;
+      color: var(--text); font: inherit; font-weight: 500; font-size: var(--text-sm);
     }
-    .dossier-tabs button:hover, .dossier-tabs button.active { color: var(--action-text); }
-    .dossier-tabs button.active::after {
-      content: ''; position: absolute; bottom: 0; inset-inline: 0; height: 2px; background: var(--action);
-    }
+    .dossier-tabs button:hover { background: rgb(var(--ink-100)); }
+    .dossier-tabs button.active { background: var(--action); color: var(--on-action); }
     .tab-live-dot { width: .5rem; height: .5rem; border-radius: 50%; background: rgb(var(--critical-600)); animation: dossier-pulse 1.6s ease-in-out infinite; }
     @keyframes dossier-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .tab-live-dot { animation: none; } }

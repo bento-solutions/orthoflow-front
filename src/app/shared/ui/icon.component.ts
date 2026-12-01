@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 
 export type IconName =
+  | 'arrow-up-right' | 'building' | 'keyboard' | 'armchair'
   // navigation
   | 'grid' | 'users' | 'calendar' | 'activity' | 'receipt' | 'box' | 'chart' | 'settings'
   // actions
@@ -232,6 +233,10 @@ export function iconFor(name: string): IconName {
         @case ('square') { <rect x="3" y="3" width="18" height="18" rx="2" /> }
         @case ('minimize') { <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /> }
         @case ('maximize') { <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /> }
+        @case ('arrow-up-right') { <path d="M7 17 17 7M8 7h9v9" /> }
+        @case ('building') { <rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3" /> }
+        @case ('keyboard') { <rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /> }
+        @case ('armchair') { <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" /><path d="M3 11v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0ZM5 18v2M19 18v2" /> }
         @case ('heart') { <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" /> }
       }
     </svg>
@@ -247,7 +252,7 @@ export class IconComponent {
     this.icon = iconFor(value);
   }
   @Input() size: number | string = 18;
-  @Input() strokeWidth: number | string = 1.75;
+  @Input() strokeWidth: number | string = 1.5;
   /** Set only when the icon carries meaning no adjacent text provides. */
   @Input() label = '';
 }

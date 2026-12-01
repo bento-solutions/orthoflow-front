@@ -35,7 +35,8 @@ function routeTitle(root: ActivatedRouteSnapshot): string | null {
     <header class="page-header">
       <div class="page-header-row">
         <div class="min-w-0">
-          <h2 class="page-header-title">@if (title()) { {{ title() }} } @else if (titleKey()) { {{ titleKey()! | translate }} }</h2>
+          <!-- The route's name is the page title above; it stays here for a screen reader's outline. -->
+          <h2 class="page-header-title" [class.sr-only]="!title()">@if (title()) { {{ title() }} } @else if (titleKey()) { {{ titleKey()! | translate }} }</h2>
           @if (subtitle()) { <p class="page-subtitle">{{ subtitle() }}</p> }
         </div>
         <div class="page-actions"><ng-content select="[page-actions]" /></div>

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, TemplateRef, inject } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { filter } from 'rxjs/operators';
@@ -23,6 +23,12 @@ export function pathOf(url: string): string {
 export class PageLabelService {
   private readonly _label = signal<string | null>(null);
   readonly label = this._label.asReadonly();
+  /** The muted second half of the title: "Patients, *1,248 active*". */
+  private readonly _accent = signal<string | null>(null);
+  readonly accent = this._accent.asReadonly();
+  /** Controls the screen puts at the end of the title row (the dashboard's period switch). */
+  private readonly _controls = signal<TemplateRef<unknown> | null>(null);
+  readonly controls = this._controls.asReadonly();
   private owner: object | null = null;
   private readonly router = inject(Router);
 
@@ -35,9 +41,15 @@ export class PageLabelService {
   }
 
   /** Names the current screen. `owner` is whoever may later clear it. */
-  set(label: string | null, owner: object | null = null): void {
+  set(label: string | null, owner: object | null = null, accent: string | null = null): void {
     this._label.set(label?.trim() || null);
+    this._accent.set(accent?.trim() || null);
     this.owner = owner;
+  }
+
+  /** Puts the screen's own controls at the end of the title row; cleared with the label. */
+  setControls(controls: TemplateRef<unknown> | null): void {
+    this._controls.set(controls);
   }
 
   /** Clears the label if `owner` set it; a label set since by another screen is left alone. */
@@ -47,6 +59,8 @@ export class PageLabelService {
 
   private reset(): void {
     this._label.set(null);
+    this._accent.set(null);
+    this._controls.set(null);
     this.owner = null;
   }
 }

@@ -1,9 +1,9 @@
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PatientService } from '../../../core/services/patient.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConsultationService } from '../../../core/consultation/consultation.service';
@@ -17,6 +17,17 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 import { DirectoryKpis, DirectoryPage, DirectoryQuery, DirectoryRow, Insurer, PatientDirectoryApi } from '../patient-directory-api.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { FolderTab, FolderTabsComponent } from '../../../shared/ui/folder-tabs.component';
+import { CardHeaderComponent } from '../../../shared/ui/card-header.component';
+import { AvatarComponent } from '../../../shared/ui/avatar.component';
+import { SegmentedProgressComponent } from '../../../shared/ui/segmented-progress.component';
+import { NextUpCardComponent } from '../../../shared/ui/next-up-card.component';
+import { AssistantPillComponent } from '../../../shared/ui/assistant-pill.component';
+import { MiniToothChartComponent } from '../mini-tooth-chart.component';
+import { PageLabelService } from '../../../core/services/page-label.service';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
+import { formatNumber } from '../../../core/utils/format';
 
 const PAGE_SIZE = 25;
 const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 'last'] as const;
@@ -33,7 +44,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 @Component({
   selector: 'app-patient-list',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
+  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -85,28 +96,27 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
         </form>
       }
 
+      <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22.9375rem]">
+      <app-folder-tabs [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($event)">
+      <div class="px-4 pt-3.5">
+        <app-card-header icon="users" [title]="'PAT.PANEL.LIST' | translate" [subtitle]="listSub()" />
+      </div>
       @if (kpis(); as k) {
-        <section class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4" [attr.aria-label]="'PAT.KPI.LABEL' | translate">
-          <div class="tile p-4"><p class="kpi-label">{{ 'PAT.KPI.TOTAL' | translate }}</p><p class="kpi-value">{{ k.total | num: 0 }}</p></div>
-          <div class="tile p-4"><p class="kpi-label">{{ 'PAT.KPI.NEW' | translate }}</p><p class="kpi-value">{{ k.newThisMonth | num: 0 }}</p></div>
-          <div class="tile p-4"><p class="kpi-label">{{ 'PAT.KPI.AGE' | translate }}</p><p class="kpi-value">{{ k.averageAge | num: 1 }}</p></div>
-          <div class="tile p-4"><p class="kpi-label">{{ 'PAT.KPI.GENDER' | translate }}</p><p class="kpi-value">{{ k.female | num: 0 }} <span class="text-sm font-semibold text-ink-500">{{ 'PAT.F' | translate }}</span> · {{ k.male | num: 0 }} <span class="text-sm font-semibold text-ink-500">{{ 'PAT.M' | translate }}</span></p></div>
+        <section class="flex flex-wrap gap-x-8 gap-y-2 px-5 pt-3" [attr.aria-label]="'PAT.KPI.LABEL' | translate">
+          <div><p class="kpi-value">{{ k.total | num: 0 }}</p><p class="kpi-label">{{ 'PAT.KPI.TOTAL' | translate }}</p></div>
+          <div><p class="kpi-value">{{ k.newThisMonth | num: 0 }}</p><p class="kpi-label">{{ 'PAT.KPI.NEW' | translate }}</p></div>
+          <div><p class="kpi-value">{{ k.averageAge | num: 1 }}</p><p class="kpi-label">{{ 'PAT.KPI.AGE' | translate }}</p></div>
+          <div><p class="kpi-value">{{ k.female | num: 0 }} <span class="text-sm text-ink-500">{{ 'PAT.F' | translate }}</span> · {{ k.male | num: 0 }} <span class="text-sm text-ink-500">{{ 'PAT.M' | translate }}</span></p><p class="kpi-label">{{ 'PAT.KPI.GENDER' | translate }}</p></div>
         </section>
       }
 
       <!-- Filters -->
-      <div class="mb-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+      <div class="mb-2 flex flex-col gap-2 px-4 pt-4 lg:flex-row lg:flex-wrap lg:items-center">
         <label class="search patient-search" data-tour="patients-search">
           <span class="sr-only">{{ 'COMMON.SEARCH' | translate }}</span>
           <app-icon name="search" [size]="16" />
           <input class="input" type="search" [placeholder]="'PATIENTS.SEARCH_PLACEHOLDER' | translate" [ngModel]="searchInput()" (ngModelChange)="searchInput.set($event)" />
         </label>
-
-        <div class="seg" role="group" [attr.aria-label]="'COMMON.FILTER' | translate">
-          @for (f of filters; track f.value) {
-            <button type="button" class="seg-item" [class.is-active]="status() === f.value" [attr.aria-pressed]="status() === f.value" (click)="setStatus(f.value)">{{ f.key | translate }}</button>
-          }
-        </div>
 
         <!-- The rest of the filters behind one button that says how many are on (P2-7). -->
         <button type="button" class="btn btn-secondary" (click)="filtersOpen.set(!filtersOpen())" [attr.aria-expanded]="filtersOpen()" aria-controls="patient-filters">
@@ -130,7 +140,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
         </div>
       </div>
       @if (filtersOpen()) {
-      <div id="patient-filters" class="card mb-4 flex flex-wrap items-center gap-3 p-3">
+      <div id="patient-filters" class="mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-tab bg-ink-900/[0.04] p-3">
         <select class="select w-auto" [ngModel]="practitionerId()" (ngModelChange)="practitionerId.set($event); page.set(0)" [attr.aria-label]="'COMMON.PRACTITIONER' | translate">
           <option value="">{{ 'COMMON.ALL_PRACTITIONERS' | translate }}</option>
           @for (p of practitioners.active(); track p.id) { <option [value]="p.id">{{ p.displayName }}</option> }
@@ -155,7 +165,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
       }
 
       <!-- Table -->
-      <div class="table-wrap" [attr.aria-busy]="directory.loading()">
+      <div class="table-wrap table-plain" [attr.aria-busy]="directory.loading()">
         <div class="table-scroll">
           <table class="data-table">
             <thead>
@@ -176,6 +186,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                 <th scope="col">{{ 'PAT.PRACTITIONER' | translate }}</th>
                 <th scope="col" [attr.aria-sort]="ariaSort('next')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'next', label: 'PATIENTS.NEXT_APPOINTMENT' }" /></th>
                 <th scope="col" [attr.aria-sort]="ariaSort('created')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'created', label: 'PAT.DATE_ADDED' }" /></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('progress')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'progress', label: 'PAT.PROGRESS' }" /></th>
                 <th scope="col">{{ 'PATIENTS.CONTACT' | translate }}</th>
                 @if (canSeeMoney()) {
                   <th scope="col" class="cell-num" [attr.aria-sort]="ariaSort('balance')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'balance', label: 'PAT.BALANCE' }" /></th>
@@ -187,13 +198,14 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
               @for (patient of rows(); track patient.id) {
                 <!-- The whole row opens the file: the name link stretches over it (P2-7). It stays the one
                      keyboard and screen-reader target; the edit link sits above it. -->
-                <tr class="row-clickable row-link-host" (click)="navigateToPatient(patient.id)">
+                <tr class="row-clickable" [class.is-selected]="selected()?.id === patient.id" [attr.aria-selected]="selected()?.id === patient.id"
+                    (click)="select(patient)" (dblclick)="navigateToPatient(patient.id)">
                   <td>
                     <div class="flex items-center gap-3">
-                      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-petrol-50 text-2xs font-bold text-petrol-700 ring-1 ring-petrol-100" aria-hidden="true">{{ initials(patient) }}</span>
+                      <app-avatar [name]="patient.firstName + ' ' + patient.lastName" [tone]="selected()?.id === patient.id ? 'periwinkle' : 'grey'" />
                       <span class="flex min-w-0 flex-col leading-tight">
-                        <a class="row-link truncate font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="[patient.id]" (click)="$event.stopPropagation()">{{ patient.firstName }} {{ patient.lastName }}</a>
-                        <span class="mono text-2xs text-ink-500"><span class="ltr-data">{{ patient.patientCode }}</span>@if (patient.age !== null) { · {{ patient.age }} {{ 'PAT.YEARS' | translate }} }</span>
+                        <a class="truncate font-semibold text-ink-900 no-underline hover:underline" [routerLink]="[patient.id]" (click)="$event.stopPropagation()">{{ patient.firstName }} {{ patient.lastName }}</a>
+                        <span class="text-2xs text-ink-500"><span class="ltr-data">{{ patient.patientCode }}</span>@if (patient.age !== null) { · {{ patient.age }} {{ 'PAT.YEARS' | translate }} }</span>
                       </span>
                     </div>
                   </td>
@@ -202,10 +214,16 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                   <td [attr.data-label]="'PATIENTS.NEXT_APPOINTMENT' | translate">
                     @if (patient.nextAppointment) {
                       <span class="font-semibold text-ink-900">{{ patient.nextAppointment | appDate }}</span>
-                    } @else { <span class="text-ink-500">—</span> }
+                    } @else { <span class="text-critical-700">{{ 'PAT.PANEL.NOT_BOOKED' | translate }}</span> }
                   </td>
                   <td [attr.data-label]="'PAT.DATE_ADDED' | translate">
                     @if (patient.createdAt) { <span class="text-ink-700">{{ patient.createdAt | appDate }}</span> } @else { <span class="text-ink-500">—</span> }
+                  </td>
+                  <td [attr.data-label]="'PAT.PROGRESS' | translate">
+                    <span class="flex items-center gap-2">
+                      <app-segmented-progress class="w-24" [done]="segments(patient.progress)" [total]="10" [label]="'PAT.PROGRESS' | translate" />
+                      <span class="text-2xs text-ink-500">{{ patient.progress }}%</span>
+                    </span>
                   </td>
                   <td [attr.data-label]="'PATIENTS.CONTACT' | translate">
                     <span class="flex flex-col leading-tight">
@@ -215,7 +233,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                   </td>
                   @if (canSeeMoney()) {
                     <td class="cell-num" [attr.data-label]="'PAT.BALANCE' | translate">
-                      @if (patient.balanceDue > 0) { <span class="font-bold text-critical-700">{{ patient.balanceDue | money }}</span> }
+                      @if (patient.balanceDue > 0) { <span class="font-semibold text-ink-900">{{ patient.balanceDue | money }}</span> }
                       @else if (patient.credit > 0) { <span class="text-ink-900" [attr.title]="'PAT.CREDIT' | translate">+{{ patient.credit | money }}</span> }
                       @else { <span class="text-ink-500">—</span> }
                     </td>
@@ -231,7 +249,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="8" class="!p-0">
+                  <td colspan="9" class="!p-0">
                     <div class="empty">
                       <span class="empty-icon"><app-icon name="users" [size]="20" /></span>
                       @if (filtered()) {
@@ -253,7 +271,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
       </div>
 
       @if (pageInfo(); as p) {
-        <nav class="mt-4 flex items-center justify-between text-sm text-ink-600" [attr.aria-label]="'PAT.PAGES' | translate">
+        <nav class="flex items-center justify-between px-5 pb-4 pt-2 text-sm text-ink-600" [attr.aria-label]="'PAT.PAGES' | translate">
           <span>{{ 'PAT.SHOWING' | translate: { from: p.from, to: p.to, total: p.total } }}</span>
           <span class="flex items-center gap-2">
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">{{ 'COMMON.PREVIOUS' | translate }}</button>
@@ -262,14 +280,55 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
           </span>
         </nav>
       }
+      </app-folder-tabs>
+
+      <!-- The selected patient at a glance; the file itself is one press away. -->
+      @if (selected(); as sp) {
+        <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="sp.firstName + ' ' + sp.lastName">
+          <app-next-up-card class="h-[10.9375rem]" [eyebrow]="panelEyebrow(sp)" [name]="sp.firstName + ' ' + sp.lastName"
+                            [lines]="panelLines(sp)" [actionLabel]="'PAT.PANEL.OPEN_FILE' | translate" (action)="navigateToPatient(sp.id)" />
+          <div class="grid grid-cols-3 gap-3 px-1 pb-5 pt-6">
+            <div><p class="panel-figure">{{ sp.progress }}%</p><p class="caption mt-0.5">{{ 'PAT.PROGRESS' | translate }}</p></div>
+            @if (canSeeMoney()) {
+              <div><p class="panel-figure">{{ sp.balanceDue | money }}</p><p class="caption mt-0.5">{{ 'PAT.BALANCE' | translate }}</p></div>
+            }
+            <div><p class="panel-figure">@if (sp.lastVisit) { {{ sp.lastVisit | appDate }} } @else { — }</p><p class="caption mt-0.5">{{ 'PAT.PANEL.LAST_VISIT' | translate }}</p></div>
+          </div>
+          <section class="border-t border-ink-900/[0.08] px-1 py-5">
+            <div class="flex items-baseline justify-between">
+              <h3 class="text-md font-medium">{{ 'PAT.PANEL.PLAN' | translate }}</h3>
+              <app-status-pill [status]="sp.status" />
+            </div>
+            <app-segmented-progress class="mt-4" [done]="segments(sp.progress)" [total]="10" [current]="true" [height]="6" [label]="'PAT.PROGRESS' | translate" />
+            <p class="caption mt-4">{{ sp.primaryPractitionerName || '—' }}@if (sp.insurerName) { · {{ sp.insurerName }} }</p>
+          </section>
+          <section class="border-t border-ink-900/[0.08] px-1 py-5">
+            <h3 class="mb-4 text-md font-medium">{{ 'PAT.PANEL.TOOTH_CHART' | translate }}</h3>
+            <app-mini-tooth-chart [patientId]="sp.id" />
+            <app-assistant-pill class="mt-6" link="/schedule" [queryParams]="{ patientId: sp.id }">{{ 'PAT.PANEL.BOOK_NEXT' | translate }}</app-assistant-pill>
+          </section>
+          <section class="border-t border-ink-900/[0.08] px-1 pb-2 pt-5">
+            <h3 class="text-md font-medium">{{ 'PATIENTS.NEXT_APPOINTMENT' | translate }}</h3>
+            <p class="caption mt-3">
+              @if (sp.nextAppointment) { {{ sp.nextAppointment | appDate }} } @else { <span class="text-critical-700">{{ 'PAT.PANEL.NOT_BOOKED' | translate }}</span> }
+              @if (sp.primaryPractitionerName) { · {{ sp.primaryPractitionerName }} }
+            </p>
+            <p class="caption mt-1"><span class="ltr-data">{{ sp.phone }}</span></p>
+          </section>
+        </aside>
+      }
+      </div>
     </div>
   `,
   styles: [`
     /* The search says all of what it searches, with its icon inside the field. */
     .patient-search { flex: 1 1 24rem; min-width: min(100%, 20rem); }
-    .row-link-host { position: relative; }
-    .row-link::after { content: ''; position: absolute; inset: 0; }
     .row-above { position: relative; z-index: 1; }
+    .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
+    .data-table tbody tr.is-selected td { background: var(--surface-raised); }
+    .data-table tbody tr.is-selected td:first-child { border-start-start-radius: 18px; border-end-start-radius: 18px; }
+    .data-table tbody tr.is-selected td:last-child { border-start-end-radius: 18px; border-end-end-radius: 18px; }
+    .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; }
     /* Sortable headers: the sorted column is in the action colour with its arrow; the others show a
        faint up-down mark that firms up on hover, so it is plain which headers sort. */
     .th-sort { display: inline-flex; width: auto; padding: .125rem .25rem; margin-inline: -.25rem; border-radius: var(--radius-sm); font-weight: inherit; text-transform: inherit; letter-spacing: inherit; }
@@ -279,11 +338,11 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     .th-sort-idle { display: inline-flex; flex-direction: column; line-height: 0; opacity: .4; }
     .th-sort:hover .th-sort-idle { opacity: .9; }
     .sort-dir { gap: .375rem; white-space: nowrap; }
-    .kpi-label { font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
-    .kpi-value { margin-top: 0.25rem; font-size: var(--text-2xl); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .kpi-label { margin-top: 0.125rem; font-size: var(--text-2xs); color: var(--text-muted); }
+    .kpi-value { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
     .quick-add {
       display: flex; flex-direction: column; gap: var(--space-3, .75rem);
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
       padding: var(--space-4, 1rem); margin-bottom: var(--space-4, 1rem); max-width: 40rem;
     }
     .quick-add-hint { margin: 0; font-size: var(--text-base); color: var(--text-muted); }
@@ -387,6 +446,7 @@ export class PatientListComponent {
   }));
 
   constructor() {
+    this.setUpSteel();
     void this.consultation.loadConfig();
     this.directoryApi.kpis().then(k => this.kpis.set(k)).catch(() => undefined);
     this.directoryApi.insurers().then(i => this.insurers.set(i)).catch(() => undefined);
@@ -418,6 +478,58 @@ export class PatientListComponent {
         this.directoryApi.duplicates().then(d => this.duplicateCount.set(d.length)).catch(() => undefined);
       }
     });
+  }
+
+  // ── Steel layout: status tabs, the selected patient's panel ───────────
+
+  private readonly translate = inject(TranslateService);
+  private readonly pageLabel = inject(PageLabelService);
+  private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
+    { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
+
+  /** The row whose summary the side panel shows. A row opens the file from its name, or with a double click. */
+  private readonly selectedId = signal<string | null>(null);
+  protected readonly selected = computed(() => this.rows().find((r) => r.id === this.selectedId()) ?? this.rows()[0] ?? null);
+
+  protected readonly statusTabs = computed<FolderTab[]>(() => {
+    this.lang();
+    const k = this.kpis();
+    const count: Record<string, number | undefined> = { '': k?.total, ACTIVE: k?.active, ON_HOLD: k?.onHold, COMPLETED: k?.completed };
+    return this.filters.map((f) => ({ value: f.value, label: this.translate.instant(f.value ? f.key : 'PAT.PANEL.ALL'), count: count[f.value] ?? null }));
+  });
+
+  protected readonly listSub = computed(() => {
+    this.lang();
+    const d = this.directory.data();
+    return d ? this.translate.instant('PAT.PANEL.LIST_SUB', { count: formatNumber(d.totalElements, this.lang(), 0) }) : '';
+  });
+
+  private setUpSteel(): void {
+    inject(DestroyRef).onDestroy(() => this.pageLabel.clear(this));
+    // "Patients, 1,248 active": the muted half of the page title.
+    effect(() => {
+      const lang = this.lang();
+      const active = this.kpis()?.active;
+      untracked(() => this.pageLabel.set(this.translate.instant('PATIENTS.TITLE') + ',', this,
+        active === undefined ? null : this.translate.instant('PAT.PANEL.ACTIVE', { count: formatNumber(active, lang, 0) })));
+    });
+  }
+
+  protected select(patient: DirectoryRow): void {
+    this.selectedId.set(patient.id);
+  }
+
+  /** A percentage as ten segments. */
+  protected segments(progress: number | null | undefined): number {
+    return Math.round(Math.min(100, Math.max(0, progress ?? 0)) / 10);
+  }
+
+  protected panelEyebrow(p: DirectoryRow): string {
+    return [p.patientCode, p.age !== null && p.age !== undefined ? `${p.age} ${this.translate.instant('PAT.YEARS')}` : ''].filter(Boolean).join(' · ');
+  }
+
+  protected panelLines(p: DirectoryRow): string[] {
+    return [[p.primaryPractitionerName, p.insurerName].filter(Boolean).join(' · ') || '—', [p.phone, p.email].filter(Boolean).join(' · ')];
   }
 
   protected setStatus(value: string): void {

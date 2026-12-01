@@ -162,17 +162,17 @@ export interface PatientState {
   `,
   styles: [`
     :host { display: block; }
-    .pb { padding: .75rem 1.25rem; }
+    .pb { padding: 1rem 1.25rem .75rem; }
     :host(.is-compact) .pb { padding-block: .375rem; min-height: 3rem; display: flex; align-items: center; }
     :host(.is-compact) .pb-row { width: 100%; margin: 0; }
     .pb-row { display: flex; align-items: center; gap: .75rem; min-width: 0; }
     .pb-who { display: flex; align-items: center; gap: .625rem; min-width: 0; flex: 0 1 auto; }
     /* In the one-row form the name keeps its room; the chips give way first. */
     :host(.is-compact) .pb-who { flex: 0 0 auto; max-width: 45%; }
-    .pb-name { margin: 0; font-size: var(--text-xl); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    :host(.is-compact) .pb-name { font-size: var(--text-md); }
+    .pb-name { margin: 0; font-size: var(--text-2xl); font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    :host(.is-compact) .pb-name { font-size: var(--text-md); font-weight: 600; letter-spacing: 0; }
     .pb-who .pill { flex: none; }
-    .pb-age { flex: none; font-size: var(--text-sm); color: var(--text-muted); font-weight: 600; }
+    .pb-age { flex: none; font-size: var(--text-sm); color: var(--text-muted); font-weight: 500; }
     .pb-alerts-inline { flex: 1 1 auto; min-width: 0; }
     .pb-actions { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; flex: none; }
     .pb-alerts { margin-top: .5rem; }
@@ -186,23 +186,23 @@ export interface PatientState {
     .pb-menu {
       position: absolute; top: calc(100% + .375rem); inset-inline-end: 0; z-index: var(--z-overlay); min-width: 15rem;
       display: flex; flex-direction: column; padding: .375rem; border-radius: var(--radius-lg);
-      background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+      background: var(--card); box-shadow: var(--shadow-lg);
     }
     .pb-item {
       display: flex; align-items: center; gap: .625rem; width: 100%; min-height: 2.5rem; padding: .5rem .625rem;
-      border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit;
+      border: 0; border-radius: var(--radius-full); background: transparent; color: var(--text); font: inherit;
       font-size: var(--text-base); text-align: start; text-decoration: none; cursor: pointer;
     }
-    .pb-item:hover, .pb-item:focus-visible { background: var(--surface-hover); outline: none; }
+    .pb-item:hover, .pb-item:focus-visible { background: var(--surface-raised); outline: none; }
     .pb-item:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
     .pb-item app-icon { color: var(--text-muted); }
     .pb-danger, .pb-danger app-icon { color: rgb(var(--critical-700)); }
     .pb-sep { height: 1px; margin: .25rem 0; background: var(--border-subtle); }
 
-    .pb-facts { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: .75rem 0 0; }
-    .pb-facts > div { display: flex; flex-direction: column; gap: .125rem; min-width: 0; }
-    .pb-facts dt { font-size: var(--text-xs); font-weight: 650; color: var(--text-muted); }
-    .pb-facts dd { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--text); }
+    .pb-facts { display: flex; flex-wrap: wrap; gap: .625rem 2rem; margin: 1rem 0 0; }
+    .pb-facts > div { display: flex; flex-direction: column-reverse; gap: .125rem; min-width: 0; }
+    .pb-facts dt { font-size: var(--text-2xs); font-weight: 400; color: var(--text-muted); }
+    .pb-facts dd { margin: 0; font-size: var(--text-md); font-weight: 500; color: var(--text); }
     .pb-muted { color: var(--text-muted); font-weight: 500; }
     .pb-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--action-text); text-decoration: underline; cursor: pointer; }
     .pb-due { color: rgb(var(--critical-700)); }

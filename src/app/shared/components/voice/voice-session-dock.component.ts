@@ -40,6 +40,10 @@ import { sessionStatusKey } from './voice-session-panel.component';
           }
         </button>
 
+        <span class="dock-wave" [class.live]="live()" aria-hidden="true">
+          @for (h of bars; track $index) { <span [style.height.px]="h" [style.animation-delay.s]="($index % 9) * -0.13"></span> }
+        </span>
+
         @if (voice.buffered().length) {
           <span class="dock-count" [attr.aria-label]="'VOICE.ENTRIES' | translate: { count: voice.buffered().length }">
             {{ voice.buffered().length }}
@@ -54,56 +58,65 @@ import { sessionStatusKey } from './voice-session-panel.component';
     }
   `,
   styles: [`
+    /* The floating voice bar of the steel design: an ink pill at the bottom centre. */
     .dock {
       position: fixed; z-index: 1100;
-      inset-inline: .5rem; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px));
-      margin-inline: auto; max-width: 44rem;
-      display: flex; align-items: center; gap: .5rem;
-      padding: .5rem; border-radius: var(--radius-xl);
+      inset-inline: .5rem; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      margin-inline: auto; max-width: 37.75rem;
+      display: flex; align-items: center; gap: .75rem;
+      height: 2.75rem; padding-inline: .25rem .375rem; border-radius: var(--radius-full);
       background: var(--surface-inverse); color: var(--text-inverse);
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--shadow-md);
     }
 
     .dock-mic {
       --level: 0;
-      width: 3.25rem; height: 3.25rem; border-radius: 50%; border: none; flex-shrink: 0; cursor: pointer;
+      width: 2.25rem; height: 2.25rem; border-radius: 50%; border: none; flex-shrink: 0; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      background: rgb(var(--critical-600)); color: rgb(var(--on-inverse));
-      box-shadow: 0 0 0 calc(var(--level) * 12px) rgb(var(--critical-400) / .45);
+      background: rgb(var(--periwinkle)); color: rgb(21 22 23);
+      box-shadow: 0 0 0 calc(2px + var(--level) * 6px) rgb(var(--periwinkle) / .35);
       transition: box-shadow 80ms linear, background .15s;
     }
-    .dock-mic.off { background: rgb(var(--ink-600)); box-shadow: none; }
-    .dock-mic app-icon.mi { font-size: 1.5rem; }
+    .dock-mic.off { background: rgb(var(--on-inverse) / .15); color: rgb(var(--on-inverse)); box-shadow: none; }
+    .dock-mic app-icon.mi { font-size: var(--text-lg); }
 
     .dock-status {
-      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .0625rem;
-      background: none; border: none; color: inherit; cursor: pointer; text-align: start; padding: .25rem;
-      min-height: 2.75rem; justify-content: center;
+      flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .125rem;
+      background: none; border: none; color: inherit; cursor: pointer; text-align: start; padding: 0;
+      justify-content: center;
     }
-    .dock-line1 { font-weight: 700; font-size: var(--text-base); line-height: 1.25; }
+    .dock-line1 { font-weight: 600; font-size: var(--text-3xs); letter-spacing: .18em; text-transform: uppercase; color: rgb(var(--periwinkle)); line-height: 1; }
     .dock-line2 {
-      font-size: var(--text-sm); color: rgb(var(--ink-300)); line-height: 1.3; max-width: 100%;
+      font-size: var(--text-sm); color: rgb(var(--on-inverse)); line-height: 1.2; max-width: 100%;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
+    /* Moves only while the microphone is live: it means "listening", and stops when listening stops. */
+    .dock-wave { flex: 1 1 3rem; min-width: 0; height: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
+    .dock-wave span { width: 1.5px; flex: none; border-radius: var(--radius-full); background: rgb(var(--on-inverse) / .55); transform-origin: center; }
+    .dock-wave.live span { animation: dock-wave 1.2s var(--ease-in-out) infinite; }
+    @keyframes dock-wave { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
     .dock-count {
-      min-width: 1.75rem; height: 1.75rem; border-radius: var(--radius-full); padding: 0 .375rem; flex-shrink: 0;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: var(--voice-staged); color: rgb(var(--on-inverse)); font-weight: 800; font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+      height: 2rem; border-radius: var(--radius-full); padding: 0 .75rem; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: .375rem;
+      background: rgb(var(--on-inverse) / .1); color: rgb(var(--on-inverse)); font-weight: 500; font-size: var(--text-xs); font-variant-numeric: tabular-nums;
     }
+    .dock-count::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: rgb(var(--ember)); }
 
     .dock-end {
-      display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0; cursor: pointer;
-      min-height: 2.75rem; padding: 0 .875rem; border-radius: var(--radius-lg); border: none;
-      background: var(--surface); color: rgb(var(--ink-900)); font-weight: 700; font-size: var(--text-base);
+      display: inline-flex; align-items: center; gap: .375rem; flex-shrink: 0; cursor: pointer;
+      height: 2rem; padding: 0 .75rem; border-radius: var(--radius-full); border: none;
+      background: rgb(var(--on-inverse) / .1); color: rgb(var(--on-inverse)); font-weight: 500; font-size: var(--text-xs);
     }
+    .dock-end:hover { background: rgb(var(--on-inverse) / .2); }
     .dock-end:disabled { opacity: .7; cursor: default; }
-    .dock-end app-icon.mi { font-size: var(--text-lg); color: rgb(var(--critical-700)); }
+    .dock-end app-icon.mi { font-size: var(--text-md); }
 
     .dock button:focus-visible { outline: 2px solid rgb(var(--on-inverse)); outline-offset: 2px; }
 
-    @media (max-width: 380px) { .dock-end-label { display: none; } }
-    @media (prefers-reduced-motion: reduce) { .dock-mic { transition: none; } }
+    @media (max-width: 520px) { .dock-end-label, .dock-wave { display: none; } .dock-status { flex: 1; } }
+    @media (prefers-reduced-motion: reduce) { .dock-mic { transition: none; } .dock-wave.live span { animation: none; } }
   `],
 })
 export class VoiceSessionDockComponent {
@@ -115,6 +128,9 @@ export class VoiceSessionDockComponent {
   openPanel = output<void>();
   /** The microphone is off and the dentist tapped it — resume, inside the tap. */
   resume = output<void>();
+
+  /** Heights of the waveform's ticks: fixed, so it looks the same every time. */
+  protected readonly bars = Array.from({ length: 46 }, (_, i) => 4 + Math.round(16 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.23))));
 
   private now = signal(Date.now());
 

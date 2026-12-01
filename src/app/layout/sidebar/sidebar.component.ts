@@ -1,30 +1,14 @@
 import { Component, signal, inject, computed, input, DestroyRef } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs/operators';
-import { AuthService } from '../../core/services/auth.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { CabinetService } from '../../core/services/cabinet.service';
-import { IconComponent, IconName } from '../../shared/ui/icon.component';
-import { Permission } from '../../core/models/permission';
-import { PermissionService } from '../../core/services/permission.service';
-import { NavCounts } from '../../core/services/nav-counts.service';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { NavItem, NavModel } from '../../core/services/nav-model.service';
 
 const MORE_KEY = 'orthoflow_nav_more';
 function readMoreOpen(): boolean {
   try { return localStorage.getItem(MORE_KEY) === '1'; } catch { return false; }
-}
-
-interface NavItem {
-  key: string;
-  path: string;
-  icon: IconName;
-  exact?: boolean;
-  /** Shown only to someone holding at least one of these. No list means everyone. */
-  permission?: Permission[];
-  /** Which small count to show beside the label. */
-  badge?: 'tasks' | 'messages' | 'inbox' | 'intake';
 }
 
 /**
@@ -55,7 +39,7 @@ interface NavItem {
       <div class="flex h-16 shrink-0 items-center gap-3 overflow-hidden border-b border-white/10 px-4">
         <div
           aria-hidden="true"
-          class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-petrol-600 text-base font-extrabold text-white ring-1 ring-white/15"
+          class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-periwinkle text-base font-semibold text-petrol-900"
         >
           @if (cabinet.cabinetInfo()?.logoUrl) {
             <img [src]="cabinet.cabinetInfo()?.logoUrl" alt="" class="h-full w-full bg-white object-contain" />
@@ -68,10 +52,10 @@ interface NavItem {
           [class.opacity-0]="isCollapsed()"
           [class.-translate-x-2]="isCollapsed()"
         >
-          <p class="truncate text-base font-bold leading-tight text-white">
+          <p class="truncate text-base font-semibold leading-tight text-white">
             {{ cabinet.cabinetInfo()?.name || 'OrthoFlow' }}
           </p>
-          <p class="truncate text-2xs font-bold uppercase tracking-[0.08em] text-petrol-300">
+          <p class="truncate text-2xs text-petrol-300">
             {{ 'NAV.PRACTICE_LABEL' | translate }}
           </p>
         </div>
@@ -173,11 +157,10 @@ export class SidebarComponent {
     inject(DestroyRef).onDestroy(() => query.removeEventListener?.('change', listener));
   }
   readonly cabinet = inject(CabinetService);
-  private readonly permissions = inject(PermissionService);
-  private readonly counts = inject(NavCounts);
+  private readonly nav = inject(NavModel);
 
   protected count(badge: NavItem['badge']): number {
-    return badge === 'tasks' ? this.counts.tasksDue() : badge === 'messages' ? this.counts.messages() : badge === 'inbox' ? this.counts.inbox() : badge === 'intake' ? this.counts.intakeTotal() : 0;
+    return this.nav.count(badge);
   }
 
   readonly initial = computed(() => {
@@ -185,90 +168,13 @@ export class SidebarComponent {
     return name ? name.charAt(0).toUpperCase() : 'O';
   });
 
-  readonly navGroups: { key: string; items: NavItem[] }[] = [
-    {
-      key: 'NAV.CLINICAL',
-      items: [
-        { key: 'COMMON.OVERVIEW', path: '/', icon: 'grid', exact: true },
-        { key: 'COMMON.PATIENTS', path: '/patients', icon: 'users', permission: ['PATIENT_READ'] },
-        { key: 'COMMON.SCHEDULE', path: '/schedule', icon: 'calendar', permission: ['AGENDA_VIEW'] },
-        { key: 'NAV.FRONT_DESK', path: '/front-desk', icon: 'clock', permission: ['AGENDA_VIEW', 'WAITING_ROOM_MANAGE'] },
-        { key: 'NAV.RECALLS', path: '/recalls', icon: 'phone', permission: ['AGENDA_VIEW'] },
-        { key: 'COMMON.TREATMENTS', path: '/treatments', icon: 'activity' },
-        { key: 'NAV.LAB_ORDERS', path: '/lab-orders', icon: 'flask', permission: ['LAB_ORDERS_MANAGE'] },
-        { key: 'NAV.STERILIZATION', path: '/sterilization', icon: 'shield', permission: ['STERILIZATION_MANAGE'] },
-        { key: 'NAV.TASKS', path: '/tasks', icon: 'clipboard', permission: ['TASKS_MANAGE'], badge: 'tasks' },
-        { key: 'NAV.PRESCRIPTION_TEMPLATES', path: '/prescription-templates', icon: 'file-text', permission: ['CLINICAL_WRITE'] },
-      ],
-    },
-    {
-      key: 'NAV.PRACTICE',
-      items: [
-        { key: 'COMMON.BILLING', path: '/billing', icon: 'receipt', permission: ['BILLING_READ'] },
-        { key: 'NAV.INSURANCE_FORMS', path: '/insurance-forms', icon: 'shield', permission: ['BILLING_READ'] },
-        { key: 'NAV.FINANCE', path: '/finance', icon: 'wallet', permission: ['FINANCE_VIEW', 'BILLING_READ'] },
-        { key: 'NAV.RETROCESSIONS', path: '/retrocessions', icon: 'percent', permission: ['RETROCESSION_VIEW'] },
-        { key: 'COMMON.STOCK', path: '/stock', icon: 'box', permission: ['STOCK_READ'] },
-        { key: 'COMMON.ANALYTICS', path: '/analytics', icon: 'chart', permission: ['ANALYTICS_VIEW', 'FINANCE_VIEW'] },
-      ],
-    },
-    {
-      key: 'NAV.COMMUNICATION',
-      items: [
-        { key: 'NAV.MESSAGES', path: '/messages', icon: 'message', badge: 'messages' },
-        { key: 'NAV.COMMUNICATION', path: '/communication', icon: 'send', permission: ['MESSAGING_VIEW'], badge: 'inbox' },
-        { key: 'NAV.BOOKING', path: '/booking', icon: 'inbox', permission: ['BOOKING_REVIEW'], badge: 'intake' },
-        { key: 'NAV.SURVEYS', path: '/surveys', icon: 'check-circle', permission: ['SURVEYS_VIEW'] },
-      ],
-    },
-    {
-      key: 'NAV.SYSTEM',
-      items: [
-        { key: 'COMMON.SETTINGS', path: '/settings', icon: 'settings', permission: ['SETTINGS_MANAGE', 'USERS_MANAGE'] },
-        { key: 'NAV.ACCOUNT', path: '/account', icon: 'user' },
-      ],
-    },
-  ];
-
-  /** The groups this person may see, with empty ones dropped so no heading hangs over nothing. */
-  readonly visibleGroups = computed(() =>
-    this.navGroups
-      .map(group => ({ ...group, items: group.items.filter(item => this.permissions.can(...(item.permission ?? []))) }))
-      .filter(group => group.items.length > 0),
-  );
-
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-
-  /** The destinations each role uses every day, in that order; the rest go under More (P2-8). */
-  private static readonly DAILY: Readonly<Record<string, readonly string[]>> = {
-    ASSISTANT: ['/', '/schedule', '/front-desk', '/patients', '/billing'],
-    DOCTOR: ['/', '/patients', '/schedule', '/treatments'],
-    ADMIN: ['/', '/patients', '/schedule', '/treatments', '/billing'],
-  };
-
-  readonly primaryItems = computed(() => {
-    const daily = SidebarComponent.DAILY[this.auth.currentUser()?.role ?? 'DOCTOR'] ?? SidebarComponent.DAILY['DOCTOR'];
-    const all = this.visibleGroups().flatMap(g => g.items);
-    return daily.map(path => all.find(item => item.path === path)).filter((item): item is NavItem => !!item);
-  });
-
-  readonly moreGroups = computed(() => {
-    const primary = new Set(this.primaryItems().map(item => item.path));
-    return this.visibleGroups()
-      .map(group => ({ ...group, items: group.items.filter(item => !primary.has(item.path)) }))
-      .filter(group => group.items.length > 0);
-  });
-
-  private readonly url = toSignal(this.router.events.pipe(
-    filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-    map(e => e.urlAfterRedirects),
-  ), { initialValue: this.router.url });
+  readonly visibleGroups = this.nav.visibleGroups;
+  readonly primaryItems = this.nav.primaryItems;
+  readonly moreGroups = this.nav.moreGroups;
 
   private readonly moreOpen = signal(readMoreOpen());
   /** Open when asked, or when the screen on show is one of its entries. */
-  readonly moreShown = computed(() => this.moreOpen() || this.moreGroups().some(g => g.items.some(item =>
-    item.path !== '/' && (this.url() ?? '').split(/[?#]/)[0].startsWith(item.path))));
+  readonly moreShown = computed(() => this.moreOpen() || this.nav.inMore());
 
   toggleMore(): void {
     const next = !this.moreShown();

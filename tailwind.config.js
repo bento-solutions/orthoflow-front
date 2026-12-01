@@ -35,6 +35,12 @@ module.exports = {
         critical: statusRamp('critical'),
 
         /* Semantic shorthands for the most common utility cases. */
+        steel: token('steel'),
+        'steel-pale': token('steel-pale'),
+        butter: token('butter'),
+        ember: token('ember'),
+        periwinkle: token('periwinkle'),
+        card: token('ink-50'),
         surface: token('white'),
         'app-bg': token('ink-50'),
 
@@ -43,21 +49,24 @@ module.exports = {
       },
 
       fontFamily: {
-        sans: ['Manrope', 'IBM Plex Sans Arabic', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Urbanist', 'IBM Plex Sans Arabic', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['ui-monospace', 'SF Mono', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
 
       /* 14px UI base — a dense clinical screen, not a marketing page. */
       fontSize: {
-        '2xs': ['0.75rem', { lineHeight: '1.4' }], // the 12 px floor (UX audit P2-4)
-        xs: ['0.75rem', { lineHeight: '1.4' }],
-        sm: ['0.8125rem', { lineHeight: '1.5' }],
-        base: ['0.875rem', { lineHeight: '1.55' }],
-        md: ['1rem', { lineHeight: '1.55' }],
-        lg: ['1.125rem', { lineHeight: '1.4' }],
-        xl: ['1.375rem', { lineHeight: '1.3' }],
-        '2xl': ['1.75rem', { lineHeight: '1.2' }],
-        '3xl': ['2.25rem', { lineHeight: '1.1' }],
+        '3xs': ['var(--text-3xs)', { lineHeight: '1.3' }],
+        '2xs': ['var(--text-2xs)', { lineHeight: '1.4' }],
+        xs: ['var(--text-xs)', { lineHeight: '1.4' }],
+        sm: ['var(--text-sm)', { lineHeight: '1.5' }],
+        base: ['var(--text-base)', { lineHeight: '1.55' }],
+        md: ['var(--text-md)', { lineHeight: '1.5' }],
+        lg: ['var(--text-lg)', { lineHeight: '1.4' }],
+        xl: ['var(--text-xl)', { lineHeight: '1.25' }],
+        '2xl': ['var(--text-2xl)', { lineHeight: '1.15' }],
+        '3xl': ['var(--text-3xl)', { lineHeight: '1' }],
+        hero: ['var(--text-hero)', { lineHeight: '1', letterSpacing: '-0.035em' }],
+        display: ['var(--text-display)', { lineHeight: '1.08', letterSpacing: '-0.04em', fontWeight: '300' }],
       },
 
       borderRadius: {
@@ -68,6 +77,10 @@ module.exports = {
         lg: 'var(--radius-lg)',
         xl: 'var(--radius-xl)',
         '2xl': 'var(--radius-xl)',
+        card: 'var(--radius-card)',
+        frame: 'var(--radius-frame)',
+        tab: 'var(--radius-tab)',
+        chip: 'var(--radius-chip)',
       },
 
       boxShadow: {
@@ -110,6 +123,10 @@ module.exports = {
           from: { opacity: '0', transform: 'scale(0.97)' },
           to: { opacity: '1', transform: 'scale(1)' },
         },
+        wave: {
+          '0%, 100%': { transform: 'scaleY(0.35)' },
+          '50%': { transform: 'scaleY(1)' },
+        },
         /* The only permitted infinite animations: both mean "the system is
            working right now", and both stop when the work stops. */
         'skeleton-sweep': {
@@ -128,6 +145,7 @@ module.exports = {
         'scale-in': 'scale-in var(--dur-2) var(--ease-out) both',
         'skeleton-sweep': 'skeleton-sweep 1.4s var(--ease-in-out) infinite',
         'pulse-ring': 'pulse-ring 2s var(--ease-out) infinite',
+        wave: 'wave 1.2s var(--ease-in-out) infinite',
       },
     },
   },

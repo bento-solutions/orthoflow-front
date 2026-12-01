@@ -36,7 +36,7 @@ export interface PerioPrintOptions {
 const PAGE_CSS = `
   @page { size: A4 portrait; margin: 10mm; }
   html, body { margin: 0; padding: 0; background: #fff; color: #09090b; }
-  body { font-family: 'Inter', 'Manrope', system-ui, sans-serif; font-size: 12px; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Inter', 'Urbanist', system-ui, sans-serif; font-size: 12px; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-page { width: 190mm; margin: 0 auto; }
   .print-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid #d4d4d8; }
   .print-head h1 { margin: 0; font-size: 18px; line-height: 1.2; }

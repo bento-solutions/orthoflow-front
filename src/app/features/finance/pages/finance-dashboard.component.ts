@@ -145,7 +145,7 @@ export class FinanceDashboardComponent {
         { name: this.translate.instant('FIN.DASH.COLLECTIONS'), data: points.map(p => p.collections) },
         { name: this.translate.instant('FIN.DASH.EXPENSES'), data: points.map(p => p.expenses) },
       ],
-      chart: { type: 'bar', height: 280, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Manrope, ui-sans-serif, system-ui, sans-serif', parentHeightOffset: 0, animations: { enabled: false } },
+      chart: { type: 'bar', height: 280, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Urbanist, ui-sans-serif, system-ui, sans-serif', parentHeightOffset: 0, animations: { enabled: false } },
       colors: [c.action, c.positive, c.caution],
       plotOptions: { bar: { columnWidth: '60%', borderRadius: 3 } },
       dataLabels: { enabled: false },

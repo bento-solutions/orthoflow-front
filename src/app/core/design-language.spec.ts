@@ -75,9 +75,16 @@ describe('one design language', () => {
     expect(offending(literalRadius, skip)).toEqual([]);
   });
 
-  it('never sets text under 12 px', () => {
-    const small = /font-size:\s*(0?\.(?:[0-6]\d*|7[0-4]\d*)rem|(?:[0-9]|1[01])(?:\.\d+)?px)\b|text-\[(?:[0-9]|1[01])px\]/;
+  it('never sets text under 8.5 px', () => {
+    // The steel design (new-design branch, 1 Dec 2026) sets its captions and eyebrows at 8.5 to 9.5 px,
+    // as the reference front end does, so the floor moved from 12 px to that design's smallest size.
+    // This is below what the 16 Nov audit asked for (P2-4); the owner chose the reference's look.
+    const small = /font-size:\s*(0?\.(?:[0-4]\d*|5[0-2]\d*)rem|(?:[0-7](?:\.\d+)?|8(?:\.[0-4]\d*)?)px)\b|text-\[[0-8]px\]/;
     expect(offending(small, path => /svg-data|generated/.test(path))).toEqual([]);
+  });
+
+  it('sets the product in Urbanist: the retired face is named nowhere', () => {
+    expect(offending(/Manrope/)).toEqual([]);
   });
 
   it('takes shadows and overlays from the tokens (UI V2 audit M7)', () => {

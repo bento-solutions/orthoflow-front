@@ -609,11 +609,12 @@ One commit per folder, after build and tests are green and that folder's parity 
 #### 23. `/schedule` — ScheduleComponent
 `features/schedule/schedule.component.ts` · 1 component files, 1321 lines · guards: onboardingGuard, authGuard
 
-- [ ] Actions (11): `openAddModal`, `view`, `navigate`, `goToToday`, `practitionerFilter`, `openEditModal`, `openAddModalWithTime`, `closeModal`, `saveAppointment`, `onTypeChange`, `deleteAppointment`
-- [ ] Form fields (8): `dateTime`, `practitionerId`, `appointmentTypeId`, `status`, `chairId`, `durationMinutes`, `applianceStep`, `notes`
-- [ ] Dialogs (1): `schedule dialog`
-- [ ] Confirm prompts in (1): `schedule`
-- [ ] API calls (1): `GET /settings/practice`
+- [x] Actions (11): `openAddModal`, `view`, `navigate`, `goToToday`, `practitionerFilter`, `openEditModal`, `openAddModalWithTime`, `closeModal`, `saveAppointment`, `onTypeChange`, `deleteAppointment`
+- [x] Form fields (8): `dateTime`, `practitionerId`, `appointmentTypeId`, `status`, `chairId`, `durationMinutes`, `applianceStep`, `notes`
+- [x] Dialogs (1): `schedule dialog`
+- [x] Confirm prompts in (1): `schedule`
+- [x] API calls (1): `GET /settings/practice`
+- Done 1 Dec 2026. Styles only, plus a `data-status` attribute on each appointment chip so it is drawn by its visit state. No handler, field, dialog or call was touched. Seen signed in: month and week views. Not opened: day and year views, the booking and appointment dialogs, drag and drop.
 
 #### 24. `/settings` — SettingsLayoutComponent
 `features/settings/settings-layout.component.ts` · 1 component files, 42 lines · guards: onboardingGuard, authGuard, permissionGuard('SETTINGS_MANAGE', 'USERS_MANAGE')

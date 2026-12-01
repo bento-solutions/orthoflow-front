@@ -108,6 +108,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                           type="button"
                           class="event-pill"
                           [class]="'event-pill ' + event.type.toLowerCase()"
+                          [attr.data-status]="event.status"
                           [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                           [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                           [style.box-shadow]="barShadow(event)"
@@ -166,7 +167,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                         [style.box-shadow]="barShadow(event)"
                         [attr.title]="eventTitle(event)"
                         [class]="event.type.toLowerCase()"
-                        [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
+                        [attr.data-status]="event.status"
+                          [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                         [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                         [class.dragging]="draggingId() === event.id"
                         draggable="true"
@@ -218,7 +220,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                     [style.box-shadow]="barShadow(event)"
                     [attr.title]="eventTitle(event)"
                     [class]="event.type.toLowerCase()"
-                    [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
+                    [attr.data-status]="event.status"
+                          [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                     [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                     [class.dragging]="draggingId() === event.id"
                     draggable="true"
@@ -376,10 +379,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       display: flex;
       flex-direction: column;
       height: calc(100vh - 120px);
-      background: var(--surface);
-      border-radius: var(--radius-xl);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-lg);
+      background: var(--card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-sm);
       overflow: hidden;
       position: relative;
     }
@@ -409,28 +411,27 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .view-switcher {
       display: flex;
-      background: rgb(var(--ink-100));
-      padding: 0.25rem;
-      border-radius: var(--radius-lg);
+      background: var(--surface-raised);
+      padding: 3px;
+      border-radius: var(--radius-full);
+      box-shadow: var(--shadow-xs);
     }
 
     .view-switcher button {
       border: none;
       background: transparent;
-      padding: 0.5rem 1rem;
-      border-radius: var(--radius-md);
+      padding: 0.375rem 0.875rem;
+      border-radius: var(--radius-full);
       font-size: var(--text-sm);
-      font-weight: 600;
-      /* Sits on a tinted track, where --text-muted would be 4.17:1. */
-      color: var(--text-muted-on-tint);
+      font-weight: 500;
+      color: var(--text);
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
     }
 
     .view-switcher button.active {
-      background: var(--surface);
-      color: var(--action-text);
-      box-shadow: var(--shadow-sm);
+      background: var(--action);
+      color: var(--on-action);
     }
 
     .header-right {
@@ -503,17 +504,15 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .weekday-header {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      background: rgb(var(--ink-50));
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgb(var(--ink-900) / 0.06);
     }
 
     .weekday {
-      padding: 0.75rem;
+      padding: 0.625rem 0.75rem;
       text-align: center;
-      font-size: var(--text-xs);
-      font-weight: 700;
-      color: rgb(var(--ink-500));
-      text-transform: uppercase;
+      font-size: var(--text-2xs);
+      font-weight: 400;
+      color: var(--text-muted);
     }
 
     .calendar-grid {
@@ -540,7 +539,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .calendar-day.other-month { background: rgb(var(--ink-100)); }
     .calendar-day.other-month .day-number { color: var(--text-muted-on-tint); }
     .calendar-day.other-month .event-pill { opacity: 0.75; }
-    .calendar-day.today { background: rgb(var(--petrol-50)); }
+    .calendar-day.today { background: rgb(var(--white) / 0.7); }
     .calendar-day.today .day-number {
       background: var(--action);
       color: white;
@@ -580,28 +579,30 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       width: 100%;
       font-size: var(--text-xs);
       padding: 0.25rem 0.5rem;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-xs);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       display: flex;
       gap: 0.25rem;
-      font-weight: 600;
+      font-weight: 500;
       transition: transform var(--dur-1) var(--ease-out);
     }
     .event-pill:hover { transform: scale(1.02); }
 
-    .event-pill.checkup { background: var(--status-active-tint); color: var(--status-active-text); }
-    .event-pill.initial { background: rgb(var(--positive-100)); color: rgb(var(--positive-700)); }
-    .event-pill.emergency { background: rgb(var(--critical-100)); color: rgb(var(--critical-700)); }
-    .event-pill.consultation { background: rgb(var(--ink-100)); color: rgb(var(--ink-700)); }
-    .event-pill.braces_fit { background: rgb(var(--ink-100)); color: rgb(var(--ink-700)); }
-    .event-pill.aligner_fit { background: rgb(var(--ink-100)); color: rgb(var(--ink-700)); }
-    .event-pill.retainer { background: rgb(var(--positive-100)); color: rgb(var(--positive-700)); }
-    .status-late { border: 1px solid rgb(var(--caution-600)) !important; background: rgb(var(--caution-100)) !important; color: rgb(var(--caution-900)) !important; }
-    .status-cancelled { border: 1px solid rgb(var(--critical-600)) !important; background: rgb(var(--critical-100)) !important; color: rgb(var(--critical-900)) !important; opacity: 0.9; text-decoration: line-through; }
-    .status-flag { display: inline-block; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; padding: 0 4px; border-radius: var(--radius-sm); margin-inline-start: 4px; text-decoration: none; }
-    .status-flag-late { background: rgb(var(--caution-600)); color: rgb(var(--on-inverse)); }
+    /* A visit is drawn by its state, as on the dashboard's timeline: booked is white, unconfirmed has an
+       ember outline, in the waiting room is periwinkle, in the chair is ink, finished is muted, a no-show
+       or a cancellation is hatched. The appointment type keeps its own colour as the chip's leading edge. */
+    .event-pill, .day-event-card { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); }
+    .event-pill[data-status='SCHEDULED'], .day-event-card[data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .event-pill[data-status='ARRIVED'], .day-event-card[data-status='ARRIVED'] { background: rgb(var(--periwinkle)); color: rgb(21 22 23); box-shadow: none; }
+    .event-pill[data-status='IN_CHAIR'], .day-event-card[data-status='IN_CHAIR'] { background: var(--surface-inverse); color: var(--text-inverse); box-shadow: none; }
+    .event-pill[data-status='COMPLETED'], .day-event-card[data-status='COMPLETED'] { background: rgb(var(--ink-900) / 0.05); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
+    .event-pill[data-status='NO_SHOW'], .day-event-card[data-status='NO_SHOW'] { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
+    .status-late { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)) !important; background: var(--surface-raised) !important; color: var(--text) !important; }
+    .status-cancelled { background-color: rgb(var(--ink-900) / 0.05) !important; background-image: var(--hatch) !important; color: rgb(var(--ink-900) / 0.45) !important; box-shadow: none !important; text-decoration: line-through; }
+    .status-flag { display: inline-block; font-size: var(--text-3xs); font-weight: 500; padding: 1px 6px; border-radius: var(--radius-full); margin-inline-start: 4px; text-decoration: none; }
+    .status-flag-late { background: rgb(var(--ember) / 0.1); color: rgb(var(--ember)); }
     .status-flag-cancelled { background: rgb(var(--critical-600)); color: rgb(var(--on-inverse)); }
 
     /* Day View */
@@ -641,11 +642,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       position: absolute;
       inset-inline-start: 10px;
       inset-inline-end: 10px;
-      background: var(--surface);
       border-inline-start: 4px solid var(--action);
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-chip);
       padding: 0.5rem 1rem;
-      box-shadow: var(--shadow-md);
       display: flex;
       gap: 1rem;
       z-index: 1;
@@ -654,8 +653,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     }
     .day-event-card:hover { transform: translateY(-2px); }
 
-    .day-event-card.checkup { border-inline-start-color: var(--action); background: rgb(var(--petrol-50)); }
-    .day-event-card.emergency { border-inline-start-color: rgb(var(--critical-500)); background: rgb(var(--critical-50)); }
+    .day-event-card.emergency { border-inline-start-color: rgb(var(--critical-500)); }
     .day-event-card.dragging { opacity: 0.4; }
 
     .card-time { font-weight: 700; color: rgb(var(--petrol-800)); font-size: var(--text-base); }
@@ -697,9 +695,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       padding: 0.6rem 0;
       border-inline-end: 1px solid rgb(var(--ink-100));
     }
-    .week-day-header.today { background: rgb(var(--petrol-50)); }
-    .week-day-name { font-size: var(--text-xs); font-weight: 600; color: rgb(var(--ink-500)); text-transform: uppercase; }
-    .week-day-number { font-size: var(--text-lg); font-weight: 700; color: rgb(var(--ink-900)); }
+    .week-day-header.today { background: rgb(var(--white) / 0.6); }
+    .week-day-name { font-size: var(--text-2xs); font-weight: 400; color: rgb(var(--ink-500)); }
+    .week-day-number { font-size: var(--text-lg); font-weight: 500; color: rgb(var(--ink-900)); }
     .week-day-header.today .week-day-number { color: rgb(var(--petrol-800)); }
     .week-body {
       display: grid;
@@ -711,7 +709,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       border-inline-end: 1px solid rgb(var(--ink-100));
       background: var(--surface);
     }
-    .week-day-column.today { background: rgb(var(--petrol-50)); }
+    .week-day-column.today { background: rgb(var(--white) / 0.6); }
     .week-day-column .hour-row {
       height: 52px;
       border-bottom: 1px solid rgb(var(--ink-100));

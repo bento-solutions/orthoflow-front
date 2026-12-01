@@ -11,6 +11,8 @@ export interface FinanceTab {
 
 /** The money screens, each behind the permission its report needs (FINANCE_VIEW for the totals, BILLING_READ for patient balances). */
 export const FINANCE_TABS: FinanceTab[] = [
+  // First, as in the steel design's Finance: every invoice, with what is paid, pending and overdue.
+  { path: 'invoices', key: 'FIN.TABS.INVOICES', permission: ['BILLING_READ'] },
   { path: 'dashboard', key: 'FIN.TABS.DASHBOARD', permission: ['FINANCE_VIEW'] },
   { path: 'collections', key: 'FIN.TABS.COLLECTIONS', permission: ['FINANCE_VIEW'] },
   { path: 'cash', key: 'FIN.TABS.CASH', permission: ['FINANCE_VIEW'] },

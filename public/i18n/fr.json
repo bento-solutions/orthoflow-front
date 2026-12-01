@@ -2602,7 +2602,8 @@
       "INSTALMENTS": "Échéances",
       "CHEQUES": "Chèques",
       "EXPENSES": "Dépenses",
-      "TAX": "Documents fiscaux"
+      "TAX": "Documents fiscaux",
+      "INVOICES": "Factures"
     },
     "DASH": {
       "PRODUCTION": "Production",
@@ -2764,6 +2765,40 @@
       "ISSUED_DONE": "Document {{number}} émis.",
       "DUPLICATED": "Duplicata {{number}} créé.",
       "EMPTY": "Aucun document sur cette période."
+    },
+    "INV": {
+      "ALL": "Toutes les factures",
+      "BILLED": "{{amount}} facturés",
+      "ISSUE": "Émettre une facture",
+      "COLLECTIONS_SUB": "Facturé {{billed}} · {{rate}} % encaissé",
+      "REVIEW_OVERDUE": "Voir {{count}} en retard",
+      "PENDING": "En attente",
+      "OVERDUE": "En retard",
+      "LIST_SUB": "{{count}} affichées · sélectionnez-en une pour le détail du paiement",
+      "AMOUNT": "Montant",
+      "NONE": "Aucune facture dans cette vue.",
+      "PAYMENT": "Paiement",
+      "PAID_BY": "Payée par {{method}}",
+      "WAS_DUE": "Échue le",
+      "FOR": "Pour",
+      "NOT_PAID": "Pas encore payée",
+      "MARK_PAID": "Marquer payée",
+      "OPEN": "Ouvrir la facture",
+      "PAID_TOAST": "Paiement enregistré",
+      "STATE": {
+        "paid": "Payée",
+        "pending": "En attente",
+        "overdue": "En retard",
+        "draft": "Brouillon",
+        "cancelled": "Annulée"
+      },
+      "METHOD": {
+        "CASH": "espèces",
+        "CARD": "carte",
+        "BANK_TRANSFER": "virement",
+        "CHEQUE": "chèque",
+        "INSURANCE": "assurance"
+      }
     }
   },
   "LAB": {

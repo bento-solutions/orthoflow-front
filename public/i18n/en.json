@@ -2602,7 +2602,8 @@
       "INSTALMENTS": "Instalments",
       "CHEQUES": "Cheques",
       "EXPENSES": "Expenses",
-      "TAX": "Tax documents"
+      "TAX": "Tax documents",
+      "INVOICES": "Invoices"
     },
     "DASH": {
       "PRODUCTION": "Production",
@@ -2764,6 +2765,40 @@
       "ISSUED_DONE": "Document {{number}} issued.",
       "DUPLICATED": "Duplicate {{number}} created.",
       "EMPTY": "No document in this period."
+    },
+    "INV": {
+      "ALL": "All invoices",
+      "BILLED": "{{amount}} billed",
+      "ISSUE": "Issue invoice",
+      "COLLECTIONS_SUB": "Billed {{billed}} · {{rate}}% collected",
+      "REVIEW_OVERDUE": "Review {{count}} overdue",
+      "PENDING": "Pending",
+      "OVERDUE": "Overdue",
+      "LIST_SUB": "{{count}} shown · select one for payment details",
+      "AMOUNT": "Amount",
+      "NONE": "No invoices in this view.",
+      "PAYMENT": "Payment",
+      "PAID_BY": "Paid by {{method}}",
+      "WAS_DUE": "Was due",
+      "FOR": "For",
+      "NOT_PAID": "Not paid yet",
+      "MARK_PAID": "Mark as paid",
+      "OPEN": "Open the invoice",
+      "PAID_TOAST": "Payment recorded",
+      "STATE": {
+        "paid": "Paid",
+        "pending": "Pending",
+        "overdue": "Overdue",
+        "draft": "Draft",
+        "cancelled": "Cancelled"
+      },
+      "METHOD": {
+        "CASH": "Cash",
+        "CARD": "Card",
+        "BANK_TRANSFER": "Bank transfer",
+        "CHEQUE": "Cheque",
+        "INSURANCE": "Insurance"
+      }
     }
   },
   "LAB": {

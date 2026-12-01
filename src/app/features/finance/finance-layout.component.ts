@@ -9,7 +9,7 @@ import { FINANCE_TABS } from './finance-tabs';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslateModule],
   template: `
-    <nav class="tabs mb-6 overflow-x-auto" data-tour="finance-tabs" [attr.aria-label]="'NAV.FINANCE' | translate">
+    <nav class="tabs mb-3 overflow-x-auto" data-tour="finance-tabs" [attr.aria-label]="'NAV.FINANCE' | translate">
       @for (tab of visible(); track tab.path) {
         <a class="tab whitespace-nowrap" [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ tab.key | translate }}</a>
       }

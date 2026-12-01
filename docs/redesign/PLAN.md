@@ -994,7 +994,7 @@ One commit per folder, after build and tests are green and that folder's parity 
 
 #### 69. `/finance` — FinanceLayoutComponent
 `features/finance/finance-layout.component.ts` · 1 component files, 23 lines · guards: onboardingGuard, authGuard, permissionGuard('FINANCE_VIEW', 'BILLING_READ')
-
+- [x] Done 1 Dec 2026 in the reference's Finance layout. New first tab and route `/finance/invoices` (needs BILLING_READ): title "Finance, X billed", folder tabs All / Paid / Pending / Overdue, the collected, pending and overdue money bar, the invoices table (patient and what for, number, issued, due, amount, status), and a payment panel for the selected invoice with "Mark as paid" (records a payment of the balance through the existing payment call, with a method choice) and "Open the invoice". "Issue invoice" opens the existing invoice form. Overdue means unpaid and past its due date; drafts and cancelled invoices appear only under All. The eight existing finance screens stay as the tabs after it, unchanged. `/finance` now opens on Invoices for anyone who may read billing; `finance-pages.spec.ts` was updated for that. The reference's "Send payment link" has no ERP equivalent. Seen signed in with 46 invoices. Not clicked: Mark as paid.
 
 #### 70. `/finance/dashboard` — FinanceDashboardComponent
 `features/finance/pages/finance-dashboard.component.ts` · 1 component files, 168 lines · guards: onboardingGuard, authGuard, permissionGuard('FINANCE_VIEW', 'BILLING_READ'), permissionGuard('FINANCE_VIEW')

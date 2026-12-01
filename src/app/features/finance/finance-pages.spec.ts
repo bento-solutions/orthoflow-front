@@ -66,8 +66,12 @@ describe('finance logic', () => {
 
   it('opens the finance area on the first tab the person may use', () => {
     const can = (...needed: string[]) => needed.some(p => ['BILLING_READ'].includes(p));
-    expect(firstFinanceTab({ can } as unknown as PermissionService)).toBe('debts');
-    expect(firstFinanceTab({ can: () => true } as unknown as PermissionService)).toBe('dashboard');
+    // Since the steel design, Finance opens on Invoices (the reference's Finance screen), which
+    // anyone who may read billing can see; the fallback for someone with neither right is unchanged.
+    expect(firstFinanceTab({ can } as unknown as PermissionService)).toBe('invoices');
+    expect(firstFinanceTab({ can: () => true } as unknown as PermissionService)).toBe('invoices');
+    const financeOnly = (...needed: string[]) => needed.some(p => ['FINANCE_VIEW'].includes(p));
+    expect(firstFinanceTab({ can: financeOnly } as unknown as PermissionService)).toBe('dashboard');
     expect(firstFinanceTab({ can: () => false } as unknown as PermissionService)).toBe('debts');
     expect(FINANCE_TABS.every(t => t.permission.length > 0)).toBe(true);
   });

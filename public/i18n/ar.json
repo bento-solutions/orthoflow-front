@@ -2602,7 +2602,8 @@
       "INSTALMENTS": "الأقساط",
       "CHEQUES": "الشيكات",
       "EXPENSES": "المصاريف",
-      "TAX": "الوثائق الضريبية"
+      "TAX": "الوثائق الضريبية",
+      "INVOICES": "الفواتير"
     },
     "DASH": {
       "PRODUCTION": "الإنتاج",
@@ -2764,6 +2765,40 @@
       "ISSUED_DONE": "صدرت الوثيقة {{number}}.",
       "DUPLICATED": "أُنشئت النسخة {{number}}.",
       "EMPTY": "لا وثائق في هذه الفترة."
+    },
+    "INV": {
+      "ALL": "جميع الفواتير",
+      "BILLED": "{{amount}} مفوترة",
+      "ISSUE": "إصدار فاتورة",
+      "COLLECTIONS_SUB": "المفوتر {{billed}} · {{rate}}٪ محصل",
+      "REVIEW_OVERDUE": "مراجعة {{count}} متأخرة",
+      "PENDING": "قيد الانتظار",
+      "OVERDUE": "متأخرة",
+      "LIST_SUB": "{{count}} معروضة · اختر واحدة لتفاصيل الدفع",
+      "AMOUNT": "المبلغ",
+      "NONE": "لا فواتير في هذا العرض.",
+      "PAYMENT": "الدفع",
+      "PAID_BY": "مدفوعة بـ {{method}}",
+      "WAS_DUE": "كانت مستحقة في",
+      "FOR": "مقابل",
+      "NOT_PAID": "لم تدفع بعد",
+      "MARK_PAID": "تسجيل كمدفوعة",
+      "OPEN": "فتح الفاتورة",
+      "PAID_TOAST": "تم تسجيل الدفع",
+      "STATE": {
+        "paid": "مدفوعة",
+        "pending": "قيد الانتظار",
+        "overdue": "متأخرة",
+        "draft": "مسودة",
+        "cancelled": "ملغاة"
+      },
+      "METHOD": {
+        "CASH": "نقدا",
+        "CARD": "بطاقة",
+        "BANK_TRANSFER": "تحويل بنكي",
+        "CHEQUE": "شيك",
+        "INSURANCE": "تأمين"
+      }
     }
   },
   "LAB": {

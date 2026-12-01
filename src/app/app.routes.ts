@@ -309,6 +309,12 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', canActivate: [financeHomeGuard], children: [] },
           {
+            path: 'invoices',
+            title: 'FIN.TABS.INVOICES',
+            canActivate: [permissionGuard('BILLING_READ')],
+            loadComponent: () => import('./features/finance/pages/finance-invoices.component').then(m => m.FinanceInvoicesComponent),
+          },
+          {
             path: 'dashboard',
             title: 'FIN.TABS.DASHBOARD',
             canActivate: [permissionGuard('FINANCE_VIEW')],

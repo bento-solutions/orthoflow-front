@@ -5169,6 +5169,21 @@
     "CHECKOUT": "Checkout"
   },
   "DASH": {
+    "ADD_TAB": "Add a tab (coming soon)",
+    "PLAN_TODAY": "plan for today",
+    "PLAN_WEEK": "plan for this week",
+    "PLAN_MONTH": "plan for this month",
+    "VS_LAST_DAY": "vs last {{day}}",
+    "VS_LAST_WEEK": "vs last week",
+    "VS_LAST_MONTH": "vs last month",
+    "RECALLS_SUB": "{{count}} patients to recall",
+    "LAST_VISIT": "Last visit",
+    "MORE_IN_RECALLS": "And {{count}} more in recalls",
+    "RECALL_KINDS": {
+      "NO_VISIT_6M": "No visit 6 months",
+      "NOTHING_SCHEDULED_1M": "Nothing this month",
+      "LOST_TO_FOLLOW_UP": "No appointment"
+    },
     "GREETING_MORNING": "Good morning,",
     "GREETING_AFTERNOON": "Good afternoon,",
     "GREETING_EVENING": "Good evening,",

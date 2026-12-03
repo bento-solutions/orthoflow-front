@@ -12,7 +12,8 @@ import type {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { PatientService } from '../../core/services/patient.service';
-import { PatientDirectoryApi, DirectoryKpis } from '../patients/patient-directory-api.service';
+import { PatientDirectoryApi, DirectoryKpis, RecallKind, RecallRow } from '../patients/patient-directory-api.service';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { ScheduleService } from '../../core/services/schedule.service';
 import { Appointment } from '../../core/models/patient.model';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
@@ -37,7 +38,7 @@ import { AnalyticsApi, ChairUtilization, ClinicalKpis, GoalTracking } from '../.
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
 import { PageLabelService } from '../../core/services/page-label.service';
 import { AuthService } from '../../core/services/auth.service';
-import { formatMoney } from '../../core/utils/format';
+import { formatMoney, formatNumber } from '../../core/utils/format';
 import { describedChart } from '../../core/utils/chart-summary';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 
@@ -62,6 +63,8 @@ export type ChartOptions = {
 };
 
 type DashRange = 'today' | 'week' | 'month';
+type DashTab = 'schedule' | 'waitlist' | 'recalls' | 'noshows';
+const DASH_TABS: readonly string[] = ['schedule', 'waitlist', 'recalls', 'noshows'];
 type VisitFilter = 'all' | 'expected' | 'clinic' | 'finished';
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -92,7 +95,7 @@ const timeOf = (iso: string | undefined) => {
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    NumPipe, MoneyPipe,
+    NumPipe, MoneyPipe, AppDatePipe,
     CommonModule, RouterLink, TranslateModule, NgApexchartsModule,
     IconComponent, CanDirective, FolderTabsComponent, CardHeaderComponent, NextUpCardComponent, DayTimelineComponent,
     AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, RadarChartComponent,
@@ -114,7 +117,7 @@ const timeOf = (iso: string | undefined) => {
 
     <div class="anim-rise">
       <!-- ── Today ──────────────────────────────────────────────────────── -->
-      <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" data-tour="dash-today">
+      <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" [addLabel]="'DASH.ADD_TAB' | translate" data-tour="dash-today">
         <ng-container tabs-end>
           @if (practitioners().length) {
             <span class="chip-soft ps-1">
@@ -191,6 +194,38 @@ const timeOf = (iso: string | undefined) => {
               </ul>
             </div>
           }
+          @case ('recalls') {
+            <div class="min-h-[17.375rem] px-4 pb-4 pt-3.5">
+              <app-card-header icon="bell" [title]="'REC.TITLE' | translate" [subtitle]="'DASH.RECALLS_SUB' | translate: { count: recalls().length }"
+                               expandTo="/recalls" [expandLabel]="'DASH.OPEN_RECALLS' | translate">
+                <div class="seg" role="group" [attr.aria-label]="'REC.TITLE' | translate">
+                  @for (k of recallKinds; track k) {
+                    <button type="button" class="seg-item" [class.is-active]="recallKind() === k" [attr.aria-pressed]="recallKind() === k" (click)="recallKind.set(k)">{{ 'DASH.RECALL_KINDS.' + k | translate }}</button>
+                  }
+                </div>
+              </app-card-header>
+              <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                @for (r of recalls().slice(0, 12); track r.patientId) {
+                  <li>
+                    <a [routerLink]="['/patients', r.patientId]" class="flex items-center gap-2.5 rounded-full bg-surface py-1.5 pe-3 ps-1.5 no-underline shadow-xs">
+                      <app-avatar [name]="recallName(r)" />
+                      <span class="min-w-0 flex-1 leading-tight">
+                        <span class="block truncate text-sm font-semibold text-ink-900">{{ recallName(r) }}</span>
+                        <span class="block truncate text-xs text-ink-500">
+                          @if (r.lastVisit) { {{ 'DASH.LAST_VISIT' | translate }} {{ r.lastVisit | appDate }} } @else { {{ 'REC.NEVER' | translate }} }@if (r.primaryPractitionerName) { · {{ r.primaryPractitionerName }} }
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                } @empty {
+                  <li class="text-sm text-ink-500">{{ 'DASH.EMPTY_LIST' | translate }}</li>
+                }
+              </ul>
+              @if (recalls().length > 12) {
+                <p class="caption mt-3">{{ 'DASH.MORE_IN_RECALLS' | translate: { count: recalls().length - 12 } }}</p>
+              }
+            </div>
+          }
           @case ('noshows') {
             <div class="min-h-[17.375rem] px-4 pb-4 pt-3.5">
               <app-card-header icon="calendar-x" [title]="'DASH.NO_SHOWS' | translate" [subtitle]="'DASH.NO_SHOWS_SUB' | translate: { count: noShows().length }" expandTo="/schedule" />
@@ -218,17 +253,21 @@ const timeOf = (iso: string | undefined) => {
       <div class="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr_0.535fr]">
         <section *appCan="'FINANCE_VIEW'" class="card flex flex-col px-4 pb-3 pt-3.5 lg:h-[14.25rem]">
           <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" expandTo="/finance/dashboard" />
-          <div class="mt-2 flex min-h-0 flex-1 gap-4">
-            <div class="shrink-0 pt-4">
+          <div class="mt-2 flex min-h-0 flex-1 gap-5">
+            <div class="flex shrink-0 flex-col pt-3">
               <div class="h-[1.125rem]">
-                @if (goalPct() !== null) { <span class="inline-flex h-[1.125rem] items-center rounded-full bg-periwinkle px-2 text-2xs font-medium text-petrol-900">{{ 'DASH.GOAL_MONTH' | translate }}</span> }
+                @if (productionTrend(); as d) {
+                  <span class="inline-flex h-[1.125rem] items-center rounded-full bg-periwinkle px-2 text-2xs font-medium text-petrol-900 tabular-nums">{{ d }}</span>
+                }
               </div>
               <p class="hero-figure mt-2.5">{{ productionHero() }}</p>
-              <p class="caption mt-3 max-w-[9rem] leading-snug">{{ productionCaption() }}</p>
+              <p class="caption mt-3 max-w-[9.5rem] leading-snug">
+                @for (line of productionCaption(); track $index) { <span class="block">{{ line }}</span> }
+              </p>
             </div>
-            <div class="min-w-0 flex-1">
+            <div class="h-[10rem] min-w-0 flex-1 lg:h-auto">
               @if (trendPoints().length) {
-                <app-lollipop-chart [points]="trendPoints()" [current]="trendCurrent()" [label]="trendLabel() | translate" />
+                <app-lollipop-chart class="h-full" [points]="trendPoints()" [current]="trendCurrent()" [label]="trendLabel() | translate" />
               }
             </div>
           </div>
@@ -477,7 +516,11 @@ export class DashboardComponent implements OnInit {
     { value: 'week', key: 'DASH.RANGE_WEEK' },
     { value: 'month', key: 'DASH.RANGE_MONTH' },
   ] as const;
-  readonly tab = signal<'schedule' | 'waitlist' | 'noshows'>('schedule');
+  readonly tab = signal<DashTab>('schedule');
+  /** Patients due a recall, shown in the dashboard's own Recalls tab. */
+  readonly recallKinds: readonly RecallKind[] = ['NO_VISIT_6M', 'NOTHING_SCHEDULED_1M', 'LOST_TO_FOLLOW_UP'];
+  readonly recallKind = signal<RecallKind>('NO_VISIT_6M');
+  readonly recalls = signal<RecallRow[]>([]);
   readonly filter = signal<VisitFilter>('all');
 
   /** The front desk's live board: who waits, which chairs are taken. Null without the right to see it. */
@@ -487,6 +530,8 @@ export class DashboardComponent implements OnInit {
   readonly finance = signal<FinanceDashboard | null>(null);
   /** Production per hour (today), per day (this week) or per month (this year), for the lollipop chart. */
   private readonly series = signal<ProductionSeries | null>(null);
+  /** Production of the same stretch of the period before, for the trend badge. */
+  private readonly previousProduction = signal<number | null>(null);
   /** Booked against open minutes per chair over the chosen period. Null without ANALYTICS_VIEW. */
   readonly chairLoad = signal<ChairUtilization | null>(null);
   /** Quote acceptance and visit rates over the chosen period. Null without ANALYTICS_VIEW. */
@@ -522,6 +567,11 @@ export class DashboardComponent implements OnInit {
       untracked(() => this.loadBoard());
     });
     effect(() => {
+      this.recallKind();
+      this.permissions.permissions();
+      untracked(() => this.loadRecalls());
+    });
+    effect(() => {
       this.range();
       this.permissions.permissions();
       untracked(() => this.loadFinance());
@@ -530,6 +580,7 @@ export class DashboardComponent implements OnInit {
 
   private refreshSteel(): void {
     this.loadBoard();
+    this.loadRecalls();
     this.loadFinance();
   }
 
@@ -540,6 +591,14 @@ export class DashboardComponent implements OnInit {
         .then((list) => this.waitlist.set(list.filter((w) => !w.status || w.status === 'WAITING')))
         .catch(() => undefined);
     }
+  }
+
+  private loadRecalls(): void {
+    if (!this.permissions.can('AGENDA_VIEW')) return;
+    const kind = this.recallKind();
+    this.directory.recalls(kind, { sort: 'last' })
+      .then((rows) => { if (this.recallKind() === kind) this.recalls.set(rows); })
+      .catch(() => undefined);
   }
 
   /** The whole chosen period: today, Monday to Sunday, or the first to the last of the month. */
@@ -575,6 +634,7 @@ export class DashboardComponent implements OnInit {
     const seriesFrom = range === 'month' ? `${now.getFullYear()}-01-01` : isoDay(from);
     const seriesTo = range === 'month' ? `${now.getFullYear()}-12-31` : isoDay(to);
     this.financeApi.productionSeries(seriesFrom, seriesTo, bucket).then(keep((v) => this.series.set(v))).catch(() => this.series.set(null));
+    this.loadPreviousProduction(range, now, keep);
     this.analyticsApi.goalTracking(now.getFullYear()).then((g) => this.goals.set(g)).catch(() => undefined);
   }
 
@@ -718,13 +778,17 @@ export class DashboardComponent implements OnInit {
     this.lang();
     const tabs: FolderTab[] = [{ value: 'schedule', label: this.t('DASHBOARD.TODAY_TITLE'), count: this.todayVisits().length }];
     if (this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) tabs.push({ value: 'waitlist', label: this.t('DASH.WAITLIST'), count: this.waitlist().length });
-    if (this.permissions.can('AGENDA_VIEW')) tabs.push({ value: 'recalls', label: this.t('NAV.RECALLS'), link: '/recalls' });
+    if (this.permissions.can('AGENDA_VIEW')) tabs.push({ value: 'recalls', label: this.t('NAV.RECALLS'), count: this.recalls().length });
     tabs.push({ value: 'noshows', label: this.t('DASH.NO_SHOWS'), count: this.noShows().length });
     return tabs;
   });
 
   setTab(value: string): void {
-    if (value === 'schedule' || value === 'waitlist' || value === 'noshows') this.tab.set(value);
+    if (DASH_TABS.includes(value)) this.tab.set(value as DashTab);
+  }
+
+  recallName(row: RecallRow): string {
+    return `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim();
   }
 
   clockOf(appt: Appointment): string {
@@ -805,6 +869,13 @@ export class DashboardComponent implements OnInit {
     return formatMoney(amount ?? 0, this.profile.currency(), this.locale());
   }
 
+  /** Money without cents, for the production card's figures (planned amounts are never exact to the cent). */
+  private wholeMoney(amount: number | null | undefined): string {
+    const lang = this.locale();
+    const text = `${formatNumber(Math.round(amount ?? 0), lang, 0)}\u00a0${this.profile.currency()}`;
+    return lang === 'ar' ? `\u2066${text}\u2069` : text;
+  }
+
   private compact(amount: number | null | undefined): string {
     return new Intl.NumberFormat(this.locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(amount ?? 0);
   }
@@ -821,30 +892,99 @@ export class DashboardComponent implements OnInit {
     return target > 0 ? target : null;
   });
 
-  /** Production against the month's goal; only the month has one. */
-  readonly goalPct = computed(() => {
-    const target = this.monthTarget();
-    return this.range() === 'month' && target ? Math.round(((this.finance()?.production ?? 0) / target) * 100) : null;
+  /**
+   * What the practice planned to produce over the chosen period, from its own saved goals: the month's
+   * target, a working day's share of it (the goal's working days per month), or a week's share (12/52).
+   */
+  readonly productionPlan = computed(() => {
+    const month = this.monthTarget();
+    if (!month) return null;
+    const range = this.range();
+    if (range === 'month') return month;
+    if (range === 'week') return (month * 12) / 52;
+    const days = this.goals()?.inputs?.workingDaysPerMonth ?? 0;
+    return days > 0 ? month / days : null;
+  });
+
+  /** Production against the period's plan, when there is one. */
+  readonly planPct = computed(() => {
+    const plan = this.productionPlan();
+    return plan ? Math.round(((this.finance()?.production ?? 0) / plan) * 100) : null;
   });
 
   readonly productionHero = computed(() => {
-    const pct = this.goalPct();
+    const pct = this.planPct();
     return pct !== null ? `${pct}%` : this.compact(this.finance()?.production);
   });
 
   readonly productionSub = computed(() => {
-    const target = this.monthTarget();
-    const actual = this.money(this.finance()?.production);
-    return this.range() === 'month' && target ? `${this.rangeLabel()} · ${actual} / ${this.money(target)}` : `${this.rangeLabel()} · ${actual}`;
+    this.lang();
+    const plan = this.productionPlan();
+    const actual = this.wholeMoney(this.finance()?.production);
+    return plan ? `${this.rangeLabel()} · ${this.t('DASH.OF_GOAL', { actual, target: this.wholeMoney(plan) })}` : `${this.rangeLabel()} · ${actual}`;
   });
 
+  /** Two short lines under the hero figure: produced of planned, then what the plan covers. */
   readonly productionCaption = computed(() => {
     this.lang();
-    const target = this.monthTarget();
-    return this.range() === 'month' && target
-      ? this.t('DASH.OF_GOAL', { actual: this.money(this.finance()?.production), target: this.money(target) })
-      : this.t('DASH.PRODUCED', { range: this.rangeLabel().toLowerCase() });
+    const plan = this.productionPlan();
+    if (!plan) return [this.t('DASH.PRODUCED', { range: this.rangeLabel().toLowerCase() })];
+    const key = this.range() === 'today' ? 'DASH.PLAN_TODAY' : this.range() === 'week' ? 'DASH.PLAN_WEEK' : 'DASH.PLAN_MONTH';
+    return [this.t('DASH.OF_GOAL', { actual: this.wholeMoney(this.finance()?.production), target: this.wholeMoney(plan) }), this.t(key)];
   });
+
+  /**
+   * The change against the same stretch of the period before: today up to this hour against the same
+   * weekday last week up to the same hour, this week to date against last week's same days, this month
+   * to date against last month's same days. Hidden while there is nothing to compare with.
+   */
+  readonly productionTrend = computed(() => {
+    this.lang();
+    const before = this.previousProduction();
+    const now = this.finance()?.production;
+    if (!before || now === undefined || now === null) return null;
+    const pct = Math.round(((now - before) / before) * 100);
+    const sign = pct > 0 ? '+' : pct < 0 ? '−' : '±';
+    const range = this.range();
+    const versus = range === 'today'
+      ? this.t('DASH.VS_LAST_DAY', { day: new Intl.DateTimeFormat(this.locale(), { weekday: 'short' }).format(this.clock()) })
+      : this.t(range === 'week' ? 'DASH.VS_LAST_WEEK' : 'DASH.VS_LAST_MONTH');
+    return `${sign}${Math.abs(pct)}% ${versus}`;
+  });
+
+  /** Fetches the production of the comparison stretch for `productionTrend`. */
+  private loadPreviousProduction(range: DashRange, now: Date, keep: <T>(set: (v: T | null) => void) => (v: T | null) => void): void {
+    this.previousProduction.set(null);
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let from: Date;
+    let to: Date;
+    let bucket: SeriesBucket = 'DAY';
+    if (range === 'today') {
+      from = new Date(day);
+      from.setDate(day.getDate() - 7);
+      to = from;
+      bucket = 'HOUR';
+    } else if (range === 'week') {
+      const elapsed = (day.getDay() + 6) % 7;
+      from = new Date(day);
+      from.setDate(day.getDate() - elapsed - 7);
+      to = new Date(from);
+      to.setDate(from.getDate() + elapsed);
+    } else {
+      from = new Date(day.getFullYear(), day.getMonth() - 1, 1);
+      const lastDay = new Date(day.getFullYear(), day.getMonth(), 0).getDate();
+      to = new Date(day.getFullYear(), day.getMonth() - 1, Math.min(day.getDate(), lastDay));
+    }
+    this.financeApi.productionSeries(isoDay(from), isoDay(to), bucket)
+      .then(keep<ProductionSeries>((s) => {
+        const hour = now.getHours();
+        const total = (s?.points ?? [])
+          .filter((p) => bucket !== 'HOUR' || Number((p.start ?? '').split('T')[1]?.slice(0, 2) ?? 0) <= hour)
+          .reduce((sum, p) => sum + (p.production ?? 0), 0);
+        this.previousProduction.set(s ? total : null);
+      }))
+      .catch(() => this.previousProduction.set(null));
+  }
 
   /**
    * The series' buckets as lollipops: hours of the clinic's day (widened to any hour that billed),
@@ -870,7 +1010,7 @@ export class DashboardComponent implements OnInit {
     const fmt = bucket === 'HOUR' ? null
       : new Intl.DateTimeFormat(locale, bucket === 'DAY' ? { weekday: 'narrow' } : { month: 'narrow' });
     return this.trendBuckets().map((p) => ({
-      label: fmt ? fmt.format(p.at) : String(p.at.getHours()),
+      label: fmt ? fmt.format(p.at) : String(p.at.getHours()).padStart(2, '0'),
       value: p.production,
       display: this.compact(p.production),
     }));

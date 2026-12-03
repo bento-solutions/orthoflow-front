@@ -5169,6 +5169,21 @@
     "CHECKOUT": "الدفع"
   },
   "DASH": {
+    "ADD_TAB": "إضافة علامة تبويب (قريبا)",
+    "PLAN_TODAY": "المخطط لليوم",
+    "PLAN_WEEK": "المخطط لهذا الأسبوع",
+    "PLAN_MONTH": "المخطط لهذا الشهر",
+    "VS_LAST_DAY": "مقارنة بـ{{day}} الماضي",
+    "VS_LAST_WEEK": "مقارنة بالأسبوع الماضي",
+    "VS_LAST_MONTH": "مقارنة بالشهر الماضي",
+    "RECALLS_SUB": "{{count}} مرضى للتذكير",
+    "LAST_VISIT": "آخر زيارة",
+    "MORE_IN_RECALLS": "و{{count}} آخرون في التذكيرات",
+    "RECALL_KINDS": {
+      "NO_VISIT_6M": "بلا زيارة منذ 6 أشهر",
+      "NOTHING_SCHEDULED_1M": "لا شيء هذا الشهر",
+      "LOST_TO_FOLLOW_UP": "بلا موعد"
+    },
     "GREETING_MORNING": "صباح الخير،",
     "GREETING_AFTERNOON": "مساء الخير،",
     "GREETING_EVENING": "مساء الخير،",

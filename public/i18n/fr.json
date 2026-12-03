@@ -5169,6 +5169,21 @@
     "CHECKOUT": "Encaissement"
   },
   "DASH": {
+    "ADD_TAB": "Ajouter un onglet (bientôt)",
+    "PLAN_TODAY": "prévus aujourd'hui",
+    "PLAN_WEEK": "prévus cette semaine",
+    "PLAN_MONTH": "prévus ce mois-ci",
+    "VS_LAST_DAY": "vs {{day}} dernier",
+    "VS_LAST_WEEK": "vs semaine dernière",
+    "VS_LAST_MONTH": "vs mois dernier",
+    "RECALLS_SUB": "{{count}} patients à rappeler",
+    "LAST_VISIT": "Dernière visite",
+    "MORE_IN_RECALLS": "Et {{count}} autres dans les rappels",
+    "RECALL_KINDS": {
+      "NO_VISIT_6M": "Sans visite 6 mois",
+      "NOTHING_SCHEDULED_1M": "Rien ce mois",
+      "LOST_TO_FOLLOW_UP": "Sans rendez-vous"
+    },
     "GREETING_MORNING": "Bonjour,",
     "GREETING_AFTERNOON": "Bon après-midi,",
     "GREETING_EVENING": "Bonsoir,",

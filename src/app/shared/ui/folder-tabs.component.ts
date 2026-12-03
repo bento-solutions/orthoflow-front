@@ -39,6 +39,12 @@ export interface FolderTab {
             </button>
           }
         }
+        @if (addLabel(); as add) {
+          <!-- Adding a tab is not designed yet: the button is shown but does nothing. -->
+          <button type="button" class="folder-add" [attr.aria-label]="add" [attr.title]="add" aria-disabled="true" (click)="addTab.emit()">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" /></svg>
+          </button>
+        }
       </div>
       <div class="mb-[7px] flex shrink-0 flex-wrap items-center gap-2 empty:hidden lg:flex-nowrap"><ng-content select="[tabs-end]" /></div>
     </div>
@@ -60,6 +66,12 @@ export interface FolderTab {
       transition: background-color var(--dur-1) var(--ease-out);
     }
     .folder-pill:hover { background: rgb(var(--ink-50) / .9); }
+    .folder-add {
+      display: grid; place-items: center; flex: none; width: 2.125rem; height: 2.125rem; margin: 0 -7px 7px; padding: 0;
+      border: 1px dashed rgb(var(--ink-900) / .22); border-radius: var(--radius-full); background: rgb(var(--ink-50) / .35); color: var(--text);
+      cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+    }
+    .folder-add:hover { background: rgb(var(--ink-50) / .9); border-color: rgb(var(--ink-900) / .35); }
     .folder-card { background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm); }
     .folder-card.first-active { border-start-start-radius: 0; }
     @media (max-width: 640px) { .folder-tab { min-width: 0; } }
@@ -69,6 +81,9 @@ export class FolderTabsComponent {
   readonly tabs = input.required<FolderTab[]>();
   readonly active = input.required<string>();
   readonly activeChange = output<string>();
+  /** When set, a "+" button after the last tab, labelled with it, emits `addTab`. */
+  readonly addLabel = input<string | null>(null);
+  readonly addTab = output<void>();
 
   protected readonly firstActive = computed(() => this.tabs()[0]?.value === this.active());
 }

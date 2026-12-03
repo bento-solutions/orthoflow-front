@@ -4,10 +4,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { VISIT_STATE_KEY, VisitState } from './visit-state';
 
 /**
- * A visit on a timeline or in a column. Every state differs by fill, outline or pattern as well
- * as colour, so no legend is needed: in chair is solid ink with an ember dot, in lobby is
- * periwinkle with an ink dot, booked is white, unconfirmed has an ember outline and a tag,
- * a no-show is hatched, an open slot is a dashed outline.
+ * A visit on a timeline or in a column, coloured from the palette's meanings: ink is in the chair,
+ * ember is now (in the lobby) and risk (a no-show), periwinkle is a confirmed visit on its way,
+ * butter is pending (not confirmed yet, or late). Each state also differs by more than colour:
+ * the dots, the "unconfirmed" tag, the hatching of a no-show, the dashed outline of an open slot.
+ *
+ * The timeline can draw chips larger by setting `--visit-chip-h` and `--visit-chip-name` on an ancestor.
  */
 @Component({
   selector: 'app-visit-chip',
@@ -36,24 +38,27 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
   styles: [`
     :host { display: block; min-width: 0; }
     .chip {
-      position: relative; display: flex; align-items: center; gap: .375rem; width: 100%; height: 2.25rem;
+      position: relative; display: flex; align-items: center; gap: .375rem; width: 100%; height: var(--visit-chip-h, 2.25rem);
       padding-inline: .5rem; border: 0; border-radius: var(--radius-chip); overflow: hidden; text-align: start;
       font-family: inherit; transition: opacity var(--dur-2) var(--ease-out);
     }
     button.chip { cursor: pointer; }
     .chip.dimmed { opacity: .25; }
-    .chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; line-height: 1.2; }
-    .chip-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-3xs); line-height: 1.25; opacity: .6; }
+    .chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--visit-chip-name, var(--text-sm)); font-weight: 500; line-height: 1.2; }
+    .chip-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--visit-chip-detail, var(--text-3xs)); line-height: 1.25; opacity: .7; }
     .chip-dot { position: absolute; inset-inline-end: .5rem; top: .5rem; width: 5px; height: 5px; border-radius: 50%; }
-    .chip-tag { flex: none; padding: .1875rem .5rem; border-radius: var(--radius-full); background: rgb(var(--ember) / .1); color: rgb(var(--ember)); font-size: var(--text-3xs); font-weight: 500; line-height: 1; }
+    .chip-tag { flex: none; padding: .1875rem .5rem; border-radius: var(--radius-full); background: rgb(255 255 255 / .6); color: rgb(21 22 23); font-size: var(--text-3xs); font-weight: 500; line-height: 1; }
 
     .chip-chair { background: var(--surface-inverse); color: var(--text-inverse); padding-inline-end: 1.125rem; }
     .chip-chair .chip-dot { background: rgb(var(--ember)); }
-    .chip-lobby { background: rgb(var(--periwinkle)); color: rgb(21 22 23); padding-inline-end: 1.125rem; }
-    .chip-lobby .chip-dot { background: rgb(21 22 23); }
-    .chip-booked { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / .1), var(--shadow-xs); }
-    .chip-unconfirmed { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
-    .chip-noshow, .chip-cancelled { background-color: rgb(var(--ink-900) / .05); background-image: var(--hatch); color: rgb(var(--ink-900) / .45); }
+    /* The palette colours keep their own light value in the dark theme, so their text is fixed, not --text. */
+    /* Solid ember under white text is 4.1:1, short of AA for this size: a light ember with an ember edge instead. */
+    .chip-lobby { background: color-mix(in srgb, rgb(var(--ember)) 30%, rgb(255 255 255)); color: rgb(21 22 23); box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); padding-inline-end: 1.125rem; }
+    .chip-lobby .chip-dot { background: rgb(var(--ember)); }
+    .chip-booked { background: rgb(var(--periwinkle)); color: rgb(21 22 23); }
+    .chip-unconfirmed { background: rgb(var(--butter)); color: rgb(21 22 23); }
+    .chip-noshow { background-color: rgb(var(--ember) / .08); background-image: repeating-linear-gradient(135deg, rgb(var(--ember) / .3) 0 2px, transparent 2px 6px); color: rgb(var(--ink-900) / .65); }
+    .chip-cancelled { background-color: rgb(var(--ink-900) / .05); background-image: var(--hatch); color: rgb(var(--ink-900) / .45); }
     .chip-cancelled .chip-name { text-decoration: line-through; }
     .chip-open { border: 1px dashed rgb(var(--ink-900) / .3); color: rgb(var(--ink-900) / .45); background: transparent; }
     .chip-checkout { background: rgb(var(--ink-900) / .05); color: rgb(var(--ink-900) / .7); padding-inline-end: 1.125rem; }

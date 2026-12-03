@@ -5169,6 +5169,7 @@
     "CHECKOUT": "Encaissement"
   },
   "DASH": {
+    "LEGEND": "Légende du calendrier",
     "ADD_TAB": "Ajouter un onglet (bientôt)",
     "PLAN_TODAY": "prévus aujourd'hui",
     "PLAN_WEEK": "prévus cette semaine",

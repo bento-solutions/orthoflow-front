@@ -164,24 +164,24 @@ const timeOf = (iso: string | undefined) => {
               </app-card-header>
               <div class="mt-3 flex flex-col gap-4 lg:flex-row">
                 @if (!ready()) {
-                  <div class="skeleton min-h-[12.625rem] shrink-0 rounded-tab lg:w-[14.3125rem]" aria-hidden="true"></div>
+                  <div class="skeleton min-h-[14.5rem] shrink-0 rounded-tab lg:w-[14.3125rem]" aria-hidden="true"></div>
                 } @else if (nextUp(); as n) {
-                  <app-next-up-card class="min-h-[12.625rem] shrink-0 lg:w-[14.3125rem]" [eyebrow]="n.eyebrow" [name]="n.name" [lines]="n.lines"
+                  <app-next-up-card class="min-h-[14.5rem] shrink-0 lg:w-[14.3125rem]" [eyebrow]="n.eyebrow" [name]="n.name" [lines]="n.lines"
                                     [actionLabel]="n.action" (action)="openFrontDesk()" />
                 } @else {
-                  <div class="grid min-h-[12.625rem] shrink-0 place-items-center rounded-tab bg-ink-900/[0.04] px-4 text-center text-sm text-ink-500 lg:w-[14.3125rem]">
+                  <div class="grid min-h-[14.5rem] shrink-0 place-items-center rounded-tab bg-ink-900/[0.04] px-4 text-center text-sm text-ink-500 lg:w-[14.3125rem]">
                     {{ 'DASH.NO_ONE_NEXT' | translate }}
                   </div>
                 }
                 <div class="min-w-0 flex-1 overflow-x-auto">
                   @if (!ready()) {
-                    <div class="flex h-full min-h-[12.625rem] flex-col gap-3 pt-1" aria-hidden="true">
+                    <div class="flex h-full min-h-[14.5rem] flex-col gap-3 pt-1" aria-hidden="true">
                       <div class="skeleton skeleton-text w-full"></div>
                       @for (i of [1, 2, 3]; track i) { <div class="skeleton h-[2.75rem] rounded-full" [style.width.%]="92 - i * 14"></div> }
                     </div>
                   } @else if (todayVisits().length) {
                     <app-day-timeline [rows]="timelineRows()" [visits]="timelineVisits()" [dayStart]="dayBounds().start" [dayEnd]="dayBounds().end"
-                                      [now]="nowMinutes()" [inline]="timelineInline()" (pick)="openPatient($event.id)" />
+                                      [now]="nowMinutes()" [inline]="timelineInline()" [large]="true" (pick)="openPatient($event.id)" />
                   } @else {
                     <div class="empty empty-compact h-full">
                       <div class="empty-icon"><app-icon name="calendar" [size]="20" /></div>
@@ -191,10 +191,16 @@ const timeOf = (iso: string | undefined) => {
                   }
                 </div>
               </div>
+              <!-- What each colour of the calendar means. -->
+              <ul class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 lg:ps-[15.3125rem]" [attr.aria-label]="'DASH.LEGEND' | translate">
+                @for (k of legend; track k.state) {
+                  <li class="flex items-center gap-1.5 text-xs text-ink-500"><span class="legend-swatch" [class]="'legend-swatch legend-' + k.state"></span>{{ k.key | translate }}</li>
+                }
+              </ul>
             </div>
           }
           @case ('waitlist') {
-            <div class="min-h-[17.375rem] px-4 pb-4 pt-3.5">
+            <div class="min-h-[20.9375rem] px-4 pb-4 pt-3.5">
               <app-card-header icon="users" [title]="'DASH.WAITLIST' | translate" [subtitle]="'DASH.WAITLIST_SUB' | translate: { count: waitlist().length }" expandTo="/front-desk" />
               <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 @for (w of waitlist(); track w.id) {
@@ -213,7 +219,7 @@ const timeOf = (iso: string | undefined) => {
             </div>
           }
           @case ('recalls') {
-            <div class="min-h-[17.375rem] px-4 pb-4 pt-3.5">
+            <div class="min-h-[20.9375rem] px-4 pb-4 pt-3.5">
               <app-card-header icon="bell" [title]="'REC.TITLE' | translate" [subtitle]="'DASH.RECALLS_SUB' | translate: { count: recalls().length }"
                                expandTo="/recalls" [expandLabel]="'DASH.OPEN_RECALLS' | translate">
                 <div class="seg" role="group" [attr.aria-label]="'REC.TITLE' | translate">
@@ -245,7 +251,7 @@ const timeOf = (iso: string | undefined) => {
             </div>
           }
           @case ('noshows') {
-            <div class="min-h-[17.375rem] px-4 pb-4 pt-3.5">
+            <div class="min-h-[20.9375rem] px-4 pb-4 pt-3.5">
               <app-card-header icon="calendar-x" [title]="'DASH.NO_SHOWS' | translate" [subtitle]="'DASH.NO_SHOWS_SUB' | translate: { count: noShows().length }" expandTo="/schedule" />
               <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 @for (a of noShows(); track a.id) {
@@ -270,7 +276,7 @@ const timeOf = (iso: string | undefined) => {
       <!-- ── Production, chairs, clinical KPIs, money ───────────────────── -->
       <div class="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr_0.535fr]">
         @if (may('FINANCE_VIEW')) {
-        <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:h-[14.25rem]">
+        <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:min-h-[14.25rem]">
           <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" [loading]="!ready()" expandTo="/finance/dashboard" />
           @if (!ready()) {
             <div class="mt-2 flex min-h-0 flex-1 gap-5" aria-hidden="true">
@@ -308,7 +314,7 @@ const timeOf = (iso: string | undefined) => {
         }
 
         @if (!ready() && may('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) {
-          <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]" aria-hidden="true">
+          <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:min-h-[14.25rem]" aria-hidden="true">
             <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [loading]="true" expandTo="/front-desk" />
             <div class="mt-2 flex min-h-0 flex-1 gap-4">
               <div class="shrink-0 pt-4">
@@ -329,7 +335,7 @@ const timeOf = (iso: string | undefined) => {
             </div>
           </section>
         } @else if (board(); as b) {
-          <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]">
+          <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:min-h-[14.25rem]">
             <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [subtitle]="chairLoad() ? ('DASH.CHAIRS_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.CHAIRS_SUB' | translate: { count: b.kpis?.chairsTotal ?? 0 })" expandTo="/front-desk" />
             <div class="mt-2 flex min-h-0 flex-1 gap-4">
               <div class="shrink-0 pt-4">
@@ -535,6 +541,14 @@ const timeOf = (iso: string | undefined) => {
   `,
   styles: [`
     .ring-attention { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    /* The legend's swatches repeat the visit chips' fills (visit-chip.component). */
+    .legend-swatch { width: .875rem; height: .625rem; border-radius: 3px; flex: none; }
+    .legend-chair { background: var(--surface-inverse); }
+    .legend-lobby { background: color-mix(in srgb, rgb(var(--ember)) 30%, rgb(255 255 255)); box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .legend-booked { background: rgb(var(--periwinkle)); }
+    .legend-unconfirmed { background: rgb(var(--butter)); }
+    .legend-finished { background: rgb(var(--ink-900) / .12); }
+    .legend-noshow { background-color: rgb(var(--ember) / .08); background-image: repeating-linear-gradient(135deg, rgb(var(--ember) / .45) 0 2px, transparent 2px 4px); }
   `],
 })
 export class DashboardComponent implements OnInit {
@@ -664,6 +678,15 @@ export class DashboardComponent implements OnInit {
     { value: 'month', key: 'DASH.RANGE_MONTH' },
   ] as const;
   readonly tab = signal<DashTab>('schedule');
+  /** The calendar's colours, in the order a visit goes through them. */
+  readonly legend: readonly { state: string; key: string }[] = [
+    { state: 'unconfirmed', key: 'VISIT.UNCONFIRMED' },
+    { state: 'booked', key: 'VISIT.BOOKED' },
+    { state: 'lobby', key: 'VISIT.IN_LOBBY' },
+    { state: 'chair', key: 'VISIT.IN_CHAIR' },
+    { state: 'finished', key: 'VISIT.FINISHED' },
+    { state: 'noshow', key: 'VISIT.NO_SHOW' },
+  ];
   /** Patients due a recall, shown in the dashboard's own Recalls tab. */
   readonly recallKinds: readonly RecallKind[] = ['NO_VISIT_6M', 'NOTHING_SCHEDULED_1M', 'LOST_TO_FOLLOW_UP'];
   readonly recallKind = signal<RecallKind>('NO_VISIT_6M');

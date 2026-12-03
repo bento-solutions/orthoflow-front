@@ -39,8 +39,8 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
   standalone: true,
   imports: [NgTemplateOutlet, VisitChipComponent],
   template: `
-    <div class="pe-7 ps-[3.125rem]" [style.min-width.rem]="minWidth()">
-      <div class="relative h-3.5">
+    <div class="pe-7 ps-[3.125rem]" [class.large]="large()" [style.min-width.rem]="width()">
+      <div class="relative" [style.height.rem]="large() ? 1.25 : 0.875">
         @for (h of hours(); track h) {
           <span class="hour" [style.inset-inline-start.%]="pct(h)">{{ label(h) }}</span>
         }
@@ -52,7 +52,7 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
         @for (h of hours(); track h) { <span class="gridline" [style.inset-inline-start.%]="pct(h)"></span> }
         @if (nowPct() !== null) { <span class="now-line" [style.inset-inline-start.%]="nowPct()"></span> }
         @for (row of rows(); track row.id) {
-          <div class="relative h-[2.9375rem]">
+          <div class="relative" [style.height.rem]="large() ? 4.25 : 2.9375">
             <div class="row-label">
               <p class="truncate text-xs font-semibold">{{ row.label }}</p>
               @if (row.sub) { <p class="row-sub truncate">{{ row.sub }}</p> }
@@ -81,6 +81,11 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
     .row-label { position: absolute; inset-inline-start: -3.125rem; top: 50%; width: 2.875rem; transform: translateY(-50%); line-height: 1.2; }
     .row-sub { font-size: var(--text-3xs); color: rgb(var(--ink-900) / .45); }
     .slot { position: absolute; top: 50%; transform: translateY(-50%); }
+    /* The dashboard's larger day: taller rows and chips, larger labels. */
+    .large { --visit-chip-h: 3.5rem; --visit-chip-name: var(--text-md); --visit-chip-detail: var(--text-xs); }
+    .large .hour { font-size: var(--text-xs); }
+    .large .row-label p:first-child { font-size: var(--text-base); }
+    .large .row-sub { font-size: var(--text-2xs); }
   `],
 })
 export class DayTimelineComponent {
@@ -94,6 +99,8 @@ export class DayTimelineComponent {
   readonly now = input<number | null>(null);
   /** How wide the hours are drawn at least; a week of half-hour visits needs more room than a day. */
   readonly minWidth = input(47.5);
+  /** Taller rows and chips, and at least five rem per hour so short visits keep a readable name. */
+  readonly large = input(false);
   readonly pick = output<TimelineVisit>();
 
   protected readonly hours = computed(() => {
@@ -101,6 +108,7 @@ export class DayTimelineComponent {
     for (let h = this.dayStart(); h <= this.dayEnd(); h += 60) out.push(h);
     return out;
   });
+  protected readonly width = computed(() => this.large() ? Math.max(this.minWidth(), (this.hours().length - 1) * 5) : this.minWidth());
   protected readonly nowPct = computed(() => {
     const now = this.now();
     return now !== null && now >= this.dayStart() && now <= this.dayEnd() ? this.pct(now) : null;

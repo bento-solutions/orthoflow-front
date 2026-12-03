@@ -32,8 +32,8 @@ import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { FrontDesk, FrontDeskApi, WaitingEntry } from '../front-desk/front-desk-api.service';
 import { freeGaps } from '../front-desk/front-desk.component';
-import { FinanceApi, FinanceDashboard } from '../../core/services/finance-api.service';
-import { AnalyticsApi, GoalTracking } from '../../core/services/analytics-api.service';
+import { FinanceApi, FinanceDashboard, ProductionSeries, SeriesBucket } from '../../core/services/finance-api.service';
+import { AnalyticsApi, ChairUtilization, ClinicalKpis, GoalTracking } from '../../core/services/analytics-api.service';
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
 import { PageLabelService } from '../../core/services/page-label.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -228,7 +228,7 @@ const timeOf = (iso: string | undefined) => {
             </div>
             <div class="min-w-0 flex-1">
               @if (trendPoints().length) {
-                <app-lollipop-chart [points]="trendPoints()" [current]="trendCurrent()" [label]="'DASH.PRODUCTION_BY_MONTH' | translate" />
+                <app-lollipop-chart [points]="trendPoints()" [current]="trendCurrent()" [label]="trendLabel() | translate" />
               }
             </div>
           </div>
@@ -236,25 +236,32 @@ const timeOf = (iso: string | undefined) => {
 
         @if (board(); as b) {
           <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]">
-            <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [subtitle]="'DASH.CHAIRS_SUB' | translate: { count: b.kpis?.chairsTotal ?? 0 }" expandTo="/front-desk" />
+            <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [subtitle]="chairLoad() ? ('DASH.CHAIRS_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.CHAIRS_SUB' | translate: { count: b.kpis?.chairsTotal ?? 0 })" expandTo="/front-desk" />
             <div class="mt-2 flex min-h-0 flex-1 gap-4">
               <div class="shrink-0 pt-4">
                 <div class="h-[1.125rem]"></div>
-                <p class="hero-figure mt-2.5">{{ occupancy() }}%</p>
-                <p class="caption mt-3 max-w-[8rem] leading-snug">{{ 'DASH.CHAIRS_NOW' | translate: { busy: b.kpis?.chairsOccupied ?? 0, total: b.kpis?.chairsTotal ?? 0 } }}</p>
+                <p class="hero-figure mt-2.5">{{ chairHero() }}%</p>
+                <p class="caption mt-3 max-w-[8rem] leading-snug">
+                  @if (chairLoad(); as u) {
+                    {{ 'DASH.CHAIRS_BOOKED' | translate: { booked: hours(u.bookedMinutes / (u.chairs.length || 1)), open: hours(u.openMinutesPerChair) } }}
+                  } @else {
+                    {{ 'DASH.CHAIRS_NOW' | translate: { busy: b.kpis?.chairsOccupied ?? 0, total: b.kpis?.chairsTotal ?? 0 } }}
+                  }
+                </p>
               </div>
               <div class="ms-auto grid w-[58%] gap-3 pt-2" [style.grid-template-columns]="'repeat(' + chairColumns().length + ', minmax(0, 1fr))'">
                 @for (c of chairColumns(); track c.chairId) {
                   <div class="flex min-w-0 flex-col border-s-[1.5px] ps-2" [class.border-ink-900]="c.occupied" [class.border-ink-300]="!c.occupied">
                     <p class="caption truncate">{{ c.name }}</p>
                     <p class="mt-0.5 truncate text-[1.1875rem] font-medium leading-tight tracking-[-0.02em]">
-                      @if (c.occupied) { {{ c.minutes ?? 0 }}<span class="text-xs font-normal"> {{ 'DASHBOARD.MIN' | translate }}</span> } @else { — }
+                      @if (c.load !== null) { {{ c.load }}<span class="text-xs font-normal">%</span> }
+                      @else if (c.occupied) { {{ c.minutes ?? 0 }}<span class="text-xs font-normal"> {{ 'DASHBOARD.MIN' | translate }}</span> } @else { — }
                     </p>
                     <p class="mt-0.5 flex items-center gap-1 text-3xs text-ink-500">
                       @if (c.occupied) { <span class="h-1 w-1 shrink-0 rounded-full bg-ember"></span> }
                       <span class="truncate">{{ c.occupied ? c.patientName : ('FD.FREE' | translate) }}</span>
                     </p>
-                    <app-barcode-strip [value]="c.occupied ? 1 : 0" class="mt-auto h-[2.875rem]" />
+                    <app-barcode-strip [value]="c.load !== null ? c.load / 100 : (c.occupied ? 1 : 0)" class="mt-auto h-[2.875rem]" />
                   </div>
                 }
               </div>
@@ -263,7 +270,7 @@ const timeOf = (iso: string | undefined) => {
         }
 
         <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:row-span-2" data-tour="dash-kpis">
-          <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="'DASH.KPI_SUB' | translate" expandTo="/patients" />
+          <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="clinical() ? ('DASH.KPI_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.KPI_SUB' | translate)" expandTo="/patients" />
           <div class="mx-auto mt-4 aspect-[250/210] w-full max-w-[18rem]">
             <app-radar-chart [axes]="radarAxes()" />
           </div>
@@ -275,7 +282,10 @@ const timeOf = (iso: string | undefined) => {
               </a>
             }
           </div>
-          <p class="caption mt-auto pt-4">{{ 'DASH.KPI_NOTE' | translate }}</p>
+          <p class="caption mt-auto pt-4">
+            @if (clinical(); as k) { {{ 'DASH.KPI_NOTE_RANGE' | translate: { visits: k.visitsBooked, quotes: k.quotesDecided } }} }
+            @else { {{ 'DASH.KPI_NOTE' | translate }} }
+          </p>
           <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-4 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
         </section>
 
@@ -444,7 +454,8 @@ export class DashboardComponent implements OnInit {
   private refreshDashboard(silent: boolean): void {
     this.directory.kpis().then((k) => this.patientKpis.set(k)).catch(() => undefined);
     this.scheduleService.refreshAppointments(undefined, { silent });
-    this.refreshSteel();
+    // The first load is the effects' in setUpSteel, which wait for the permissions.
+    if (silent) this.refreshSteel();
   }
 
   // ── Steel dashboard: today, production, chairs, money ────────────────
@@ -474,8 +485,12 @@ export class DashboardComponent implements OnInit {
   readonly waitlist = signal<WaitingEntry[]>([]);
   /** The money figures of the chosen period. */
   readonly finance = signal<FinanceDashboard | null>(null);
-  /** The year so far, for the month-by-month production trend. */
-  private readonly yearFinance = signal<FinanceDashboard | null>(null);
+  /** Production per hour (today), per day (this week) or per month (this year), for the lollipop chart. */
+  private readonly series = signal<ProductionSeries | null>(null);
+  /** Booked against open minutes per chair over the chosen period. Null without ANALYTICS_VIEW. */
+  readonly chairLoad = signal<ChairUtilization | null>(null);
+  /** Quote acceptance and visit rates over the chosen period. Null without ANALYTICS_VIEW. */
+  readonly clinical = signal<ClinicalKpis | null>(null);
   private readonly goals = signal<GoalTracking | null>(null);
   private readonly clock = signal(new Date());
 
@@ -501,30 +516,65 @@ export class DashboardComponent implements OnInit {
       const ctl = this.rangeCtl();
       untracked(() => this.pageLabel.setControls(ctl ?? null));
     });
+    // Both run again once /me has answered: right after sign-in the permissions are not known yet.
+    effect(() => {
+      this.permissions.permissions();
+      untracked(() => this.loadBoard());
+    });
     effect(() => {
       this.range();
+      this.permissions.permissions();
       untracked(() => this.loadFinance());
     });
   }
 
   private refreshSteel(): void {
+    this.loadBoard();
+    this.loadFinance();
+  }
+
+  private loadBoard(): void {
     if (this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) {
       this.frontDeskApi.board().then((b) => this.board.set(b)).catch(() => undefined);
       this.frontDeskApi.waitingList()
         .then((list) => this.waitlist.set(list.filter((w) => !w.status || w.status === 'WAITING')))
         .catch(() => undefined);
     }
-    this.loadFinance();
+  }
+
+  /** The whole chosen period: today, Monday to Sunday, or the first to the last of the month. */
+  private period(now = new Date()): { from: Date; to: Date } {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const to = new Date(from);
+    if (this.range() === 'week') {
+      from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+      to.setTime(from.getTime());
+      to.setDate(from.getDate() + 6);
+    }
+    if (this.range() === 'month') {
+      from.setDate(1);
+      to.setMonth(to.getMonth() + 1, 0);
+    }
+    return { from, to };
   }
 
   private loadFinance(): void {
-    if (!this.permissions.can('FINANCE_VIEW')) return;
+    const range = this.range();
     const now = new Date();
-    const from = new Date(now);
-    if (this.range() === 'week') from.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    if (this.range() === 'month') from.setDate(1);
-    this.financeApi.dashboard(isoDay(from), isoDay(now)).then((f) => this.finance.set(f)).catch(() => undefined);
-    this.financeApi.dashboard(`${now.getFullYear()}-01-01`, isoDay(now)).then((f) => this.yearFinance.set(f)).catch(() => undefined);
+    const { from, to } = this.period(now);
+    // Each answer is kept only while its range is still the chosen one.
+    const keep = <T>(set: (v: T | null) => void) => (v: T | null) => { if (this.range() === range) set(v); };
+    if (this.permissions.can('ANALYTICS_VIEW')) {
+      this.analyticsApi.chairUtilization(isoDay(from), isoDay(to)).then(keep((v) => this.chairLoad.set(v))).catch(() => this.chairLoad.set(null));
+      this.analyticsApi.clinicalKpis(isoDay(from), isoDay(to)).then(keep((v) => this.clinical.set(v))).catch(() => this.clinical.set(null));
+    }
+    if (!this.permissions.can('FINANCE_VIEW')) return;
+    // Money is counted to date; the chart shows the whole period, what is still to come as hollow marks.
+    this.financeApi.dashboard(isoDay(from), isoDay(now)).then(keep((f) => this.finance.set(f))).catch(() => undefined);
+    const bucket: SeriesBucket = range === 'today' ? 'HOUR' : range === 'week' ? 'DAY' : 'MONTH';
+    const seriesFrom = range === 'month' ? `${now.getFullYear()}-01-01` : isoDay(from);
+    const seriesTo = range === 'month' ? `${now.getFullYear()}-12-31` : isoDay(to);
+    this.financeApi.productionSeries(seriesFrom, seriesTo, bucket).then(keep((v) => this.series.set(v))).catch(() => this.series.set(null));
     this.analyticsApi.goalTracking(now.getFullYear()).then((g) => this.goals.set(g)).catch(() => undefined);
   }
 
@@ -735,7 +785,19 @@ export class DashboardComponent implements OnInit {
     return k?.chairsTotal ? Math.round(((k.chairsOccupied ?? 0) / k.chairsTotal) * 100) : 0;
   });
 
-  readonly chairColumns = computed(() => (this.board()?.chairs ?? []).slice(0, 6));
+  /** Utilization over the period when it can be read, otherwise the share of chairs taken right now. */
+  readonly chairHero = computed(() => this.chairLoad()?.utilizationPercent ?? this.occupancy());
+
+  /** Each chair's live state, with its utilization over the period when there is one. */
+  readonly chairColumns = computed(() => {
+    const loads = new Map((this.chairLoad()?.chairs ?? []).map((c) => [c.chairId, c.utilizationPercent ?? 0]));
+    return (this.board()?.chairs ?? []).slice(0, 6).map((c) => ({ ...c, load: this.chairLoad() ? (loads.get(c.chairId) ?? 0) : null }));
+  });
+
+  /** Minutes as hours, one decimal at most. */
+  hours(minutes: number): string {
+    return new Intl.NumberFormat(this.locale(), { maximumFractionDigits: 1 }).format((minutes ?? 0) / 60);
+  }
 
   // ── Production and money ─────────────────────────────────────────────
 
@@ -747,7 +809,7 @@ export class DashboardComponent implements OnInit {
     return new Intl.NumberFormat(this.locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(amount ?? 0);
   }
 
-  private readonly rangeLabel = computed(() => {
+  readonly rangeLabel = computed(() => {
     this.lang();
     return this.t(this.ranges.find((r) => r.value === this.range())!.key);
   });
@@ -784,14 +846,53 @@ export class DashboardComponent implements OnInit {
       : this.t('DASH.PRODUCED', { range: this.rangeLabel().toLowerCase() });
   });
 
-  /** Production month by month this year; the current month is the ink stem. */
-  readonly trendPoints = computed<LollipopPoint[]>(() => (this.yearFinance()?.trend ?? []).map((p) => {
-    const [year, month] = (p.month ?? '').split('-').map(Number);
-    const label = year && month ? new Intl.DateTimeFormat(this.locale(), { month: 'narrow' }).format(new Date(year, month - 1, 1)) : (p.month ?? '');
-    return { label, value: p.production ?? 0, display: this.compact(p.production) };
-  }));
+  /**
+   * The series' buckets as lollipops: hours of the clinic's day (widened to any hour that billed),
+   * the days of the week, or the months of the year. Each carries its start so the current one can be found.
+   */
+  private readonly trendBuckets = computed(() => {
+    const s = this.series();
+    if (!s) return [];
+    const points = s.points.map((p) => {
+      const [date, time] = (p.start ?? '').split('T');
+      const [y, m, d] = date.split('-').map(Number);
+      const hour = time ? Number(time.slice(0, 2)) : 0;
+      return { at: new Date(y, m - 1, d, hour), production: p.production ?? 0 };
+    });
+    if (s.bucket !== 'HOUR') return points;
+    const { start, end } = this.dayBounds();
+    return points.filter((p) => (p.at.getHours() >= Math.floor(start / 60) && p.at.getHours() < Math.ceil(end / 60)) || p.production > 0);
+  });
 
-  readonly trendCurrent = computed(() => Math.max(0, this.trendPoints().length - 1));
+  readonly trendPoints = computed<LollipopPoint[]>(() => {
+    const bucket = this.series()?.bucket;
+    const locale = this.locale();
+    const fmt = bucket === 'HOUR' ? null
+      : new Intl.DateTimeFormat(locale, bucket === 'DAY' ? { weekday: 'narrow' } : { month: 'narrow' });
+    return this.trendBuckets().map((p) => ({
+      label: fmt ? fmt.format(p.at) : String(p.at.getHours()),
+      value: p.production,
+      display: this.compact(p.production),
+    }));
+  });
+
+  /** The bucket holding now; -1 when the series starts later, its length when it ended earlier. */
+  readonly trendCurrent = computed(() => {
+    const bucket = this.series()?.bucket;
+    const now = this.clock();
+    const same = (a: Date) => bucket === 'HOUR' ? a.toDateString() === now.toDateString() && a.getHours() === now.getHours()
+      : bucket === 'DAY' ? a.toDateString() === now.toDateString()
+        : a.getFullYear() === now.getFullYear() && a.getMonth() === now.getMonth();
+    const buckets = this.trendBuckets();
+    const i = buckets.findIndex((b) => same(b.at));
+    if (i >= 0) return i;
+    return buckets.length && buckets[0].at > now ? -1 : buckets.length;
+  });
+
+  readonly trendLabel = computed(() => {
+    const bucket = this.series()?.bucket;
+    return bucket === 'HOUR' ? 'DASH.PRODUCTION_BY_HOUR' : bucket === 'DAY' ? 'DASH.PRODUCTION_BY_DAY' : 'DASH.PRODUCTION_BY_MONTH';
+  });
 
   readonly financeSub = computed(() => {
     this.lang();
@@ -814,11 +915,23 @@ export class DashboardComponent implements OnInit {
     const past = held.filter((a) => +new Date(a.dateTime) < now);
     const k = this.patientKpis();
     const active = k?.active ?? 0;
+    const followed = { label: this.t('DASH.KPI_FOLLOWED'), value: rate(active - (k?.activeWithoutUpcoming ?? 0), active) };
+    const c = this.clinical();
+    if (c) {
+      // Counted by the server over the chosen period; a rate with nothing to count is drawn at zero.
+      return [
+        { label: this.t('DASH.KPI_ACCEPTED'), value: c.acceptancePercent ?? 0 },
+        { label: this.t('DASH.KPI_CONFIRMED'), value: c.confirmationPercent ?? 0 },
+        { label: this.t('DASH.KPI_ATTENDED'), value: c.attendancePercent ?? 0 },
+        { label: this.t('DASH.KPI_COMPLETED'), value: c.completionPercent ?? 0 },
+        followed,
+      ];
+    }
     return [
       { label: this.t('DASH.KPI_CONFIRMED'), value: rate(held.filter((a) => a.status !== 'SCHEDULED' && a.status !== 'NO_SHOW').length, held.length) },
       { label: this.t('DASH.KPI_ATTENDED'), value: rate(past.filter((a) => a.status !== 'NO_SHOW').length, past.length) },
       { label: this.t('DASH.KPI_COMPLETED'), value: rate(past.filter((a) => a.status === 'COMPLETED').length, past.length) },
-      { label: this.t('DASH.KPI_FOLLOWED'), value: rate(active - (k?.activeWithoutUpcoming ?? 0), active) },
+      followed,
       { label: this.t('DASH.KPI_ACTIVE'), value: rate(active, k?.total ?? 0) },
     ];
   });

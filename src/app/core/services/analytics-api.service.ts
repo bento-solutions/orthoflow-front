@@ -19,6 +19,8 @@ export type StatementInput = Req<'ValidateRequest'>;
 export type PayoutInput = Req<'PayoutRequest'>;
 export type ProcedureActivity = Wire<'ProcedureActivity'>;
 export type DoctorTime = Wire<'DoctorTime'>;
+export type ChairUtilization = Wire<'ChairUtilization'>;
+export type ClinicalKpis = Wire<'ClinicalKpis'>;
 export type IncomeStatement = Wire<'IncomeStatement'>;
 export type GoalInputs = Req<'GoalInputs'>;
 export type GoalPlan = Wire<'GoalPlan'>;
@@ -113,6 +115,14 @@ export class AnalyticsApi {
   }
   goalPlan(inputs: GoalInputs): Promise<GoalPlan> {
     return this.post('/analytics/goals/plan', inputs);
+  }
+  /** Booked against open minutes per chair over the period. */
+  chairUtilization(from: string, to: string): Promise<ChairUtilization> {
+    return this.get('/analytics/chair-utilization', { from, to });
+  }
+  /** Quote acceptance and visit confirmation, attendance and completion over the period. */
+  clinicalKpis(from: string, to: string): Promise<ClinicalKpis> {
+    return this.get('/analytics/clinical-kpis', { from, to });
   }
   goalTracking(year: number): Promise<GoalTracking> {
     return this.get(`/analytics/goals/${year}`);

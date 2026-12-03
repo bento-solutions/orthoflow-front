@@ -16,6 +16,8 @@ export type CollectionsReport = Wire<'CollectionsReport'>;
 export type CashClosing = Wire<'CashClosing'>;
 export type CloseCashInput = Req<'CloseCash'>;
 export type FinanceDashboard = Wire<'FinanceDashboard'>;
+export type ProductionSeries = Wire<'ProductionSeries'>;
+export type SeriesBucket = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH';
 export type DebtSummary = Wire<'DebtSummary'>;
 export type DebtRow = Wire<'DebtRow'>;
 export type Cheque = Wire<'ChequeView'>;
@@ -85,6 +87,10 @@ export class FinanceApi {
   }
   dashboard(from: string, to: string): Promise<FinanceDashboard> {
     return this.get('/finance/dashboard', { from, to });
+  }
+  /** Production and collections per hour, day, week or month; every bucket of the range is present. */
+  productionSeries(from: string, to: string, bucket: SeriesBucket): Promise<ProductionSeries> {
+    return this.get('/finance/production-series', { from, to, bucket });
   }
   debts(query: { from?: string; to?: string; debtOnly?: boolean; search?: string; sort?: string }): Promise<DebtSummary> {
     return this.get('/finance/debts', query);

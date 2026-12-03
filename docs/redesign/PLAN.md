@@ -356,11 +356,11 @@ With eight or nine tabs the row scrolls horizontally on narrow screens; the acti
 | Waitlist, Recalls, No-shows counts | `GET /scheduling/waiting-list`, `GET /recalls/{kind}`, appointment status | existing endpoint |
 | Open slots on the timeline | opening hours + appointments, computed in the browser | existing endpoint |
 | Production vs goal (percentage) | `GET /finance/dashboard` (`production`) + `GET /analytics/goals/{year}` (`monthlyTarget`) | existing endpoint, month level only; card is hidden without `FINANCE_VIEW` |
-| Production lollipop by hour / day | finance dashboard trend is monthly only | **needs backend change**: add `GET /finance/production-series?from&to&bucket=HOUR\|DAY\|WEEK` returning amount per bucket. Additive. |
+| Production lollipop by hour / day | finance dashboard trend is monthly only | done 3 Dec 2026: `GET /finance/production-series?from&to&bucket=HOUR\|DAY\|WEEK\|MONTH` (backend `new-design` 679f017); today by hour, week by day, month shows the year by month |
 | Daily production target | goals are monthly | no real source: show the month target and month-to-date, or derive a day target as month target over working days. Propose the first. |
-| Chair utilization per chair | chairs and appointments exist, no aggregate | **needs backend change**: add `GET /analytics/chair-utilization?from&to` returning booked and open minutes per chair from appointments and opening hours. Additive. |
+| Chair utilization per chair | chairs and appointments exist, no aggregate | done 3 Dec 2026: `GET /analytics/chair-utilization?from&to` (backend `new-design` 679f017); needs `ANALYTICS_VIEW`, otherwise the card shows live occupancy as before |
 | Chair utilization target (75%) | none | no real source, propose dropping the target line |
-| KPI radar: Acceptance | quotes have accept and refuse | **needs backend change**: one endpoint `GET /analytics/clinical-kpis?from&to` |
+| KPI radar: Acceptance | quotes have accept and refuse | done 3 Dec 2026: `GET /analytics/clinical-kpis?from&to` (backend `new-design` 679f017); acceptance, confirmation, attendance, completion; needs `ANALYTICS_VIEW`, otherwise the radar counts the loaded schedule as before |
 | KPI radar: Recall | recalls and appointments | same endpoint |
 | KPI radar: Completed | treatment status | same endpoint |
 | KPI radar: Conversion | no definition in the ERP | no real source, propose replacing with confirmation rate (confirmed over scheduled) |

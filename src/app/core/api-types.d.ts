@@ -116,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/chair-utilization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["chairUtilization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/clinical-kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicalKpis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/doctor-time": {
         parameters: {
             query?: never;
@@ -1214,6 +1246,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["attachReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/production-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productionSeries"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6339,6 +6387,17 @@ export interface components {
             id?: string;
             name?: string;
         };
+        ChairLoad: {
+            /** Format: int64 */
+            bookedMinutes?: number;
+            /** Format: uuid */
+            chairId?: string;
+            name?: string;
+            /** Format: int64 */
+            openMinutes?: number;
+            /** Format: int32 */
+            utilizationPercent?: number;
+        };
         ChairRequest: {
             active?: boolean;
             /** Format: int32 */
@@ -6349,6 +6408,21 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+        };
+        ChairUtilization: {
+            /** Format: int64 */
+            bookedMinutes?: number;
+            chairs?: components["schemas"]["ChairLoad"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int64 */
+            openMinutesPerChair?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            unassignedMinutes?: number;
+            /** Format: int32 */
+            utilizationPercent?: number;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -6442,6 +6516,34 @@ export interface components {
             receiptId?: string;
             /** @enum {string} */
             status?: "PENDING" | "DEPOSITED" | "CASHED" | "REJECTED";
+        };
+        ClinicalKpis: {
+            /** Format: int32 */
+            acceptancePercent?: number;
+            /** Format: int32 */
+            attendancePercent?: number;
+            /** Format: int32 */
+            completionPercent?: number;
+            /** Format: int32 */
+            confirmationPercent?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: int64 */
+            noShows?: number;
+            /** Format: int64 */
+            quotesAccepted?: number;
+            /** Format: int64 */
+            quotesDecided?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            visitsBooked?: number;
+            /** Format: int64 */
+            visitsCompleted?: number;
+            /** Format: int64 */
+            visitsConfirmed?: number;
+            /** Format: int64 */
+            visitsPast?: number;
         };
         ClinicalNoteResponse: {
             /** Format: uuid */
@@ -9126,6 +9228,20 @@ export interface components {
             treatmentId?: string;
             treatmentName?: string;
         };
+        ProductionPoint: {
+            collections?: number;
+            production?: number;
+            start?: string;
+        };
+        ProductionSeries: {
+            /** @enum {string} */
+            bucket?: "HOUR" | "DAY" | "WEEK" | "MONTH";
+            /** Format: date */
+            from?: string;
+            points?: components["schemas"]["ProductionPoint"][];
+            /** Format: date */
+            to?: string;
+        };
         Profile: {
             address?: string;
             city?: string;
@@ -11072,6 +11188,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserInvite"];
+                };
+            };
+        };
+    };
+    chairUtilization: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChairUtilization"];
+                };
+            };
+        };
+    };
+    clinicalKpis: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClinicalKpis"];
                 };
             };
         };
@@ -13115,6 +13277,30 @@ export interface operations {
                     "*/*": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    productionSeries: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                bucket?: "HOUR" | "DAY" | "WEEK" | "MONTH";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductionSeries"];
                 };
             };
         };

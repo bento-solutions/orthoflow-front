@@ -756,7 +756,12 @@
       "SCHEDULED": "Rendez-vous planifié.",
       "DELETED": "Rendez-vous supprimé.",
       "DELETE_FAILED": "Le rendez-vous n'a pas pu être supprimé. Veuillez réessayer."
-    }
+    },
+    "COLOR_BY": "Couleur",
+    "COLOR_PRACTITIONER": "praticien",
+    "COLOR_TYPE": "type de rendez-vous",
+    "COLOR_STATE": "état",
+    "LEGEND": "Signification des couleurs"
   },
   "ONBOARDING": {
     "WELCOME_TITLE": "Personnalisons OrthoFlow",

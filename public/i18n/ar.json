@@ -756,7 +756,12 @@
       "SCHEDULED": "تمت جدولة الموعد.",
       "DELETED": "تم حذف الموعد.",
       "DELETE_FAILED": "تعذر حذف الموعد. يرجى المحاولة مرة أخرى."
-    }
+    },
+    "COLOR_BY": "اللون",
+    "COLOR_PRACTITIONER": "الطبيب",
+    "COLOR_TYPE": "نوع الموعد",
+    "COLOR_STATE": "الحالة",
+    "LEGEND": "معنى الألوان"
   },
   "ONBOARDING": {
     "WELCOME_TITLE": "لننمط OrthoFlow",

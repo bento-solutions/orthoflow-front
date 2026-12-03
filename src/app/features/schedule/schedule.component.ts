@@ -17,7 +17,8 @@ import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService, APPOINTMENT_STATUSES, AppointmentType } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
 import { pollEvery } from '../../core/services/live-refresh';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { DialogDirective } from '../../shared/ui/dialog.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
@@ -63,6 +64,11 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                 <option [value]="p.id">{{ p.displayName }}</option>
               }
             </select>
+            <select class="filter-select" [attr.aria-label]="'SCHEDULE.COLOR_BY' | translate" [value]="colorBy()" (change)="setColorBy($any($event.target).value)">
+              @for (m of colorModes; track m) {
+                <option [value]="m" [selected]="colorBy() === m">{{ 'SCHEDULE.COLOR_BY' | translate }} : {{ 'SCHEDULE.COLOR_' + m.toUpperCase() | translate }}</option>
+              }
+            </select>
             <div class="search-box">
               <app-icon class="mi" name="search" size="1em" />
               <input [attr.aria-label]="'SCHEDULE.FILTER_PLACEHOLDER' | translate" type="text" [placeholder]="'SCHEDULE.FILTER_PLACEHOLDER' | translate" (input)="onPatientFilter($event)" />
@@ -71,7 +77,13 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
         </div>
       </header>
 
-      <div class="calendar-body">
+      <ul class="legend" [class.by-tint]="colorBy() !== 'state'" [attr.aria-label]="'SCHEDULE.LEGEND' | translate">
+        @for (l of legend(); track l.label) {
+          <li><span class="swatch" [attr.data-tint]="l.tint" [attr.data-status]="l.status"></span>{{ l.label }}</li>
+        }
+      </ul>
+
+      <div class="calendar-body" [attr.data-color-by]="colorBy()">
         @switch (view()) {
           @case ('month') {
             <div class="month-view">
@@ -108,6 +120,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                           class="event-pill"
                           [class]="'event-pill ' + event.type.toLowerCase()"
                           [attr.data-status]="event.status"
+                        [attr.data-tint]="tintOf(event)"
                           [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                           [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                           [style.box-shadow]="barShadow(event)"
@@ -170,6 +183,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                         [attr.title]="eventTitle(event)"
                         [class]="event.type.toLowerCase()"
                         [attr.data-status]="event.status"
+                        [attr.data-tint]="tintOf(event)"
                           [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                         [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                         [class.dragging]="draggingId() === event.id"
@@ -226,6 +240,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                     [attr.title]="eventTitle(event)"
                     [class]="event.type.toLowerCase()"
                     [attr.data-status]="event.status"
+                        [attr.data-tint]="tintOf(event)"
                           [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                     [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                     [class.dragging]="draggingId() === event.id"
@@ -608,6 +623,33 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .event-pill[data-status='IN_CHAIR'], .day-event-card[data-status='IN_CHAIR'] { background: var(--surface-inverse); color: var(--text-inverse); box-shadow: none; }
     .event-pill[data-status='COMPLETED'], .day-event-card[data-status='COMPLETED'] { background: rgb(var(--ink-900) / 0.05); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
     .event-pill[data-status='NO_SHOW'], .day-event-card[data-status='NO_SHOW'] { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
+
+    /* Colour by practitioner or by type: the fill is one of five theme tints, and the state is carried by
+       shape instead: ember outline for unconfirmed, a bar at the start for the waiting room (ember) and the
+       chair (ink), faded for finished, hatched for a no-show. */
+    [data-tint='0'] { --tint: rgb(var(--periwinkle) / 0.6); }
+    [data-tint='1'] { --tint: rgb(var(--butter) / 0.6); }
+    [data-tint='2'] { --tint: rgb(var(--steel) / 0.45); }
+    [data-tint='3'] { --tint: rgb(var(--ember) / 0.22); }
+    [data-tint='4'] { --tint: rgb(var(--ink-900) / 0.1); }
+    .event-pill[data-tint], .day-event-card[data-tint] { background-color: var(--tint); color: var(--text); box-shadow: none; border-inline-start: 4px solid transparent; }
+    .event-pill[data-tint][data-status='SCHEDULED'], .day-event-card[data-tint][data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .event-pill[data-tint][data-status='ARRIVED'], .day-event-card[data-tint][data-status='ARRIVED'] { border-inline-start-color: rgb(var(--ember)); font-weight: 600; }
+    .event-pill[data-tint][data-status='IN_CHAIR'], .day-event-card[data-tint][data-status='IN_CHAIR'] { border-inline-start-color: var(--surface-inverse); font-weight: 600; }
+    .event-pill[data-tint][data-status='COMPLETED'], .day-event-card[data-tint][data-status='COMPLETED'] { opacity: 0.45; }
+    .event-pill[data-tint][data-status='NO_SHOW'], .day-event-card[data-tint][data-status='NO_SHOW'] { background-image: var(--hatch); color: rgb(var(--ink-900) / 0.45); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin: 0; padding: 0.375rem 1.25rem; list-style: none; border-bottom: 1px solid var(--border); font-size: var(--text-xs); color: rgb(var(--ink-500)); }
+    .legend li { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+    .swatch { width: 0.875rem; height: 0.875rem; border-radius: var(--radius-xs); background: var(--tint, var(--surface-raised)); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 0 solid transparent; box-sizing: border-box; }
+    .swatch[data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .swatch[data-status='COMPLETED'] { background: rgb(var(--ink-900) / 0.08); box-shadow: none; }
+    .swatch[data-status='NO_SHOW'] { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); box-shadow: none; }
+    .legend .swatch[data-status='ARRIVED'] { background: rgb(var(--periwinkle)); box-shadow: none; }
+    .legend .swatch[data-status='IN_CHAIR'] { background: var(--surface-inverse); box-shadow: none; }
+    .legend.by-tint .swatch[data-status='ARRIVED'] { background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 4px solid rgb(var(--ember)); }
+    .legend.by-tint .swatch[data-status='IN_CHAIR'] { background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 4px solid var(--surface-inverse); }
+
     .status-late { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)) !important; background: var(--surface-raised) !important; color: var(--text) !important; }
     .status-cancelled { background-color: rgb(var(--ink-900) / 0.05) !important; background-image: var(--hatch) !important; color: rgb(var(--ink-900) / 0.45) !important; box-shadow: none !important; text-decoration: line-through; }
     .status-flag { display: inline-block; font-size: var(--text-3xs); font-weight: 500; padding: 1px 6px; border-radius: var(--radius-full); margin-inline-start: 4px; text-decoration: none; }
@@ -1067,7 +1109,58 @@ export class ScheduleComponent {
   }
 
   /** A bar on the leading edge in the practitioner's colour, so a column of mixed doctors reads at a glance. */
+  // ── What the colour of a visit says ──────────────────────────────────
+
+  readonly colorModes = ['practitioner', 'type', 'state'] as const;
+  /** The person's own choice, kept on this device. */
+  colorBy = signal<'practitioner' | 'type' | 'state'>(this.storedColorBy());
+
+  private storedColorBy(): 'practitioner' | 'type' | 'state' {
+    try {
+      const v = localStorage.getItem('orthoflow.schedule.colorBy');
+      return v === 'type' || v === 'state' ? v : 'practitioner';
+    } catch {
+      return 'practitioner';
+    }
+  }
+
+  setColorBy(value: string): void {
+    const mode = value === 'type' || value === 'state' ? value : 'practitioner';
+    this.colorBy.set(mode);
+    try { localStorage.setItem('orthoflow.schedule.colorBy', mode); } catch { /* private browsing: the choice lasts the visit */ }
+  }
+
+  /** Which of the five tints a visit takes: its practitioner's or its type's place in the list. Null when colour says the state. */
+  tintOf(event: Appointment): number | null {
+    const mode = this.colorBy();
+    if (mode === 'state') return null;
+    const index = mode === 'practitioner'
+      ? this.practitioners.active().findIndex(p => p.id === event.practitionerId)
+      : this.config.types().findIndex(t => t.id === event.appointmentTypeId);
+    return index < 0 ? 4 : index % 5;
+  }
+
+  legend = computed<{ label: string; tint: number | null; status: string | null }[]>(() => {
+    const mode = this.colorBy();
+    this.lang();
+    const marks = [
+      { label: this.translate.instant('VISIT.UNCONFIRMED'), tint: null, status: 'SCHEDULED' },
+      { label: this.translate.instant('VISIT.IN_LOBBY'), tint: null, status: 'ARRIVED' },
+      { label: this.translate.instant('VISIT.IN_CHAIR'), tint: null, status: 'IN_CHAIR' },
+      { label: this.translate.instant('VISIT.FINISHED'), tint: null, status: 'COMPLETED' },
+      { label: this.translate.instant('VISIT.NO_SHOW'), tint: null, status: 'NO_SHOW' },
+    ];
+    if (mode === 'state') return [{ label: this.translate.instant('VISIT.BOOKED'), tint: null, status: 'CONFIRMED' }, ...marks];
+    const tints = mode === 'practitioner'
+      ? this.practitioners.active().map((p, i) => ({ label: p.displayName, tint: i % 5, status: null }))
+      : this.config.types().map((t, i) => ({ label: this.config.label(t), tint: i % 5, status: null }));
+    return [...tints, ...marks];
+  });
+
+  private readonly lang = toSignal(this.translate.onLangChange.pipe(map(e => e.lang)), { initialValue: this.translate.currentLang });
+
   barShadow(event: Appointment): string {
+    if (this.colorBy() !== 'state') return '';
     const color = event.practitionerColor || event.typeColor;
     if (!color) return '';
     return `inset ${this.translate.currentLang === 'ar' ? '-' : ''}4px 0 0 ${color}`;

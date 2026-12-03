@@ -756,7 +756,12 @@
       "SCHEDULED": "Appointment scheduled.",
       "DELETED": "Appointment deleted.",
       "DELETE_FAILED": "Could not delete the appointment. Please try again."
-    }
+    },
+    "COLOR_BY": "Colour",
+    "COLOR_PRACTITIONER": "practitioner",
+    "COLOR_TYPE": "visit type",
+    "COLOR_STATE": "state",
+    "LEGEND": "What the colours mean"
   },
   "ONBOARDING": {
     "WELCOME_TITLE": "Let's personalize OrthoFlow",

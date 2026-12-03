@@ -1,7 +1,8 @@
 import { ApplicationConfig, Injector, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { TitleStrategy, provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { firstValueFrom, timeout } from 'rxjs';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
@@ -12,6 +13,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { uploadProgressInterceptor } from './core/uploads/upload-progress';
 import { TranslatedTitleStrategy } from './core/services/page-title.strategy';
 import { installVoiceTestHook } from './core/voice/testing/voice-test-hook';
+import { LanguageService } from './core/services/language.service';
 import { environment } from '../environments/environment';
 
 registerLocaleData(localeFr);
@@ -35,6 +37,15 @@ export const appConfig: ApplicationConfig = {
     // Development builds only: drives the voice pipeline without a microphone.
     // The condition is a build-time constant, so a production bundle drops it.
     ...(environment.production ? [] : [provideAppInitializer(() => { installVoiceTestHook(inject(Injector)); })]),
+    // The app starts once the chosen language's file has arrived. ngx-translate sets the current
+    // language before its file is loaded, so anything translated with instant() during the first
+    // render got the raw key (the dashboard greeting showed DASH.GREETING_EVENING), and the later
+    // onLangChange carried the same language, so signals keyed on it never ran again.
+    // Capped so a slow or failed request never keeps the app from starting.
+    provideAppInitializer(() => {
+      const lang = inject(LanguageService).currentLang();
+      return firstValueFrom(inject(TranslateService).use(lang).pipe(timeout(6000))).then(() => undefined, () => undefined);
+    }),
     provideRouter(routes),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withInterceptors([authInterceptor, uploadProgressInterceptor])),

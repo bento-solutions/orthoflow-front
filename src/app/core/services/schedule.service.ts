@@ -13,6 +13,8 @@ export class ScheduleService {
   private loadingSignal = signal<boolean>(false);
   private errorSignal = signal<string | null>(null);
   private chairsSignal = signal<Chair[]>([]);
+  /** The default window's request while it runs. */
+  private defaultLoad: Promise<void> | null = null;
 
   appointments = computed(() => this.appointmentsSignal());
   loading = computed(() => this.loadingSignal());
@@ -33,28 +35,39 @@ export class ScheduleService {
    * filtered client-side to render a single day (audit II.8/VI.4). Pass an
    * explicit range for a narrower or wider fetch.
    */
-  refreshAppointments(range?: { from: Date; to: Date }, options?: { silent?: boolean }): void {
+  refreshAppointments(range?: { from: Date; to: Date }, options?: { silent?: boolean }): Promise<void> {
+    // The default window is asked for by the service itself at start and by the screens that
+    // open next; one request answers callers who ask while it is still running.
+    if (!range && this.defaultLoad) return this.defaultLoad;
     const effectiveRange = range ?? this.defaultRange();
     const silent = options?.silent ?? false;
     if (!silent) {
       this.loadingSignal.set(true);
       this.errorSignal.set(null);
     }
-    this.api.getAppointments(effectiveRange)
-      .pipe(finalize(() => {
-        if (!silent) {
-          this.loadingSignal.set(false);
-        }
-      }))
-      .subscribe({
-        next: (apps) => this.appointmentsSignal.set(apps),
-        error: (err) => {
-          console.error('Failed to load appointments', err);
+    const done = new Promise<void>((resolve) => {
+      this.api.getAppointments(effectiveRange)
+        .pipe(finalize(() => {
           if (!silent) {
-            this.errorSignal.set('Failed to load appointments.');
+            this.loadingSignal.set(false);
           }
-        }
-      });
+          resolve();
+        }))
+        .subscribe({
+          next: (apps) => this.appointmentsSignal.set(apps),
+          error: (err) => {
+            console.error('Failed to load appointments', err);
+            if (!silent) {
+              this.errorSignal.set('Failed to load appointments.');
+            }
+          }
+        });
+    });
+    if (!range) {
+      this.defaultLoad = done;
+      void done.then(() => { this.defaultLoad = null; });
+    }
+    return done;
   }
 
   private defaultRange(): { from: Date; to: Date } {

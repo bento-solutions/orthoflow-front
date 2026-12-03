@@ -10,7 +10,8 @@ import type {
   ApexStroke, ApexGrid, ApexTooltip, ApexLegend, ApexFill, ApexMarkers,
 } from 'ng-apexcharts';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs/operators';
+import { merge } from 'rxjs';
+import { map, scan } from 'rxjs/operators';
 import { PatientService } from '../../core/services/patient.service';
 import { PatientDirectoryApi, DirectoryKpis, RecallKind, RecallRow } from '../patients/patient-directory-api.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
@@ -41,6 +42,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { formatMoney, formatNumber } from '../../core/utils/format';
 import { describedChart } from '../../core/utils/chart-summary';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
+import { CacheOptions, QueryCache } from '../../core/services/query-cache.service';
+import { Permission } from '../../core/models/permission';
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 /* ApexCharts is configured in JavaScript and cannot resolve CSS custom
    properties, so these three token values are mirrored here. They are the
@@ -119,6 +125,10 @@ const timeOf = (iso: string | undefined) => {
       <!-- ── Today ──────────────────────────────────────────────────────── -->
       <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" [addLabel]="'DASH.ADD_TAB' | translate" data-tour="dash-today">
         <ng-container tabs-end>
+          @if (!ready()) {
+            <span class="skeleton h-[2.125rem] w-[12.5rem] rounded-full" aria-hidden="true"></span>
+            <span class="skeleton h-[2.125rem] w-[7.75rem] rounded-full" aria-hidden="true"></span>
+          } @else {
           @if (practitioners().length) {
             <span class="chip-soft ps-1">
               <span class="flex">
@@ -135,12 +145,13 @@ const timeOf = (iso: string | undefined) => {
               {{ 'DASH.CHAIRS_BUSY' | translate: { busy: b.kpis?.chairsOccupied ?? 0, total: b.kpis?.chairsTotal ?? 0 } }}
             </span>
           }
+          }
         </ng-container>
 
         @switch (tab()) {
           @case ('schedule') {
             <div class="px-4 pb-4 pt-3.5">
-              <app-card-header icon="calendar" [title]="'DASH.PATIENTS_TODAY' | translate"
+              <app-card-header icon="calendar" [title]="'DASH.PATIENTS_TODAY' | translate" [loading]="!ready()"
                                [subtitle]="'DASH.SCHEDULE_SUB' | translate: { appointments: todayVisits().length, practitioners: practitioners().length, day: todayLabel() }"
                                expandTo="/schedule" [expandLabel]="'DASHBOARD.OPEN_SCHEDULE' | translate">
                 <div class="seg" role="group" [attr.aria-label]="'DASH.FILTER' | translate">
@@ -152,7 +163,9 @@ const timeOf = (iso: string | undefined) => {
                 </div>
               </app-card-header>
               <div class="mt-3 flex flex-col gap-4 lg:flex-row">
-                @if (nextUp(); as n) {
+                @if (!ready()) {
+                  <div class="skeleton min-h-[12.625rem] shrink-0 rounded-tab lg:w-[14.3125rem]" aria-hidden="true"></div>
+                } @else if (nextUp(); as n) {
                   <app-next-up-card class="min-h-[12.625rem] shrink-0 lg:w-[14.3125rem]" [eyebrow]="n.eyebrow" [name]="n.name" [lines]="n.lines"
                                     [actionLabel]="n.action" (action)="openFrontDesk()" />
                 } @else {
@@ -161,7 +174,12 @@ const timeOf = (iso: string | undefined) => {
                   </div>
                 }
                 <div class="min-w-0 flex-1 overflow-x-auto">
-                  @if (todayVisits().length) {
+                  @if (!ready()) {
+                    <div class="flex h-full min-h-[12.625rem] flex-col gap-3 pt-1" aria-hidden="true">
+                      <div class="skeleton skeleton-text w-full"></div>
+                      @for (i of [1, 2, 3]; track i) { <div class="skeleton h-[2.75rem] rounded-full" [style.width.%]="92 - i * 14"></div> }
+                    </div>
+                  } @else if (todayVisits().length) {
                     <app-day-timeline [rows]="timelineRows()" [visits]="timelineVisits()" [dayStart]="dayBounds().start" [dayEnd]="dayBounds().end"
                                       [now]="nowMinutes()" [inline]="timelineInline()" (pick)="openPatient($event.id)" />
                   } @else {
@@ -251,8 +269,22 @@ const timeOf = (iso: string | undefined) => {
 
       <!-- ── Production, chairs, clinical KPIs, money ───────────────────── -->
       <div class="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr_0.535fr]">
-        <section *appCan="'FINANCE_VIEW'" class="card flex flex-col px-4 pb-3 pt-3.5 lg:h-[14.25rem]">
-          <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" expandTo="/finance/dashboard" />
+        @if (may('FINANCE_VIEW')) {
+        <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:h-[14.25rem]">
+          <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" [loading]="!ready()" expandTo="/finance/dashboard" />
+          @if (!ready()) {
+            <div class="mt-2 flex min-h-0 flex-1 gap-5" aria-hidden="true">
+              <div class="flex shrink-0 flex-col pt-3">
+                <div class="skeleton h-[1.125rem] w-24 rounded-full"></div>
+                <div class="skeleton mt-2.5 h-[2.75rem] w-28 rounded-full"></div>
+                <div class="skeleton skeleton-text mt-3 w-[8.5rem]"></div>
+                <div class="skeleton skeleton-text mt-1.5 w-20"></div>
+              </div>
+              <div class="flex h-[10rem] min-w-0 flex-1 items-end gap-[6%] pb-5 lg:h-auto">
+                @for (h of [38, 62, 48, 80, 55, 70, 44]; track $index) { <div class="skeleton flex-1 rounded-full" [style.height.%]="h"></div> }
+              </div>
+            </div>
+          } @else {
           <div class="mt-2 flex min-h-0 flex-1 gap-5">
             <div class="flex shrink-0 flex-col pt-3">
               <div class="h-[1.125rem]">
@@ -271,9 +303,32 @@ const timeOf = (iso: string | undefined) => {
               }
             </div>
           </div>
+          }
         </section>
+        }
 
-        @if (board(); as b) {
+        @if (!ready() && may('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) {
+          <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]" aria-hidden="true">
+            <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [loading]="true" expandTo="/front-desk" />
+            <div class="mt-2 flex min-h-0 flex-1 gap-4">
+              <div class="shrink-0 pt-4">
+                <div class="h-[1.125rem]"></div>
+                <div class="skeleton mt-2.5 h-[2.75rem] w-24 rounded-full"></div>
+                <div class="skeleton skeleton-text mt-3 w-28"></div>
+              </div>
+              <div class="ms-auto grid w-[58%] grid-cols-3 gap-3 pt-2">
+                @for (i of [1, 2, 3]; track i) {
+                  <div class="flex min-w-0 flex-col border-s-[1.5px] border-ink-300 ps-2">
+                    <div class="skeleton skeleton-text w-3/4"></div>
+                    <div class="skeleton mt-1.5 h-5 w-1/2 rounded-full"></div>
+                    <div class="skeleton skeleton-text mt-1.5 w-2/3"></div>
+                    <div class="skeleton mt-auto h-[2.875rem] w-full"></div>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+        } @else if (board(); as b) {
           <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]">
             <app-card-header icon="armchair" [title]="'DASH.CHAIRS_TITLE' | translate" [subtitle]="chairLoad() ? ('DASH.CHAIRS_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.CHAIRS_SUB' | translate: { count: b.kpis?.chairsTotal ?? 0 })" expandTo="/front-desk" />
             <div class="mt-2 flex min-h-0 flex-1 gap-4">
@@ -309,30 +364,41 @@ const timeOf = (iso: string | undefined) => {
         }
 
         <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:row-span-2" data-tour="dash-kpis">
-          <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="clinical() ? ('DASH.KPI_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.KPI_SUB' | translate)" expandTo="/patients" />
+          <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="clinical() ? ('DASH.KPI_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.KPI_SUB' | translate)" [loading]="!ready()" expandTo="/patients" />
           <div class="mx-auto mt-4 aspect-[250/210] w-full max-w-[18rem]">
-            <app-radar-chart [axes]="radarAxes()" />
+            @if (ready()) {
+              <app-radar-chart [axes]="radarAxes()" />
+            } @else {
+              <div class="grid h-full place-items-center" aria-hidden="true"><div class="skeleton aspect-square h-[86%] rounded-full"></div></div>
+            }
           </div>
           <div class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
             @for (kpi of kpis(); track kpi.key) {
               <a [routerLink]="kpi.link" class="no-underline">
-                <p class="text-xl leading-tight tracking-[-0.02em]" [class.text-critical-700]="kpi.tone === 'attention'" [class.text-ink-900]="kpi.tone !== 'attention'">{{ kpi.value | num }}</p>
+                @if (ready()) {
+                  <p class="text-xl leading-tight tracking-[-0.02em]" [class.text-critical-700]="kpi.tone === 'attention'" [class.text-ink-900]="kpi.tone !== 'attention'">{{ kpi.value | num }}</p>
+                } @else {
+                  <p class="text-xl leading-tight" aria-hidden="true"><span class="skeleton inline-block h-[1.1em] w-10 rounded-full align-middle"></span></p>
+                }
                 <p class="caption mt-0.5">{{ kpi.key | translate }}</p>
               </a>
             }
           </div>
           <p class="caption mt-auto pt-4">
-            @if (clinical(); as k) { {{ 'DASH.KPI_NOTE_RANGE' | translate: { visits: k.visitsBooked, quotes: k.quotesDecided } }} }
+            @if (!ready()) {
+              <span class="skeleton skeleton-text block w-4/5" aria-hidden="true"></span>
+            } @else if (clinical(); as k) { {{ 'DASH.KPI_NOTE_RANGE' | translate: { visits: k.visitsBooked, quotes: k.quotesDecided } }} }
             @else { {{ 'DASH.KPI_NOTE' | translate }} }
           </p>
           <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-4 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
         </section>
 
-        <section *appCan="'FINANCE_VIEW'" class="card flex flex-col px-4 pb-4 pt-3.5 lg:col-span-2 lg:min-h-[12.375rem]">
-          <app-card-header icon="wallet" [title]="'DASH.FIN_TITLE' | translate" [subtitle]="financeSub()" expandTo="/finance">
+        @if (may('FINANCE_VIEW')) {
+        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:col-span-2 lg:min-h-[12.375rem]">
+          <app-card-header icon="wallet" [title]="'DASH.FIN_TITLE' | translate" [subtitle]="financeSub()" [loading]="!ready()" expandTo="/finance">
             <app-assistant-pill *appCan="'BILLING_READ'" link="/finance/debts" [label]="'DASH.REVIEW_DEBTS' | translate" />
           </app-card-header>
-          @if (finance(); as f) {
+          @if (ready() && finance(); as f) {
             <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3">
               <p class="flex items-baseline gap-3">
                 <span class="text-[2.5rem] leading-none tracking-[-0.035em]">{{ f.collections | money }}</span>
@@ -347,17 +413,27 @@ const timeOf = (iso: string | undefined) => {
             <app-money-bar class="mt-3" [collected]="f.collections ?? 0" [pending]="f.patientDebt ?? 0"
                            [collectedLabel]="('DASH.COLLECTED_LABEL' | translate) + ' · ' + (f.collections | money)" [pendingLabel]="(f.patientDebt | money)" />
           } @else {
-            <div class="skeleton mt-auto h-9 rounded-full"></div>
+            <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3" aria-hidden="true">
+              <div class="skeleton h-10 w-48 rounded-full"></div>
+              <div class="flex gap-7 pb-0.5">
+                @for (i of [1, 2, 3]; track i) {
+                  <div><div class="skeleton h-[1.25rem] w-20 rounded-full"></div><div class="skeleton skeleton-text mt-1 w-14"></div></div>
+                }
+              </div>
+            </div>
+            <div class="skeleton mt-3 h-9 rounded-full" aria-hidden="true"></div>
           }
         </section>
+        }
       </div>
 
       <!-- ── What needs a person, the patient base, shortcuts ───────────── -->
       <div class="mt-3 grid gap-3 lg:grid-cols-2">
-        <section *appCan="'ANALYTICS_VIEW'" class="card px-4 pb-4 pt-3.5">
+        @if (may('ANALYTICS_VIEW')) {
+        <section class="card px-4 pb-4 pt-3.5">
           <app-card-header icon="stethoscope" [title]="'DASH.TOP_TREATMENTS' | translate" [subtitle]="'DASH.TOP_TREATMENTS_SUB' | translate" expandTo="/analytics/procedures" />
           <ul class="mt-3 space-y-1.5">
-            @for (m of topTreatments(); track m.key) {
+            @for (m of ready() ? topTreatments() : []; track m.key) {
               <li class="flex items-center gap-3 rounded-full py-1.5 pe-4 ps-1.5" [class.bg-surface]="!m.current" [class.shadow-xs]="!m.current" [class.bg-petrol-900]="m.current" [class.text-white]="m.current">
                 <span class="grid h-[1.875rem] w-[3.25rem] shrink-0 place-items-center rounded-full text-2xs font-semibold" [class.bg-card]="!m.current" [class.bg-periwinkle]="m.current" [class.text-petrol-900]="m.current">{{ m.label }}</span>
                 @if (m.name) {
@@ -369,14 +445,19 @@ const timeOf = (iso: string | undefined) => {
                 }
               </li>
             } @empty {
-              @for (i of [1, 2, 3, 4, 5, 6]; track i) { <li class="skeleton h-[2.625rem] rounded-full"></li> }
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) { <li class="skeleton h-[2.625rem] rounded-full" aria-hidden="true"></li> }
             }
           </ul>
         </section>
+        }
 
         <section class="card px-4 pb-4 pt-3.5" data-tour="dash-attention">
           <app-card-header icon="alert-triangle" [title]="'DASHBOARD.ATTENTION_TITLE' | translate" />
-          @if (attentionItems().length > 0) {
+          @if (!ready()) {
+            <ul class="mt-3 space-y-2" aria-hidden="true">
+              @for (i of [1, 2, 3]; track i) { <li class="skeleton h-[2.75rem] rounded-full"></li> }
+            </ul>
+          } @else if (attentionItems().length > 0) {
             <ul class="mt-3 space-y-2">
               @for (item of attentionItems(); track item.key) {
                 <li>
@@ -409,7 +490,9 @@ const timeOf = (iso: string | undefined) => {
             </div>
           </app-card-header>
           <div class="mt-2">
-            @if (hasAdmissionData()) {
+            @if (!ready()) {
+              <div class="skeleton h-[13.75rem] rounded-tab" aria-hidden="true"></div>
+            } @else if (hasAdmissionData()) {
               <apx-chart
                 [series]="chartOptions().series"
                 [chart]="chartOptions().chart"
@@ -425,7 +508,8 @@ const timeOf = (iso: string | undefined) => {
                 [markers]="chartOptions().markers"
               ></apx-chart>
             } @else {
-              <div class="empty empty-compact">
+              <!-- As tall as the chart, so the page does not move whichever of the two shows. -->
+              <div class="empty empty-compact min-h-[13.75rem] justify-center">
                 <div class="empty-icon"><app-icon name="chart" [size]="20" /></div>
                 <p class="empty-title">{{ 'DASHBOARD.NO_TREND_DATA' | translate }}</p>
                 <p class="empty-text">{{ 'DASHBOARD.NO_TREND_DATA_HINT' | translate }}</p>
@@ -480,21 +564,84 @@ export class DashboardComponent implements OnInit {
   ];
 
   constructor() {
+    // A live event means patient figures really changed: those are asked for again at once.
     refreshOnLive(['appointment', 'patient', 'registration'], () => this.refreshDashboard(true));
-    pollEvery(() => this.refreshDashboard(true));
+    // The poll keeps the live figures current; cached ones wait for their own expiry.
+    pollEvery(() => this.refreshDashboard(false));
     this.setUpSteel();
   }
 
   ngOnInit(): void {
-    this.refreshDashboard(false);
+    void this.firstLoad();
+  }
+
+  // ── First load ───────────────────────────────────────────────────────
+
+  /**
+   * False until the first load has settled. Until then every card shows placeholders of its own
+   * size, and the whole page is revealed at once: the cards no longer arrive one by one and push
+   * each other around.
+   */
+  readonly ready = signal(false);
+  /** The longest the placeholders wait for a slow answer before showing what has arrived. */
+  private static readonly FIRST_LOAD_CAP_MS = 6000;
+
+  /** Waits for the permissions (right after sign-in they are not known yet), then asks for everything at once. */
+  private async firstLoad(): Promise<void> {
+    await this.permissions.ready();
+    const all = Promise.allSettled([
+      this.loadPatientKpis(false),
+      this.scheduleService.refreshAppointments(),
+      this.loadBoard(),
+      this.loadRecalls(false),
+      this.loadFinance(),
+      this.loadTopTreatments(),
+    ]);
+    await Promise.race([all, new Promise((resolve) => setTimeout(resolve, DashboardComponent.FIRST_LOAD_CAP_MS))]);
+    this.ready.set(true);
+  }
+
+  /**
+   * Whether a card needing these permissions is shown. Before `/me` has answered, the placeholders
+   * assume it is, so the page keeps its shape; a person without the right loses the card when the
+   * page is revealed.
+   */
+  may(...needed: Permission[]): boolean {
+    return (!this.ready() && !this.permissions.loaded()) || this.permissions.can(...needed);
+  }
+
+  private refreshDashboard(fromLiveEvent: boolean): void {
+    if (!this.ready()) return;
+    void this.loadPatientKpis(fromLiveEvent);
+    this.scheduleService.refreshAppointments(undefined, { silent: true });
+    this.loadBoard();
+    this.loadRecalls(fromLiveEvent);
+    this.loadFinance();
     void this.loadTopTreatments();
   }
 
-  private refreshDashboard(silent: boolean): void {
-    this.directory.kpis().then((k) => this.patientKpis.set(k)).catch(() => undefined);
-    this.scheduleService.refreshAppointments(undefined, { silent });
-    // The first load is the effects' in setUpSteel, which wait for the permissions.
-    if (silent) this.refreshSteel();
+  // ── Cache for the figures that are not critical ──────────────────────
+  //
+  // Today's visits, the front desk board, the waiting list and the money figures are always asked
+  // for fresh. Rankings, goals, period rates and the patient base change slowly: those are shown
+  // from the cache at once and refreshed behind it. Only figures that name no patient are kept
+  // across a reload (sessionStorage); recall lists stay in memory.
+
+  private readonly cache = inject(QueryCache);
+
+  /** Shows what is kept at once, then the server's answer. Settles at once when something was kept. */
+  private cached<T>(key: string, load: () => Promise<T>, set: (v: T) => void, options: CacheOptions): Promise<void> {
+    const kept = this.cache.peek<T>(key);
+    if (kept !== undefined) set(kept);
+    const fresh = this.cache.get(key, load, options).then(set);
+    if (kept === undefined) return fresh;
+    fresh.catch(() => undefined);
+    return Promise.resolve();
+  }
+
+  private loadPatientKpis(force: boolean): Promise<void> {
+    return this.cached('dash.patient-kpis', () => this.directory.kpis(), (k) => this.patientKpis.set(k),
+      { ttlMs: 5 * MINUTE, persist: true, force }).catch(() => undefined);
   }
 
   // ── Steel dashboard: today, production, chairs, money ────────────────
@@ -552,8 +699,10 @@ export class DashboardComponent implements OnInit {
       const key = hour < 12 ? 'DASH.GREETING_MORNING' : hour < 18 ? 'DASH.GREETING_AFTERNOON' : 'DASH.GREETING_EVENING';
       this.lang();
       const name = this.auth.currentUser()?.firstName ?? '';
+      // Translated here, tracked, so the greeting is redone when the language's file arrives.
+      const label = this.t(key);
       untracked(() => {
-        this.pageLabel.set(this.t(key), this, name);
+        this.pageLabel.set(label, this, name);
         this.pageLabel.setControls(this.rangeCtl() ?? null);
       });
     });
@@ -561,43 +710,31 @@ export class DashboardComponent implements OnInit {
       const ctl = this.rangeCtl();
       untracked(() => this.pageLabel.setControls(ctl ?? null));
     });
-    // Both run again once /me has answered: right after sign-in the permissions are not known yet.
-    effect(() => {
-      this.permissions.permissions();
-      untracked(() => this.loadBoard());
-    });
+    // The first load is firstLoad's; these follow the person's own choices after it.
     effect(() => {
       this.recallKind();
-      this.permissions.permissions();
-      untracked(() => this.loadRecalls());
+      untracked(() => { if (this.ready()) void this.loadRecalls(false); });
     });
     effect(() => {
       this.range();
-      this.permissions.permissions();
-      untracked(() => this.loadFinance());
+      untracked(() => { if (this.ready()) void this.loadFinance(); });
     });
   }
 
-  private refreshSteel(): void {
-    this.loadBoard();
-    this.loadRecalls();
-    this.loadFinance();
+  private loadBoard(): Promise<unknown> {
+    if (!this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) return Promise.resolve();
+    return Promise.allSettled([
+      this.frontDeskApi.board().then((b) => this.board.set(b)),
+      this.frontDeskApi.waitingList().then((list) => this.waitlist.set(list.filter((w) => !w.status || w.status === 'WAITING'))),
+    ]);
   }
 
-  private loadBoard(): void {
-    if (this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) {
-      this.frontDeskApi.board().then((b) => this.board.set(b)).catch(() => undefined);
-      this.frontDeskApi.waitingList()
-        .then((list) => this.waitlist.set(list.filter((w) => !w.status || w.status === 'WAITING')))
-        .catch(() => undefined);
-    }
-  }
-
-  private loadRecalls(): void {
-    if (!this.permissions.can('AGENDA_VIEW')) return;
+  /** Recall lists name patients, so they are kept in memory only, never in browser storage. */
+  private loadRecalls(force: boolean): Promise<void> {
+    if (!this.permissions.can('AGENDA_VIEW')) return Promise.resolve();
     const kind = this.recallKind();
-    this.directory.recalls(kind, { sort: 'last' })
-      .then((rows) => { if (this.recallKind() === kind) this.recalls.set(rows); })
+    return this.cached(`dash.recalls.${kind}`, () => this.directory.recalls(kind, { sort: 'last' }),
+      (rows) => { if (this.recallKind() === kind) this.recalls.set(rows); }, { ttlMs: 2 * MINUTE, force })
       .catch(() => undefined);
   }
 
@@ -617,25 +754,35 @@ export class DashboardComponent implements OnInit {
     return { from, to };
   }
 
-  private loadFinance(): void {
+  private loadFinance(): Promise<unknown> {
     const range = this.range();
     const now = new Date();
     const { from, to } = this.period(now);
     // Each answer is kept only while its range is still the chosen one.
     const keep = <T>(set: (v: T | null) => void) => (v: T | null) => { if (this.range() === range) set(v); };
+    const span = `${isoDay(from)}.${isoDay(to)}`;
+    const work: Promise<unknown>[] = [];
     if (this.permissions.can('ANALYTICS_VIEW')) {
-      this.analyticsApi.chairUtilization(isoDay(from), isoDay(to)).then(keep((v) => this.chairLoad.set(v))).catch(() => this.chairLoad.set(null));
-      this.analyticsApi.clinicalKpis(isoDay(from), isoDay(to)).then(keep((v) => this.clinical.set(v))).catch(() => this.clinical.set(null));
+      work.push(
+        this.cached(`dash.chair-load.${span}`, () => this.analyticsApi.chairUtilization(isoDay(from), isoDay(to)),
+          keep((v) => this.chairLoad.set(v)), { ttlMs: 5 * MINUTE, persist: true }).catch(() => this.chairLoad.set(null)),
+        this.cached(`dash.clinical.${span}`, () => this.analyticsApi.clinicalKpis(isoDay(from), isoDay(to)),
+          keep((v) => this.clinical.set(v)), { ttlMs: 5 * MINUTE, persist: true }).catch(() => this.clinical.set(null)),
+      );
     }
-    if (!this.permissions.can('FINANCE_VIEW')) return;
-    // Money is counted to date; the chart shows the whole period, what is still to come as hollow marks.
-    this.financeApi.dashboard(isoDay(from), isoDay(now)).then(keep((f) => this.finance.set(f))).catch(() => undefined);
+    if (!this.permissions.can('FINANCE_VIEW')) return Promise.allSettled(work);
+    // Money is counted to date and always asked for fresh; the chart shows the whole period, what is still to come as hollow marks.
     const bucket: SeriesBucket = range === 'today' ? 'HOUR' : range === 'week' ? 'DAY' : 'MONTH';
     const seriesFrom = range === 'month' ? `${now.getFullYear()}-01-01` : isoDay(from);
     const seriesTo = range === 'month' ? `${now.getFullYear()}-12-31` : isoDay(to);
-    this.financeApi.productionSeries(seriesFrom, seriesTo, bucket).then(keep((v) => this.series.set(v))).catch(() => this.series.set(null));
-    this.loadPreviousProduction(range, now, keep);
-    this.analyticsApi.goalTracking(now.getFullYear()).then((g) => this.goals.set(g)).catch(() => undefined);
+    work.push(
+      this.financeApi.dashboard(isoDay(from), isoDay(now)).then(keep((f) => this.finance.set(f))).catch(() => undefined),
+      this.financeApi.productionSeries(seriesFrom, seriesTo, bucket).then(keep((v) => this.series.set(v))).catch(() => this.series.set(null)),
+      this.loadPreviousProduction(range, now, keep),
+      this.cached(`dash.goals.${now.getFullYear()}`, () => this.analyticsApi.goalTracking(now.getFullYear()),
+        (g) => this.goals.set(g), { ttlMs: 30 * MINUTE, persist: true }).catch(() => undefined),
+    );
+    return Promise.allSettled(work);
   }
 
   // ── Today's schedule ─────────────────────────────────────────────────
@@ -776,10 +923,12 @@ export class DashboardComponent implements OnInit {
 
   readonly tabs = computed<FolderTab[]>(() => {
     this.lang();
-    const tabs: FolderTab[] = [{ value: 'schedule', label: this.t('DASHBOARD.TODAY_TITLE'), count: this.todayVisits().length }];
-    if (this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) tabs.push({ value: 'waitlist', label: this.t('DASH.WAITLIST'), count: this.waitlist().length });
-    if (this.permissions.can('AGENDA_VIEW')) tabs.push({ value: 'recalls', label: this.t('NAV.RECALLS'), count: this.recalls().length });
-    tabs.push({ value: 'noshows', label: this.t('DASH.NO_SHOWS'), count: this.noShows().length });
+    // While loading, the counts are empty pills of the same size.
+    const n = (count: number) => (this.ready() ? count : '');
+    const tabs: FolderTab[] = [{ value: 'schedule', label: this.t('DASHBOARD.TODAY_TITLE'), count: n(this.todayVisits().length) }];
+    if (this.may('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')) tabs.push({ value: 'waitlist', label: this.t('DASH.WAITLIST'), count: n(this.waitlist().length) });
+    if (this.may('AGENDA_VIEW')) tabs.push({ value: 'recalls', label: this.t('NAV.RECALLS'), count: n(this.recalls().length) });
+    tabs.push({ value: 'noshows', label: this.t('DASH.NO_SHOWS'), count: n(this.noShows().length) });
     return tabs;
   });
 
@@ -815,31 +964,43 @@ export class DashboardComponent implements OnInit {
   /** The treatment done most often in each of the last six months, from finalized procedures. */
   readonly topTreatments = signal<{ key: string; label: string; current: boolean; name: string | null; sessions: number; revenue: number }[]>([]);
 
+  /**
+   * Each month's leader is cached on its own: a past month barely moves (six hours), the current
+   * one is asked for again after ten minutes. Treatment names and totals only, no patient.
+   */
   private async loadTopTreatments(): Promise<void> {
     if (!this.permissions.can('ANALYTICS_VIEW')) return;
     const now = new Date();
     const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
-    const out = await Promise.all(months.map(async (first, i) => {
+    type Top = { name: string | null; sessions: number; revenue: number };
+    const none: Top = { name: null, sessions: 0, revenue: 0 };
+    const row = (first: Date, i: number, top: Top) => ({
+      key: isoDay(first), label: new Intl.DateTimeFormat(this.locale(), { month: 'short' }).format(first), current: i === 0, ...top,
+    });
+    const topOf = async (first: Date): Promise<Top> => {
       const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
-      const base = { key: isoDay(first), label: new Intl.DateTimeFormat(this.locale(), { month: 'short' }).format(first), current: i === 0 };
-      try {
-        const activity = await this.analyticsApi.procedures({ from: isoDay(first), to: isoDay(last), status: ['FINALIZED'] });
-        // One treatment can come back once per practitioner: add its rows up before ranking.
-        const byTreatment = new Map<string, { name: string; sessions: number; revenue: number }>();
-        for (const r of activity.rows ?? []) {
-          const id = r.treatmentId ?? r.treatmentName ?? '';
-          const t = byTreatment.get(id) ?? { name: r.treatmentName ?? '—', sessions: 0, revenue: 0 };
-          t.sessions += r.sessions ?? 0;
-          t.revenue += r.revenue ?? 0;
-          byTreatment.set(id, t);
-        }
-        const top = [...byTreatment.values()].sort((a, b) => b.sessions - a.sessions || b.revenue - a.revenue)[0];
-        return { ...base, name: top?.name ?? null, sessions: top?.sessions ?? 0, revenue: top?.revenue ?? 0 };
-      } catch {
-        return { ...base, name: null, sessions: 0, revenue: 0 };
+      const activity = await this.analyticsApi.procedures({ from: isoDay(first), to: isoDay(last), status: ['FINALIZED'] });
+      // One treatment can come back once per practitioner: add its rows up before ranking.
+      const byTreatment = new Map<string, { name: string; sessions: number; revenue: number }>();
+      for (const r of activity.rows ?? []) {
+        const id = r.treatmentId ?? r.treatmentName ?? '';
+        const t = byTreatment.get(id) ?? { name: r.treatmentName ?? '—', sessions: 0, revenue: 0 };
+        t.sessions += r.sessions ?? 0;
+        t.revenue += r.revenue ?? 0;
+        byTreatment.set(id, t);
       }
-    }));
-    this.topTreatments.set(out);
+      const top = [...byTreatment.values()].sort((a, b) => b.sessions - a.sessions || b.revenue - a.revenue)[0];
+      return top ? { name: top.name, sessions: top.sessions, revenue: top.revenue } : none;
+    };
+    const key = (first: Date) => `dash.top-treatment.${isoDay(first)}`;
+    const kept = months.map((first) => this.cache.peek<Top>(key(first)));
+    if (kept.every((k) => k !== undefined)) this.topTreatments.set(months.map((first, i) => row(first, i, kept[i]!)));
+    const fresh = Promise.all(months.map((first, i) =>
+      this.cache.get(key(first), () => topOf(first), { ttlMs: i === 0 ? 10 * MINUTE : 6 * HOUR, persist: true })
+        .catch(() => none)))
+      .then((tops) => this.topTreatments.set(months.map((first, i) => row(first, i, tops[i]))));
+    if (kept.every((k) => k !== undefined)) return;
+    await fresh;
   }
 
   // ── Chairs ───────────────────────────────────────────────────────────
@@ -953,8 +1114,7 @@ export class DashboardComponent implements OnInit {
   });
 
   /** Fetches the production of the comparison stretch for `productionTrend`. */
-  private loadPreviousProduction(range: DashRange, now: Date, keep: <T>(set: (v: T | null) => void) => (v: T | null) => void): void {
-    this.previousProduction.set(null);
+  private loadPreviousProduction(range: DashRange, now: Date, keep: <T>(set: (v: T | null) => void) => (v: T | null) => void): Promise<void> {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let from: Date;
     let to: Date;
@@ -975,14 +1135,16 @@ export class DashboardComponent implements OnInit {
       const lastDay = new Date(day.getFullYear(), day.getMonth(), 0).getDate();
       to = new Date(day.getFullYear(), day.getMonth() - 1, Math.min(day.getDate(), lastDay));
     }
-    this.financeApi.productionSeries(isoDay(from), isoDay(to), bucket)
-      .then(keep<ProductionSeries>((s) => {
+    const days = `${isoDay(from)}.${isoDay(to)}.${bucket}`;
+    this.previousProduction.set(null);
+    return this.cached(`dash.prev-production.${days}`, () => this.financeApi.productionSeries(isoDay(from), isoDay(to), bucket),
+      keep<ProductionSeries>((s) => {
         const hour = now.getHours();
         const total = (s?.points ?? [])
           .filter((p) => bucket !== 'HOUR' || Number((p.start ?? '').split('T')[1]?.slice(0, 2) ?? 0) <= hour)
           .reduce((sum, p) => sum + (p.production ?? 0), 0);
         this.previousProduction.set(s ? total : null);
-      }))
+      }), { ttlMs: 30 * MINUTE, persist: true })
       .catch(() => this.previousProduction.set(null));
   }
 
@@ -1254,7 +1416,19 @@ export class DashboardComponent implements OnInit {
     return this.lang();
   }
 
+  /**
+   * Bumped whenever translations arrive or the language changes. `lang` alone is not enough:
+   * ngx-translate sets the language before its file has loaded and later announces the same
+   * language, which a signal sees as no change.
+   */
+  private readonly i18nTick = toSignal(
+    merge(this.translate.onLangChange, this.translate.onTranslationChange).pipe(scan((n) => n + 1, 0)),
+    { initialValue: 0 },
+  );
+
+  /** Reads `i18nTick`, so every computed that translates runs again once the words are there. */
   private t(key: string, params?: Record<string, unknown>): string {
+    this.i18nTick();
     return this.translate.instant(key, params);
   }
 }

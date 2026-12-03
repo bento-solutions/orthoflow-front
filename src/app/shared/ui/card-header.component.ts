@@ -15,7 +15,9 @@ import { IconComponent, IconName } from './icon.component';
       <span class="icon-circle"><app-icon [name]="icon()" [size]="15" /></span>
       <div class="min-w-0">
         <h2 class="card-title truncate">{{ title() }}</h2>
-        @if (subtitle()) { <p class="card-sub truncate">{{ subtitle() }}</p> }
+        @if (loading()) {
+          <p class="card-sub" aria-hidden="true"><span class="skeleton skeleton-text inline-block w-full min-w-[3rem] align-middle"></span></p>
+        } @else if (subtitle()) { <p class="card-sub truncate">{{ subtitle() }}</p> }
       </div>
       <div class="ms-auto flex min-w-0 items-center gap-2">
         <ng-content />
@@ -36,4 +38,6 @@ export class CardHeaderComponent {
   /** Where the "open" circle leads. */
   readonly expandTo = input<string | null>(null);
   readonly expandLabel = input('');
+  /** While the card's figures load, the subtitle line is a placeholder of the same height. */
+  readonly loading = input(false);
 }

@@ -103,7 +103,7 @@ const timeOf = (iso: string | undefined) => {
   template: `
     <!-- The period switch sits at the end of the page's title row. -->
     <ng-template #rangeCtl>
-      <div class="seg" role="group" [attr.aria-label]="'DASH.RANGE' | translate">
+      <div class="seg seg-period" role="group" [attr.aria-label]="'DASH.RANGE' | translate">
         @for (r of ranges; track r.value) {
           <button type="button" class="seg-item seg-lg" [class.is-active]="range() === r.value" [attr.aria-pressed]="range() === r.value" (click)="range.set(r.value)">{{ r.key | translate }}</button>
         }

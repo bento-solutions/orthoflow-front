@@ -32,7 +32,7 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
         ></div>
       }
 
-      <div class="app-frame mx-auto max-w-[110rem]">
+      <div class="app-frame">
         <app-header class="no-print" [menuOpen]="isMobileMenuOpen()" (menuToggle)="toggleMobileMenu()" />
         <main #main id="main-content" tabindex="-1">
           <app-breadcrumbs class="no-print mb-[1.875rem] mt-8 md:mt-11" />

@@ -1,4 +1,3 @@
-import { StockNavComponent } from '../../stock-nav.component';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
@@ -25,20 +24,17 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
 @Component({
   selector: 'app-stock-dashboard',
   standalone: true,
-  imports: [StockNavComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
-
-      <!-- The stock module's other screens (procurement, sales, sessions, insights). -->
-      <app-stock-nav />
 
       <!-- The reference's Inventory module: stock per material, low stock flagged, the consumption log beside it. -->
       <div class="mt-3 grid items-start gap-3" [class.with-side]="activeTab() === 'catalog'">
       <app-folder-tabs class="min-w-0" [tabs]="stockTabs()" [active]="tabValue()" (activeChange)="pickTab($event)">
         <ng-container tabs-end>
           @if (kpiLowStock() + kpiOutOfStock() > 0) {
-            <app-assistant-pill link="/stock/procurement" [label]="'STOCK.INV.REORDER' | translate: { count: kpiLowStock() + kpiOutOfStock() }" />
+            <app-assistant-pill (run)="pickTab('low')" [label]="'STOCK.INV.REORDER' | translate: { count: kpiLowStock() + kpiOutOfStock() }" />
           }
           <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">
             <app-icon name="plus" [size]="15" /> {{ "STOCK.ADD_NEW_ITEM" | translate }}

@@ -55,9 +55,6 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
 
     // ── Stock ──────────────────────────────────────────────────────────
     nav('nav.stock', 'CMD.STOCK', '/stock', 'inventory_2', ['inventory', 'catalog', 'stock', 'inventaire', 'المخزون'], ['STOCK_READ']),
-    nav('nav.stock.procurement', 'CMD.PROCUREMENT', '/stock/procurement', 'local_shipping', ['purchase order', 'po', 'delivery note', 'grni', 'commandes', 'achats'], ['STOCK_READ']),
-    nav('nav.stock.sales', 'CMD.SALES', '/stock/direct-sales', 'point_of_sale', ['sales order', 'so', 'ventes'], ['STOCK_READ']),
-    nav('nav.stock.sessions', 'CMD.SESSIONS', '/stock/treatment-sessions', 'medical_information', ['treatment session', 'consumables', 'séances', 'consommables'], ['STOCK_READ']),
 
     // ── Communication ──────────────────────────────────────────────────
     nav('nav.messages', 'CMD.MESSAGES', '/messages', 'forum', ['staff messages', 'chat', 'messages internes', 'رسائل'], undefined),

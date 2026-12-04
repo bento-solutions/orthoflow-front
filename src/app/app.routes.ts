@@ -322,34 +322,10 @@ export const routes: Routes = [
             path: '',
             loadComponent: () => import('./features/stock/pages/stock-dashboard/stock-dashboard.component').then(m => m.StockDashboardComponent),
           },
-          {
-            path: 'procurement',
-            title: 'STOCK.PROCUREMENT',
-            loadComponent: () => import('./features/stock/pages/purchase-orders/purchase-orders.component').then(m => m.PurchaseOrdersComponent),
-          },
-          {
-            path: 'direct-sales',
-            title: 'STOCK.SALES',
-            loadComponent: () => import('./features/stock/pages/sales-orders/sales-orders.component').then(m => m.SalesOrdersComponent),
-          },
-          {
-            path: 'treatment-sessions',
-            title: 'STOCK.TREATMENT_SESSIONS',
-            loadComponent: () => import('./features/stock/pages/treatment-sessions/treatment-sessions.component').then(m => m.TreatmentSessionsComponent),
-          },
-          // The same two screens as under /analytics: whoever is standing in the
-          // stockroom should not have to go looking in the accounts for them. They sit
-          // under a layout that carries the stock nav, which the screens themselves
-          // cannot own because /analytics renders them too.
-          {
-            path: '',
-            canActivate: [permissionGuard('ANALYTICS_VIEW')],
-            loadComponent: () => import('./features/warehouse-insights/stock-insights-layout.component').then(m => m.StockInsightsLayoutComponent),
-            children: [
-              { path: 'leakage', title: 'STOCK.LEAKAGE', loadComponent: () => import('./features/warehouse-insights/leakage-report.component').then(m => m.LeakageReportComponent) },
-              { path: 'forecast', title: 'STOCK.FORECAST', loadComponent: () => import('./features/warehouse-insights/order-forecast.component').then(m => m.OrderForecastComponent) },
-            ],
-          },
+          // Catalog is the whole of Inventory: the procurement, direct sales, sessions
+          // logger, consumption gap and forecast screens were removed on 4 Dec 2026, and
+          // their old addresses open the catalog.
+          { path: ':old', redirectTo: '' },
         ]
       },
       {

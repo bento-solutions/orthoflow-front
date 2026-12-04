@@ -5226,7 +5226,11 @@
       "PENDING": "Awaiting answer",
       "TO_INVOICE": "To invoice",
       "DRAFT": "Drafts"
-    }
+    },
+    "PRIVATE": "Private",
+    "PRIVATE_HINT": "Only its author and the admins can see it.",
+    "PRIVATE_ON": "Quote {{number}} is private: only you and the admins see it.",
+    "PRIVATE_OFF": "Quote {{number}} is visible to the whole team."
   },
   "VISIT": {
     "IN_CHAIR": "In chair",

@@ -5226,7 +5226,11 @@
       "PENDING": "En attente de réponse",
       "TO_INVOICE": "À facturer",
       "DRAFT": "Brouillons"
-    }
+    },
+    "PRIVATE": "Privé",
+    "PRIVATE_HINT": "Visible uniquement par son auteur et les administrateurs.",
+    "PRIVATE_ON": "Devis {{number}} privé : seuls vous et les administrateurs le voyez.",
+    "PRIVATE_OFF": "Devis {{number}} visible par toute l’équipe."
   },
   "VISIT": {
     "IN_CHAIR": "Au fauteuil",

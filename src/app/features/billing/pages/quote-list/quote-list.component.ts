@@ -6,6 +6,7 @@ import { Quote, QuoteApi, QuoteState, quoteState } from '../../../../core/servic
 import { loadable } from '../../../../core/utils/loadable';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { IconComponent } from '../../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
 
 const PILL: Record<QuoteState, string> = {
@@ -19,7 +20,7 @@ const PILL: Record<QuoteState, string> = {
 @Component({
   selector: 'app-quote-list',
   standalone: true,
-  imports: [AppDatePipe, MoneyPipe, FormsModule, RouterModule, TranslateModule, PageHeaderComponent],
+  imports: [AppDatePipe, MoneyPipe, FormsModule, RouterModule, TranslateModule, PageHeaderComponent, IconComponent],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -53,6 +54,9 @@ const PILL: Record<QuoteState, string> = {
               <tr>
                 <td><a class="font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', q.patientId]" [queryParams]="{ tab: 'billing' }">
                   <span class="ltr-data">{{ q.quoteNumber }}</span></a>
+                  @if (q.privateToAuthor) {
+                    <span class="chip-soft ms-1.5 align-middle" [attr.title]="'QUOTE.PRIVATE_HINT' | translate"><app-icon name="lock" [size]="11" /> {{ 'QUOTE.PRIVATE' | translate }}</span>
+                  }
                   @if (q.title) { <span class="block text-xs text-ink-500">{{ q.title }}</span> }</td>
                 <td>{{ q.patientName || '—' }}</td>
                 <td>{{ q.issueDate | appDate }}</td>

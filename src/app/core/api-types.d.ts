@@ -3492,6 +3492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/quotes/{id}/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["privacy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/quotes/{id}/refuse": {
         parameters: {
             query?: never;
@@ -9393,6 +9409,9 @@ export interface components {
             treatmentId?: string;
             unitPrice?: number;
         };
+        QuotePrivacyRequest: {
+            privateToAuthor: boolean;
+        };
         QuoteSaveRequest: {
             /** Format: uuid */
             consultationId?: string;
@@ -9409,6 +9428,7 @@ export interface components {
         };
         QuoteView: {
             acceptedTotal?: number;
+            canSetPrivate?: boolean;
             /** Format: uuid */
             consultationId?: string;
             /** Format: date-time */
@@ -9430,6 +9450,7 @@ export interface components {
             patientName?: string;
             /** Format: uuid */
             practitionerId?: string;
+            privateToAuthor?: boolean;
             quoteNumber?: string;
             regionCode?: string;
             /** Format: date-time */
@@ -17480,6 +17501,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    privacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotePrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteView"];
                 };
             };
         };

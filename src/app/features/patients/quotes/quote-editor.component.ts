@@ -91,6 +91,13 @@ import { QuoteDraftLine, QuotePrefill, blankLine, fromQuote, lineFromCatalogue, 
             <div class="qe-grand"><dt>{{ 'QUOTE.TOTAL' | translate }}</dt><dd class="tnum">{{ sums().total | money }}</dd></div>
           </dl>
         </div>
+        @if (!editing() || editing()?.canSetPrivate) {
+          <label class="inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" name="privateToAuthor" [(ngModel)]="privateToAuthor" />
+            <span>{{ 'QUOTE.PRIVATE' | translate }}</span>
+            <span class="text-ink-500">{{ 'QUOTE.PRIVATE_HINT' | translate }}</span>
+          </label>
+        }
         @if (problem(); as p) { <p class="text-sm text-critical-700" role="alert">{{ p | translate }}</p> }
       </form>
       <div modal-footer>
@@ -131,6 +138,7 @@ export class QuoteEditorComponent {
   protected title = '';
   protected notes = '';
   protected validUntil = '';
+  protected privateToAuthor = false;
 
   protected readonly lineTotal = lineTotal;
   protected readonly sums = computed(() => totals(this.lines()));
@@ -143,6 +151,7 @@ export class QuoteEditorComponent {
     this.title = prefill?.title ?? '';
     this.notes = prefill?.notes ?? '';
     this.validUntil = '';
+    this.privateToAuthor = false;
     this.show();
   }
 
@@ -152,6 +161,7 @@ export class QuoteEditorComponent {
     this.title = quote.title || '';
     this.notes = quote.notes || '';
     this.validUntil = quote.validUntil || '';
+    this.privateToAuthor = quote.privateToAuthor;
     this.show();
   }
 
@@ -192,6 +202,8 @@ export class QuoteEditorComponent {
     this.busy.set(true);
     try {
       let quote = editing ? await this.api.update(editing.id, body) : await this.api.create(body);
+      // Hidden before anything else happens to it: its author (whoever saves a new devis) may always decide that.
+      if (quote.canSetPrivate && quote.privateToAuthor !== this.privateToAuthor) quote = await this.api.setPrivate(quote.id, this.privateToAuthor);
       if (print) quote = await this.api.print(quote, this.language.currentLang());
       this.toast.success(this.translate.instant(editing ? 'QUOTE.UPDATED' : 'QUOTE.CREATED', { number: quote.quoteNumber }));
       this.isOpen.set(false);

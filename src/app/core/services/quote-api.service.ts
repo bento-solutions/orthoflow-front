@@ -66,6 +66,11 @@ export class QuoteApi {
   cancel(id: string): Promise<Quote> {
     return firstValueFrom(this.http.post<Quote>(api(`/quotes/${id}/cancel`), {}));
   }
+  /** Private on or off: a private devis is read only by its author and the admins. */
+  setPrivate(id: string, privateToAuthor: boolean): Promise<Quote> {
+    const body: Req<'QuotePrivacyRequest'> = { privateToAuthor };
+    return firstValueFrom(this.http.put<Quote>(api(`/quotes/${id}/privacy`), body));
+  }
   invoice(id: string, body: QuoteInvoiceInput): Promise<Invoice> {
     return firstValueFrom(this.http.post<Invoice>(api(`/quotes/${id}/invoice`), body));
   }

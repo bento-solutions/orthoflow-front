@@ -45,6 +45,7 @@ const PILL: Record<QuoteState, string> = {
             <th scope="col">{{ 'QUOTE.COL.DATE' | translate }}</th>
             <th scope="col">{{ 'QUOTE.COL.VALID' | translate }}</th>
             <th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
+            <th scope="col">{{ 'QUOTE.PRIVATE' | translate }}</th>
             <th scope="col" class="cell-num">{{ 'QUOTE.COL.TOTAL' | translate }}</th>
             <th scope="col" class="cell-num">{{ 'QUOTE.COL.INVOICED' | translate }}</th>
             <th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -59,6 +60,18 @@ const PILL: Record<QuoteState, string> = {
                 <td>{{ q.issueDate | appDate }}</td>
                 <td>{{ q.validUntil | appDate }}</td>
                 <td><span class="pill" [class]="'pill ' + pill(q)">{{ 'QUOTE.STATUS.' + state(q) | translate }}</span></td>
+                <td>
+                  @if (q.canSetPrivate && canWrite()) {
+                    <button type="button" role="switch" class="private-switch" [attr.aria-checked]="q.privateToAuthor" [disabled]="busy()"
+                            [attr.aria-label]="('QUOTE.PRIVATE' | translate) + ' ' + q.quoteNumber" [attr.title]="'QUOTE.PRIVATE_HINT' | translate"
+                            (click)="setPrivate(q, !q.privateToAuthor)">
+                      <span class="private-track" aria-hidden="true"><span class="private-knob"></span></span>
+                      <span>{{ (q.privateToAuthor ? 'COMMON.YES' : 'COMMON.NO') | translate }}</span>
+                    </button>
+                  } @else {
+                    <span class="text-ink-500">{{ (q.privateToAuthor ? 'COMMON.YES' : 'COMMON.NO') | translate }}</span>
+                  }
+                </td>
                 <td class="cell-num">
                   {{ q.total | money }}
                   @if (q.status === 'ACCEPTED' && q.acceptedTotal !== q.total) {
@@ -90,7 +103,7 @@ const PILL: Record<QuoteState, string> = {
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="py-6 text-center text-ink-500">{{ 'QUOTE.EMPTY' | translate }}</td></tr>
+              <tr><td colspan="8" class="py-6 text-center text-ink-500">{{ 'QUOTE.EMPTY' | translate }}</td></tr>
             }
           </tbody>
         </table>
@@ -130,6 +143,15 @@ const PILL: Record<QuoteState, string> = {
       </div>
     </app-modal>
   `,
+  styles: [`
+    .private-switch { display: inline-flex; align-items: center; gap: .5rem; padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+    .private-switch:disabled { cursor: default; opacity: .6; }
+    .private-track { display: inline-flex; align-items: center; flex: none; width: 2.125rem; height: 1.25rem; padding: 2px; border-radius: var(--radius-full); background: rgb(var(--ink-900) / .16); transition: background-color var(--dur-1) var(--ease-out); }
+    .private-knob { width: 1rem; height: 1rem; border-radius: var(--radius-full); background: var(--card); box-shadow: var(--shadow-xs); transition: transform var(--dur-1) var(--ease-out); }
+    .private-switch[aria-checked='true'] .private-track { background: var(--surface-inverse); }
+    .private-switch[aria-checked='true'] .private-knob { transform: translateX(.875rem); }
+    :host-context([dir='rtl']) .private-switch[aria-checked='true'] .private-knob { transform: translateX(-.875rem); }
+  `],
 })
 export class PatientQuotesComponent {
   readonly patientId = input.required<string>();
@@ -181,6 +203,15 @@ export class PatientQuotesComponent {
     await this.run(async () => {
       const after = await this.api.print(q, this.language.currentLang());
       if (after.status !== q.status) this.changed.emit();
+    });
+  }
+
+  /** Hides the devis from every other doctor and assistant (its author and the admins keep it), or shows it again. */
+  protected async setPrivate(q: Quote, on: boolean): Promise<void> {
+    await this.run(async () => {
+      await this.api.setPrivate(q.id, on);
+      this.toast.success(this.translate.instant(on ? 'QUOTE.PRIVATE_ON' : 'QUOTE.PRIVATE_OFF', { number: q.quoteNumber }));
+      this.changed.emit();
     });
   }
 

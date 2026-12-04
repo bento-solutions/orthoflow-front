@@ -40,8 +40,8 @@ export interface FolderTab {
           }
         }
         @if (addLabel(); as add) {
-          <!-- Adding a tab is not designed yet: the button is shown but does nothing. -->
-          <button type="button" class="folder-add" [attr.aria-label]="add" [attr.title]="add" aria-disabled="true" (click)="addTab.emit()">
+          <!-- Where adding a tab is not designed yet (addEnabled off), the button is shown but announced as unavailable. -->
+          <button type="button" class="folder-add" [attr.aria-label]="add" [attr.title]="add" [attr.aria-disabled]="addEnabled() ? null : 'true'" (click)="addTab.emit()">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" /></svg>
           </button>
         }
@@ -83,6 +83,8 @@ export class FolderTabsComponent {
   readonly activeChange = output<string>();
   /** When set, a "+" button after the last tab, labelled with it, emits `addTab`. */
   readonly addLabel = input<string | null>(null);
+  /** Whether the "+" button does something; off, it is shown as unavailable. */
+  readonly addEnabled = input(false);
   readonly addTab = output<void>();
 
   protected readonly firstActive = computed(() => this.tabs()[0]?.value === this.active());

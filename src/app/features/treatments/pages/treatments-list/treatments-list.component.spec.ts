@@ -6,7 +6,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { NgapAct, NgapService } from '../../../../core/services/ngap.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { TreatmentsListComponent } from './treatments-list.component';
+import { TreatmentsListComponent, isWholeMouth } from './treatments-list.component';
 
 /**
  * A treatment's insurer code is an act of the NGAP: the form finds it by code or label, takes the
@@ -41,7 +41,7 @@ describe('TreatmentsListComponent — NGAP act', () => {
     TestBed.configureTestingModule({
       imports: [TreatmentsListComponent, TranslateModule.forRoot()],
       providers: [
-        { provide: StockService, useValue: { getTreatments: () => of([bracket, plain]), getStockItems: () => of([]), updateTreatment: update, createTreatment: vi.fn(() => of({})) } },
+        { provide: StockService, useValue: { getTreatments: () => of([bracket, plain]), getStockItems: () => of([]), getTreatmentCategories: () => of([]), updateTreatment: update, createTreatment: vi.fn(() => of({})) } },
         { provide: NgapService, useValue: { acts: () => of(acts) } },
         { provide: ConfirmDialogService, useValue: {} },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
@@ -114,5 +114,110 @@ describe('TreatmentsListComponent — NGAP act', () => {
     component.faceTariff[1] = null;
     component.saveTreatment();
     expect(update.mock.calls[1][1].surfacePrices).toEqual([]);
+  });
+});
+
+/**
+ * The catalogue's tabs are the clinic's own treatment types. Whether a treatment covers the whole
+ * mouth (General) or chosen teeth (Specific) is a property of the treatment, shown in its own column.
+ */
+describe('TreatmentsListComponent — treatment types', () => {
+  const filling = { id: 't-1', code: 'COMP', name: 'Composite filling', basePrice: 400, active: true, consumables: [], category: 'Restorative', type: 'SPECIFIC' };
+  const scaling = { id: 't-2', code: 'DET', name: 'Détartrage', basePrice: 300, active: true, consumables: [], category: 'preventive', type: 'GENERAL' };
+  const loose = { id: 't-3', code: 'CONS', name: 'Consultation', basePrice: 200, active: true, consumables: [] };
+  const types = [{ id: 'c-1', name: 'Restorative', sortOrder: 1, treatments: 1 }, { id: 'c-2', name: 'Preventive', sortOrder: 2, treatments: 1 }];
+  let create: ReturnType<typeof vi.fn>;
+  let createType: ReturnType<typeof vi.fn>;
+
+  const open = async () => {
+    const fixture = TestBed.createComponent(TreatmentsListComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  beforeEach(() => {
+    create = vi.fn(() => of({}));
+    createType = vi.fn((name: string) => of({ id: 'c-3', name, sortOrder: 3, treatments: 0 }));
+    TestBed.configureTestingModule({
+      imports: [TreatmentsListComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: StockService, useValue: {
+          getTreatments: () => of([filling, scaling, loose]), getStockItems: () => of([]), getTreatmentCategories: () => of(types),
+          createTreatment: create, updateTreatment: vi.fn(() => of({})), createTreatmentCategory: createType,
+        } },
+        { provide: NgapService, useValue: { acts: () => of([]) } },
+        { provide: ConfirmDialogService, useValue: {} },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+  });
+
+  it('makes a tab of each type, matched without case, and one for the treatments without a type', async () => {
+    const fixture = await open();
+    const component = fixture.componentInstance;
+    expect(component.categoryTabs().map(t => [t.label, t.count])).toEqual([
+      ['TREATMENTS.CAT.ALL', 3], ['Restorative', 1], ['Preventive', 1], ['TREATMENTS.CAT.NO_TYPE', 1],
+    ]);
+    component.category.set('preventive');
+    expect(component.shown().map(r => r.t.name)).toEqual(['Détartrage']);
+    component.category.set('__none__');
+    expect(component.shown().map(r => r.t.name)).toEqual(['Consultation']);
+  });
+
+  it('shows General or Specific as a column of its own, not as a tab', async () => {
+    const fixture = await open();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map(r => r.textContent ?? '');
+    expect(rows.find(r => r.includes('Détartrage'))).toContain('TREATMENTS.TYPE_GENERAL');
+    expect(rows.find(r => r.includes('Composite'))).toContain('TREATMENTS.TYPE_SPECIFIC');
+    expect(fixture.componentInstance.categoryTabs().map(t => t.value)).not.toContain('GENERAL');
+  });
+
+  it('opens a new treatment on the open tab, and saves a type typed in the dialog', async () => {
+    const fixture = await open();
+    const component = fixture.componentInstance;
+    component.category.set('restorative');
+    component.openAddModal();
+    expect(component.formCategory).toBe('Restorative');
+
+    component.formCategory = component.NEW_TYPE;
+    component.formNewCategory = '  Endodontics ';
+    Object.assign(component.form, { code: 'RC', name: 'Root canal', basePrice: 900 });
+    component.saveTreatment();
+    expect(create.mock.calls[0][0]).toMatchObject({ category: 'Endodontics', type: 'SPECIFIC' });
+  });
+
+  it('makes scaling General by default, until the person picks otherwise', async () => {
+    const fixture = await open();
+    const component = fixture.componentInstance;
+    component.openAddModal();
+    component.form.name = 'Détartrage complet';
+    component.suggestScope();
+    expect(component.form.type).toBe('GENERAL');
+
+    component.scopeTouched = true;
+    component.form.type = 'SPECIFIC';
+    component.form.name = 'Détartrage';
+    component.suggestScope();
+    expect(component.form.type).toBe('SPECIFIC');
+  });
+
+  it('adds a type from the types dialog', async () => {
+    const fixture = await open();
+    const component = fixture.componentInstance;
+    component.openTypes();
+    component.newTypeName = ' Surgery ';
+    component.addType();
+    expect(createType).toHaveBeenCalledWith('Surgery');
+  });
+
+  it('knows the whole-mouth treatments by name, with or without accents', () => {
+    expect(isWholeMouth('Détartrage')).toBe(true);
+    expect(isWholeMouth('DETARTRAGE sus-gingival')).toBe(true);
+    expect(isWholeMouth('Scaling and polishing')).toBe(true);
+    expect(isWholeMouth('Blanchiment')).toBe(true);
+    expect(isWholeMouth('Composite filling')).toBe(false);
+    expect(isWholeMouth(null)).toBe(false);
   });
 });

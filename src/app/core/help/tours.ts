@@ -39,12 +39,6 @@ export const TOURS: Tour[] = [
     ],
   },
   {
-    id: 'finance',
-    steps: [
-      { target: 'finance-tabs', key: 'TOUR.FINANCE.TABS', side: 'bottom' },
-    ],
-  },
-  {
     id: 'sterilization',
     steps: [
       { target: 'ster-tabs', key: 'TOUR.STER.TABS', side: 'bottom' },
@@ -54,8 +48,8 @@ export const TOURS: Tour[] = [
 
 /**
  * The tour that belongs to the screen at `url`, if it has one. The patients tour points at the
- * list's own controls, so it belongs to the list only, not to a patient's file; the finance and
- * sterilization tours point at the tabs their frame shows on every page.
+ * list's own controls, so it belongs to the list only, not to a patient's file; the sterilization
+ * tour points at the tabs its frame shows on every page.
  */
 export function tourFor(url: string): Tour | null {
   const path = url.split(/[?#]/)[0].replace(/\/$/, '');
@@ -63,7 +57,7 @@ export function tourFor(url: string): Tour | null {
     return TOURS.find(t => t.id === 'patients') ?? null;
   }
   const key = helpPageKey(url);
-  return key === 'finance' || key === 'sterilization' ? TOURS.find(t => t.id === key) ?? null : null;
+  return key === 'sterilization' ? TOURS.find(t => t.id === key) ?? null : null;
 }
 
 export const tourSelector = (target: string): string => `[data-tour="${target}"]`;

@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { financeHomeGuard } from './features/finance/finance-tabs';
 import { analyticsHomeGuard } from './features/analytics/analytics-tabs';
 import { onboardingGuard } from './core/guards/onboarding.guard';
 import { authGuard } from './core/guards/auth.guard';
@@ -302,68 +301,14 @@ export const routes: Routes = [
         ],
       },
       {
+        // One page: every invoice with what is paid, pending and overdue. The old sub-pages'
+        // addresses land here, so a bookmark or an old notification still opens Finance.
         path: 'finance',
         title: 'NAV.FINANCE',
-        canActivate: [permissionGuard('FINANCE_VIEW', 'BILLING_READ')],
-        loadComponent: () => import('./features/finance/finance-layout.component').then(m => m.FinanceLayoutComponent),
-        children: [
-          { path: '', pathMatch: 'full', canActivate: [financeHomeGuard], children: [] },
-          {
-            path: 'invoices',
-            title: 'FIN.TABS.INVOICES',
-            canActivate: [permissionGuard('BILLING_READ')],
-            loadComponent: () => import('./features/finance/pages/finance-invoices.component').then(m => m.FinanceInvoicesComponent),
-          },
-          {
-            path: 'dashboard',
-            title: 'FIN.TABS.DASHBOARD',
-            canActivate: [permissionGuard('FINANCE_VIEW')],
-            loadComponent: () => import('./features/finance/pages/finance-dashboard.component').then(m => m.FinanceDashboardComponent),
-          },
-          {
-            path: 'collections',
-            title: 'FIN.TABS.COLLECTIONS',
-            canActivate: [permissionGuard('FINANCE_VIEW')],
-            loadComponent: () => import('./features/finance/pages/collections.component').then(m => m.CollectionsComponent),
-          },
-          {
-            path: 'cash',
-            title: 'FIN.TABS.CASH',
-            canActivate: [permissionGuard('FINANCE_VIEW')],
-            loadComponent: () => import('./features/finance/pages/cash-closing.component').then(m => m.CashClosingComponent),
-          },
-          {
-            path: 'debts',
-            title: 'FIN.TABS.DEBTS',
-            canActivate: [permissionGuard('BILLING_READ')],
-            loadComponent: () => import('./features/finance/pages/debts.component').then(m => m.DebtsComponent),
-          },
-          {
-            path: 'instalments',
-            title: 'FIN.TABS.INSTALMENTS',
-            canActivate: [permissionGuard('BILLING_READ')],
-            loadComponent: () => import('./features/finance/pages/instalments.component').then(m => m.InstalmentsComponent),
-          },
-          {
-            path: 'cheques',
-            title: 'FIN.TABS.CHEQUES',
-            canActivate: [permissionGuard('BILLING_READ')],
-            loadComponent: () => import('./features/finance/pages/cheques.component').then(m => m.ChequesComponent),
-          },
-          {
-            path: 'expenses',
-            title: 'FIN.TABS.EXPENSES',
-            canActivate: [permissionGuard('FINANCE_VIEW')],
-            loadComponent: () => import('./features/finance/pages/expenses.component').then(m => m.ExpensesComponent),
-          },
-          {
-            path: 'tax-documents',
-            title: 'FIN.TABS.TAX',
-            canActivate: [permissionGuard('BILLING_READ')],
-            loadComponent: () => import('./features/finance/pages/tax-documents.component').then(m => m.TaxDocumentsComponent),
-          },
-        ],
+        canActivate: [permissionGuard('BILLING_READ')],
+        loadComponent: () => import('./features/finance/finance-invoices.component').then(m => m.FinanceInvoicesComponent),
       },
+      { path: 'finance/:old', redirectTo: 'finance' },
       {
         path: 'billing',
         title: 'BILLING.TITLE',

@@ -23,7 +23,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
   imports: [TranslateModule, MoneyPipe, CardHeaderComponent],
   template: `
     <section class="card px-4 pb-4 pt-3.5">
-      <app-card-header icon="trending-up" [title]="'ANA.COMPARE.TITLE' | translate" [subtitle]="'ANA.COMPARE.SUB' | translate" expandTo="/finance/dashboard" />
+      <app-card-header icon="trending-up" [title]="'ANA.COMPARE.TITLE' | translate" [subtitle]="'ANA.COMPARE.SUB' | translate" expandTo="/finance" />
       @if (figures(); as f) {
         <div class="mt-3 grid gap-3 sm:grid-cols-3">
           @for (m of f; track m.key) {

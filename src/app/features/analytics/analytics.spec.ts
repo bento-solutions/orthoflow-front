@@ -13,6 +13,10 @@ import { DoctorTimeComponent, usableShare } from './doctor-time.component';
 import { BLANK_INPUTS, GoalsComponent, barWidth } from './goals.component';
 import { IncomeStatementComponent, amountsOf, rowClass } from './income-statement.component';
 import { ProceduresComponent, marginPercent } from './procedures.component';
+import { AnalyticsOverviewComponent, versusTarget } from './analytics-overview.component';
+import { FinanceApi } from '../../core/services/finance-api.service';
+import { PatientDirectoryApi } from '../patients/patient-directory-api.service';
+import { provideRouter } from '@angular/router';
 
 describe('analytics helpers', () => {
   it('works out a margin as a share of revenue without dividing by zero', () => {
@@ -181,5 +185,72 @@ describe('analytics screens', () => {
       expect(document.querySelector('form button[type=submit]')).toBeNull();
       expect((document.querySelector('input[name=fixed]') as HTMLInputElement).matches(':disabled')).toBe(true);
     });
+  });
+});
+
+describe('analytics overview', () => {
+  const settle = async (fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) => {
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise(resolve => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+  };
+
+  const mount = async (granted: ('FINANCE_VIEW' | 'ANALYTICS_VIEW')[]) => {
+    const analytics = {
+      chairUtilization: vi.fn(async () => ({ utilizationPercent: 78, bookedMinutes: 0, openMinutesPerChair: 480, chairs: [
+        { chairId: 'c1', name: 'Fauteuil 1', utilizationPercent: 92 },
+        { chairId: 'c2', name: 'Fauteuil 2', utilizationPercent: 64 },
+      ] })),
+      clinicalKpis: vi.fn(async () => ({ acceptancePercent: 68, confirmationPercent: 95, attendancePercent: 91, completionPercent: 82, visitsBooked: 20, quotesDecided: 5 })),
+      goalTracking: vi.fn(async () => ({ months: [{ month: new Date().getMonth() + 1, target: 55000 }], inputs: { workingDaysPerMonth: 1 } })),
+    };
+    const finance = {
+      dashboard: vi.fn(async () => ({ production: 48200 })),
+      productionSeries: vi.fn(async () => ({ bucket: 'HOUR', points: [] })),
+    };
+    TestBed.configureTestingModule({
+      imports: [AnalyticsOverviewComponent, TranslateModule.forRoot()],
+      providers: [
+        provideRouter([]),
+        { provide: AnalyticsApi, useValue: analytics },
+        { provide: FinanceApi, useValue: finance },
+        { provide: PatientDirectoryApi, useValue: { kpis: vi.fn(async () => ({ active: 10, activeWithoutUpcoming: 2 })) } },
+        { provide: PracticeProfileService, useValue: { currency: signal('MAD') } },
+        { provide: PermissionService, useValue: { can: (...p: string[]) => p.some(x => (granted as string[]).includes(x)), ready: async () => undefined } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnalyticsOverviewComponent);
+    await settle(fixture);
+    return { fixture, analytics, finance };
+  };
+
+  it('measures a rate against its target in points', () => {
+    expect(versusTarget(92, 75)).toEqual({ gap: 17, under: false });
+    expect(versusTarget(64, 75)).toEqual({ gap: 11, under: true });
+  });
+
+  it('shows production against the plan, each chair against the target and the KPIs against theirs', async () => {
+    const { fixture } = await mount(['FINANCE_VIEW', 'ANALYTICS_VIEW']);
+    const c = fixture.componentInstance;
+    expect(c.productionHero()).toBe('88%');
+    expect(c.chairs().map(ch => [ch.name, ch.under, ch.gap])).toEqual([['Fauteuil 1', false, 17], ['Fauteuil 2', true, 11]]);
+    expect(c.chairsBelow()).toBe(1);
+    const rows = Object.fromEntries(c.kpiRows().map(k => [k.key, [k.value, k.under]]));
+    expect(rows['DASH.KPI_ACCEPTED']).toEqual([68, true]);
+    expect(rows['DASH.KPI_COMPLETED']).toEqual([82, false]);
+    expect(rows['DASH.KPI_FOLLOWED']).toEqual([80, true]);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Fauteuil 2');
+    expect(text).toContain('ANA.OVERVIEW.UNDER_TARGET');
+  });
+
+  it('shows only the cards the person may see', async () => {
+    const { fixture, finance } = await mount(['ANALYTICS_VIEW']);
+    expect(finance.dashboard).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('DASH.PRODUCTION');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('ANA.OVERVIEW.CHAIRS');
   });
 });

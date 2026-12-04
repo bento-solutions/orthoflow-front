@@ -46,7 +46,7 @@ describe('registerAppCommands', () => {
     const everything = TestBed.inject(CommandRegistryService);
     registerAppCommands(everything, { navigateByUrl: () => Promise.resolve(true) } as unknown as Router);
     const keys = everything.availableFor('/').map(c => c.label);
-    expect(keys.length).toBeGreaterThan(40);
+    expect(keys.length).toBeGreaterThan(35);
     for (const lang of ['fr', 'en', 'ar']) {
       expect(keys.filter(k => !has(tree(lang), k)), `missing in ${lang}`).toEqual([]);
     }
@@ -69,9 +69,9 @@ describe('registerAppCommands', () => {
   });
 
   it('has a search keyword in French for the screens people look for by their French name', () => {
-    granted = ['FINANCE_VIEW', 'BILLING_READ'];
-    const cash = registry.availableFor('/').find(c => c.id === 'nav.finance.cash')!;
-    expect(cash.keywords).toContain('clôture de caisse');
+    granted = ['BILLING_READ'];
+    const finance = registry.availableFor('/').find(c => c.id === 'nav.finance')!;
+    expect(finance.keywords).toContain('impayés');
   });
 });
 
@@ -118,9 +118,9 @@ describe('CommandPaletteComponent', () => {
 
   it('finds a page by its French name even though the screen has no French translation loaded', async () => {
     const fixture = mount(['FINANCE_VIEW', 'BILLING_READ', 'PATIENT_READ']);
-    await type(fixture, 'clôture');
+    await type(fixture, 'impayés');
     const labels = [...document.querySelectorAll('.item-label')].map(l => l.textContent);
-    expect(labels.some(l => /cash|closing|CMD\.CASH_CLOSING/i.test(l ?? ''))).toBe(true);
+    expect(labels.some(l => /finance|CMD\.FINANCE/i.test(l ?? ''))).toBe(true);
   });
 
   it('searches patients on the server a moment after typing and goes to the one chosen', async () => {

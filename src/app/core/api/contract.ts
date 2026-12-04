@@ -156,6 +156,8 @@ export type StockMovement = Always<Api<'StockMovementResponse'>, 'id'>;
 export type TreatmentRequest = Api<'TreatmentRequest'>;
 export type TreatmentType = NonNullable<TreatmentRequest['type']>;
 export type Treatment = Narrow<Always<Api<'TreatmentResponse'>, 'id' | 'name'>, 'type', { type?: TreatmentType }>;
+/** One of the clinic's own treatment types, with how many catalogue entries carry it. */
+export type TreatmentCategory = Always<Api<'TreatmentCategoryView'>, 'id' | 'name'>;
 export type TreatmentSurfacePrice = Api<'TreatmentSurfacePrice'>;
 export type TreatmentPrice = Api<'TreatmentPrice'>;
 

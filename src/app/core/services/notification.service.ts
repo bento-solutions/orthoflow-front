@@ -22,7 +22,7 @@ export function notificationLink(relatedType: string | null | undefined, related
     case 'PENDING_PATIENT':
       return '/booking';
     case 'CHEQUE':
-      return '/finance/cheques';
+      return '/finance';
     case 'STAFF_THREAD':
     case 'STAFF_MESSAGE':
       return '/messages';

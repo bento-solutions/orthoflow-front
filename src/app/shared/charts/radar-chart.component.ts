@@ -15,7 +15,7 @@ const R = 60;
   selector: 'app-radar-chart',
   standalone: true,
   template: `
-    <svg viewBox="0 0 250 210" role="img" [attr.aria-label]="summary()" class="h-full w-full">
+    <svg viewBox="0 0 250 210" role="img" [attr.aria-label]="summary()" class="h-full w-full overflow-visible">
       <polygon [attr.points]="outer()" class="grid-outer" stroke-width="1" />
       <polygon [attr.points]="inner()" class="grid-inner" stroke-width="1" />
       @for (s of spokes(); track $index) { <line x1="125" y1="108" [attr.x2]="s[0]" [attr.y2]="s[1]" class="grid-inner" stroke-width="1" /> }

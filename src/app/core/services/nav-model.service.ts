@@ -54,7 +54,7 @@ export class NavModel {
       items: [
         { key: 'COMMON.BILLING', path: '/billing', icon: 'receipt', permission: ['BILLING_READ'] },
         { key: 'NAV.INSURANCE_FORMS', path: '/insurance-forms', icon: 'shield', permission: ['BILLING_READ'] },
-        { key: 'NAV.FINANCE', path: '/finance', icon: 'wallet', permission: ['FINANCE_VIEW', 'BILLING_READ'] },
+        { key: 'NAV.FINANCE', path: '/finance', icon: 'wallet', permission: ['BILLING_READ'] },
         { key: 'NAV.RETROCESSIONS', path: '/retrocessions', icon: 'percent', permission: ['RETROCESSION_VIEW'] },
         { key: 'NAV.INVENTORY', path: '/stock', icon: 'box', permission: ['STOCK_READ'] },
         { key: 'COMMON.ANALYTICS', path: '/analytics', icon: 'chart', permission: ['ANALYTICS_VIEW', 'FINANCE_VIEW'] },

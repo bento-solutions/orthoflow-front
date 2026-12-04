@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { StockService } from '../../../../core/services/stock.service';
-import { Treatment, TreatmentConsumable, StockItem } from '../../../../core/models/stock.model';
+import { Treatment, TreatmentCategory, TreatmentConsumable, StockItem } from '../../../../core/models/stock.model';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { NgapAct, NgapService, cotation, plainText } from '../../../../core/services/ngap.service';
@@ -15,6 +15,19 @@ import { FolderTab, FolderTabsComponent } from '../../../../shared/ui/folder-tab
 import { CardHeaderComponent } from '../../../../shared/ui/card-header.component';
 import { BarcodeStripComponent } from '../../../../shared/ui/barcode-strip.component';
 import { PageLabelService } from '../../../../core/services/page-label.service';
+
+/** The tab of the treatments that have no type yet. */
+const NO_TYPE_TAB = '__none__';
+/** The dialog's "New type…" choice. */
+const NEW_TYPE = '__new__';
+/** A type's tab value: its name, compared without case or outer spaces as the server does. */
+const typeKey = (name: string | null | undefined): string => (name ?? '').trim().toLowerCase();
+
+/** Treatments done on the whole mouth rather than on chosen teeth: scaling, whitening, polishing. */
+export function isWholeMouth(name: string | null | undefined): boolean {
+  const n = (name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /detartr|scaling|blanchi|whitening|polissage|polishing|prophyla/.test(n);
+}
 
 @Component({
   selector: 'app-treatments-list',
@@ -26,8 +39,11 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
 
       <!-- The reference's Treatments module: the catalogue as a table, the selected treatment's consumptions beside it. -->
       <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_27.5rem]">
-        <app-folder-tabs class="min-w-0" [tabs]="categoryTabs()" [active]="category()" (activeChange)="category.set($event)">
+        <!-- The tabs are the clinic's own treatment types; "+" opens the list of types to add, rename or remove one. -->
+        <app-folder-tabs class="min-w-0" [tabs]="categoryTabs()" [active]="category()" (activeChange)="category.set($event)"
+                         [addLabel]="'TREATMENTS.CAT.ADD_TYPE' | translate" [addEnabled]="true" (addTab)="openTypes()">
           <ng-container tabs-end>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="openTypes()">{{ "TREATMENTS.CAT.TYPES_TITLE" | translate }}</button>
             <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">
               <app-icon name="plus" [size]="15" /> {{ "TREATMENTS.ADD_NEW_TREATMENT" | translate }}
             </button>
@@ -44,6 +60,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
                     <tr>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_TREATMENT' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_CATEGORY' | translate }}</th>
+                      <th scope="col">{{ 'TREATMENTS.CAT.COL_SCOPE' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.ACT_CODE' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_PRICE' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.MATERIALS_COST' | translate }}</th>
@@ -61,7 +78,9 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
                             <span class="caption block truncate"><span class="ltr-data">{{ r.t.code }}</span> · {{ 'TREATMENTS.CAT.MATERIALS_N' | translate: { n: r.t.consumables?.length || 0 } }}</span>
                           </span>
                         </td>
-                        <td>{{ (r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</td>
+                        <td>@if (r.t.category) { {{ r.t.category }} } @else { <span class="text-ink-500">—</span> }</td>
+                        <td><span class="pill" [class.pill-active]="r.t.type === 'GENERAL'" [class.pill-idle]="r.t.type !== 'GENERAL'"
+                                  [title]="(r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL_HINT' : 'TREATMENTS.TYPE_SPECIFIC_HINT') | translate">{{ (r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</span></td>
                         <td>
                           @if (r.t.actCode) { <span class="ltr-data">{{ r.t.actCode }}</span>@if (cotationOf(r.t); as c) { <span class="caption"> · {{ c }}</span> } } @else { <span class="text-ink-500">—</span> }
                         </td>
@@ -70,7 +89,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
                         <td><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
                       </tr>
                     } @empty {
-                      <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ "TREATMENTS.NO_TREATMENTS_CONFIGURED" | translate }}</td></tr>
+                      <tr><td colspan="7" class="py-10 text-center text-ink-500">{{ (treatments().length ? "TREATMENTS.CAT.EMPTY_TYPE" : "TREATMENTS.NO_TREATMENTS_CONFIGURED") | translate }}</td></tr>
                     }
                   </tbody>
                 </table>
@@ -83,7 +102,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
           <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="s.t.name">
             <div class="flex items-start justify-between gap-3 px-1">
               <div class="min-w-0">
-                <p class="eyebrow text-ink-500">{{ (s.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</p>
+                <p class="eyebrow text-ink-500">{{ s.t.category || ('TREATMENTS.CAT.NO_TYPE' | translate) }} · {{ (s.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</p>
                 <h2 class="mt-1.5 truncate text-xl font-light leading-tight tracking-[-0.02em]">{{ s.t.name }}</h2>
                 <p class="card-sub mt-1">
                   <span class="ltr-data">{{ s.t.code }}</span> · {{ 'TREATMENTS.CAT.MATERIALS_N' | translate: { n: s.t.consumables?.length || 0 } }}
@@ -183,11 +202,26 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.TYPE" | translate }}</label>
+                <label for="treatments-list-form-category" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.CAT.TYPE_FIELD" | translate }}</label>
+                <div class="grid gap-2" [class.grid-cols-2]="formCategory === NEW_TYPE">
+                  <select id="treatments-list-form-category" class="select w-full" [(ngModel)]="formCategory">
+                    <option value="">{{ "TREATMENTS.CAT.NO_TYPE" | translate }}</option>
+                    @for (c of categories(); track c.id) { <option [value]="c.name">{{ c.name }}</option> }
+                    <option [value]="NEW_TYPE">{{ "TREATMENTS.CAT.TYPE_NEW" | translate }}</option>
+                  </select>
+                  @if (formCategory === NEW_TYPE) {
+                    <input type="text" class="input w-full" maxlength="50" [(ngModel)]="formNewCategory"
+                           [attr.aria-label]="'TREATMENTS.CAT.TYPE_NAME' | translate" [placeholder]="'TREATMENTS.CAT.TYPE_PLACEHOLDER' | translate" />
+                  }
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.TYPE" | translate }}</span>
                 <div class="grid grid-cols-2 gap-3">
                   <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs font-semibold transition"
                          [ngClass]="form.type === 'GENERAL' ? 'border-petrol-600 bg-petrol-50/70 text-petrol-800' : 'border-ink-200 bg-surface text-ink-700 hover:bg-ink-50'">
-                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" value="GENERAL" class="mt-0.5 text-petrol-600" />
+                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" (ngModelChange)="scopeTouched = true" value="GENERAL" class="mt-0.5 text-petrol-600" />
                     <div>
                       <div class="font-bold text-ink-900">{{ "TREATMENTS.TYPE_GENERAL" | translate }}</div>
                       <div class="text-2xs text-ink-500 font-normal leading-tight mt-0.5">{{ "TREATMENTS.TYPE_GENERAL_HINT" | translate }}</div>
@@ -195,7 +229,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
                   </label>
                   <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs font-semibold transition"
                          [ngClass]="form.type !== 'GENERAL' ? 'border-petrol-600 bg-petrol-50/70 text-petrol-800' : 'border-ink-200 bg-surface text-ink-700 hover:bg-ink-50'">
-                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" value="SPECIFIC" class="mt-0.5 text-petrol-600" />
+                    <input type="radio" name="formTreatmentType" [(ngModel)]="form.type" (ngModelChange)="scopeTouched = true" value="SPECIFIC" class="mt-0.5 text-petrol-600" />
                     <div>
                       <div class="font-bold text-ink-900">{{ "TREATMENTS.TYPE_SPECIFIC" | translate }}</div>
                       <div class="text-2xs text-ink-500 font-normal leading-tight mt-0.5">{{ "TREATMENTS.TYPE_SPECIFIC_HINT" | translate }}</div>
@@ -219,7 +253,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
 
               <div>
                 <label for="treatments-list-form-name" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ "TREATMENTS.PROCEDURE_NAME" | translate }} <span aria-hidden="true">*</span></label>
-                <input id="treatments-list-form-name" type="text" [(ngModel)]="form.name" required class="input w-full" />
+                <input id="treatments-list-form-name" type="text" [(ngModel)]="form.name" (ngModelChange)="suggestScope()" required class="input w-full" />
               </div>
 
               <div>
@@ -324,7 +358,55 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
 
             <div class="px-6 py-4 border-t border-petrol-900/5 flex items-center justify-end gap-3 bg-petrol-900/[0.01] shrink-0">
               <button type="button" (click)="closeModal()" class="btn btn-secondary">{{ "COMMON.CANCEL" | translate }}</button>
-              <button type="button" (click)="saveTreatment()" [disabled]="!form.code || !form.name || !form.basePrice" class="btn btn-primary">{{ "TREATMENTS.SAVE_TREATMENT" | translate }}</button>
+              <button type="button" (click)="saveTreatment()" [disabled]="!form.code || !form.name || !form.basePrice || (formCategory === NEW_TYPE && !formNewCategory.trim())" class="btn btn-primary">{{ "TREATMENTS.SAVE_TREATMENT" | translate }}</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- The clinic's treatment types: each one is a tab of the catalogue. -->
+      @if (showTypes()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
+          <div appDialog="treatment-types-title" (dialogClosed)="closeTypes()" class="card max-w-md w-full overflow-hidden shadow-2xl animate-fade-in flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between shrink-0">
+              <h2 id="treatment-types-title" class="text-lg font-bold text-ink-900">{{ "TREATMENTS.CAT.TYPES_TITLE" | translate }}</h2>
+              <button [attr.aria-label]="'COMMON.CLOSE' | translate" type="button" (click)="closeTypes()" class="btn btn-ghost btn-icon">
+                <app-icon name="close" [size]="18" />
+              </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6">
+              <p class="caption">{{ "TREATMENTS.CAT.TYPES_HINT" | translate }}</p>
+              <form class="mt-4 flex gap-2" (submit)="addType(); $event.preventDefault()">
+                <label for="treatment-type-new" class="sr-only">{{ "TREATMENTS.CAT.TYPE_NAME" | translate }}</label>
+                <input id="treatment-type-new" type="text" class="input min-w-0 flex-1" maxlength="50" name="newType" [(ngModel)]="newTypeName"
+                       [placeholder]="'TREATMENTS.CAT.TYPE_PLACEHOLDER' | translate" />
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="!newTypeName.trim() || typeBusy()">
+                  <app-icon name="plus" [size]="15" /> {{ "TREATMENTS.CAT.TYPE_ADD" | translate }}
+                </button>
+              </form>
+              <ul class="mt-4 space-y-1.5">
+                @for (c of categories(); track c.id) {
+                  <li class="flex items-center gap-2 rounded-full bg-surface py-1.5 pe-1.5 ps-4 shadow-xs">
+                    @if (renamingId() === c.id) {
+                      <form class="flex min-w-0 flex-1 items-center gap-1.5" (submit)="saveRename(c); $event.preventDefault()">
+                        <input type="text" class="input h-8 min-w-0 flex-1" maxlength="50" name="rename" [(ngModel)]="renameValue"
+                               [attr.aria-label]="'TREATMENTS.CAT.TYPE_NAME' | translate" />
+                        <button type="submit" class="btn btn-primary btn-sm" [disabled]="!renameValue.trim() || typeBusy()">{{ "COMMON.SAVE" | translate }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="renamingId.set(null)">{{ "COMMON.CANCEL" | translate }}</button>
+                      </form>
+                    } @else {
+                      <span class="min-w-0 flex-1 leading-tight">
+                        <span class="block truncate text-sm font-semibold">{{ c.name }}</span>
+                        <span class="caption block">{{ "TREATMENTS.CAT.TYPE_COUNT" | translate: { n: countOf(c.name) } }}</span>
+                      </span>
+                      <button type="button" class="icon-circle" (click)="startRename(c)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + c.name" [title]="'COMMON.EDIT' | translate"><app-icon name="edit" [size]="14" /></button>
+                      <button type="button" class="icon-circle text-critical-700" (click)="deleteType(c)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + c.name" [title]="'COMMON.DELETE' | translate"><app-icon name="trash" [size]="14" /></button>
+                    }
+                  </li>
+                } @empty {
+                  <li class="caption py-2">{{ "TREATMENTS.CAT.NO_TYPES" | translate }}</li>
+                }
+              </ul>
             </div>
           </div>
         </div>
@@ -419,19 +501,120 @@ export class TreatmentsListComponent implements OnInit {
     return { t, cost, margin, risk: margin < this.marginTarget };
   }));
   readonly atRisk = computed(() => this.rows().filter(r => r.risk).length);
-  readonly shown = computed(() => this.category() === 'all' ? this.rows() : this.rows().filter(r => (r.t.type || 'SPECIFIC') === this.category()));
+  readonly shown = computed(() => {
+    const tab = this.category();
+    if (tab === 'all') return this.rows();
+    if (tab === NO_TYPE_TAB) return this.rows().filter(r => !r.t.category?.trim());
+    return this.rows().filter(r => typeKey(r.t.category) === tab);
+  });
   readonly selected = computed(() => this.rows().find(r => r.t.id === this.selectedId()) ?? this.shown()[0] ?? null);
 
   private readonly langTick = signal(0);
   readonly categoryTabs = computed<FolderTab[]>(() => {
     this.langTick();
-    const n = (type: string) => this.rows().filter(r => (r.t.type || 'SPECIFIC') === type).length;
-    return [
-      { value: 'all', label: this.translate.instant('TREATMENTS.CAT.ALL'), count: this.rows().length },
-      { value: 'GENERAL', label: this.translate.instant('TREATMENTS.TYPE_GENERAL'), count: n('GENERAL') },
-      { value: 'SPECIFIC', label: this.translate.instant('TREATMENTS.TYPE_SPECIFIC'), count: n('SPECIFIC') },
-    ];
+    const tabs: FolderTab[] = [{ value: 'all', label: this.translate.instant('TREATMENTS.CAT.ALL'), count: this.rows().length }];
+    for (const c of this.categories()) tabs.push({ value: typeKey(c.name), label: c.name, count: this.countOf(c.name) });
+    const untyped = this.rows().filter(r => !r.t.category?.trim()).length;
+    if (untyped && this.categories().length) tabs.push({ value: NO_TYPE_TAB, label: this.translate.instant('TREATMENTS.CAT.NO_TYPE'), count: untyped });
+    return tabs;
   });
+
+  /** How many catalogue entries carry this type. */
+  countOf(name: string): number {
+    const key = typeKey(name);
+    return this.rows().filter(r => typeKey(r.t.category) === key).length;
+  }
+
+  // ── The clinic's treatment types ─────────────────────────────────────
+
+  readonly categories = signal<TreatmentCategory[]>([]);
+  readonly showTypes = signal(false);
+  readonly typeBusy = signal(false);
+  readonly renamingId = signal<string | null>(null);
+  newTypeName = '';
+  renameValue = '';
+
+  openTypes(): void {
+    this.newTypeName = '';
+    this.renamingId.set(null);
+    this.showTypes.set(true);
+  }
+
+  closeTypes(): void {
+    this.showTypes.set(false);
+  }
+
+  private loadCategories(): void {
+    this.stockService.getTreatmentCategories().subscribe({
+      next: list => {
+        this.categories.set(list);
+        // A tab whose type is gone falls back to every treatment.
+        const tab = this.category();
+        if (tab !== 'all' && tab !== NO_TYPE_TAB && !list.some(c => typeKey(c.name) === tab)) this.category.set('all');
+      },
+      error: () => this.categories.set([]),
+    });
+  }
+
+  private failed(err: { error?: { detail?: string; message?: string } }): void {
+    this.typeBusy.set(false);
+    this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('TREATMENTS.CAT.TYPE_ERROR'));
+  }
+
+  addType(): void {
+    const name = this.newTypeName.trim();
+    if (!name || this.typeBusy()) return;
+    this.typeBusy.set(true);
+    this.stockService.createTreatmentCategory(name).subscribe({
+      next: created => {
+        this.typeBusy.set(false);
+        this.newTypeName = '';
+        this.toast.success(this.translate.instant('TREATMENTS.CAT.TYPE_ADDED', { name: created.name }));
+        this.loadCategories();
+      },
+      error: err => this.failed(err),
+    });
+  }
+
+  startRename(c: TreatmentCategory): void {
+    this.renameValue = c.name;
+    this.renamingId.set(c.id);
+  }
+
+  saveRename(c: TreatmentCategory): void {
+    const name = this.renameValue.trim();
+    if (!name || this.typeBusy()) return;
+    if (name === c.name) { this.renamingId.set(null); return; }
+    this.typeBusy.set(true);
+    const wasActive = this.category() === typeKey(c.name);
+    this.stockService.renameTreatmentCategory(c.id, name).subscribe({
+      next: renamed => {
+        this.typeBusy.set(false);
+        this.renamingId.set(null);
+        if (wasActive) this.category.set(typeKey(renamed.name));
+        this.toast.success(this.translate.instant('TREATMENTS.CAT.TYPE_RENAMED', { name: renamed.name }));
+        this.loadAllData();
+      },
+      error: err => this.failed(err),
+    });
+  }
+
+  async deleteType(c: TreatmentCategory): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm(
+      this.translate.instant('TREATMENTS.CAT.TYPE_DELETE_CONFIRM', { name: c.name, n: this.countOf(c.name) }),
+      { danger: true, confirmLabel: this.translate.instant('COMMON.DELETE') },
+    );
+    if (!confirmed) return;
+    this.typeBusy.set(true);
+    this.stockService.deleteTreatmentCategory(c.id).subscribe({
+      next: () => {
+        this.typeBusy.set(false);
+        this.toast.success(this.translate.instant('TREATMENTS.CAT.TYPE_DELETED', { name: c.name }));
+        this.loadAllData();
+      },
+      error: err => this.failed(err),
+    });
+  }
 
   private setUpCatalog(): void {
     const destroy = inject(DestroyRef);
@@ -517,6 +700,7 @@ export class TreatmentsListComponent implements OnInit {
     this.ngap.acts().subscribe({ next: acts => this.ngapActs.set(acts), error: () => this.ngapActs.set([]) });
     this.stockService.getTreatments().subscribe(data => this.treatments.set(data));
     this.stockService.getStockItems().subscribe(data => this.catalogItems.set(data));
+    this.loadCategories();
   }
 
   getConsumablesTotal(t: Treatment): number {
@@ -528,6 +712,26 @@ export class TreatmentsListComponent implements OnInit {
   readonly faceCounts = [1, 2, 3, 4, 5];
   faceTariff: Record<number, number | null | undefined> = {};
 
+  /** The dialog's type: one of the clinic's, '' for none, or NEW_TYPE with a name typed beside it. */
+  readonly NEW_TYPE = NEW_TYPE;
+  formCategory = '';
+  formNewCategory = '';
+  /** Set once the person picks General or Specific themselves; until then the name may suggest it. */
+  scopeTouched = false;
+
+  /** Scaling, whitening and the like apply to the whole mouth: General, unless the person chose otherwise. */
+  suggestScope(): void {
+    if (this.scopeTouched || this.editMode()) return;
+    this.form.type = isWholeMouth(this.form.name) ? 'GENERAL' : 'SPECIFIC';
+  }
+
+  /** The type the dialog starts on: the open tab's when it is a type. */
+  private categoryForForm(current?: string | null): string {
+    const name = current?.trim() || this.categories().find(c => typeKey(c.name) === this.category())?.name || '';
+    const known = this.categories().find(c => typeKey(c.name) === typeKey(name));
+    return known ? known.name : name ? NEW_TYPE : '';
+  }
+
   openAddModal() {
     this.editMode.set(false);
     this.faceTariff = {};
@@ -537,6 +741,9 @@ export class TreatmentsListComponent implements OnInit {
       basePrice: 0,
       type: 'SPECIFIC'
     };
+    this.scopeTouched = false;
+    this.formCategory = this.categoryForForm();
+    this.formNewCategory = '';
     this.ngapQuery.set('');
     this.actRevision.update(n => n + 1);
     this.formConsumables = [];
@@ -571,6 +778,9 @@ export class TreatmentsListComponent implements OnInit {
   openEditModal(t: Treatment) {
     this.editMode.set(true);
     this.form = { ...t, type: t.type || 'SPECIFIC' };
+    this.scopeTouched = true;
+    this.formCategory = this.categoryForForm(t.category);
+    this.formNewCategory = this.formCategory === NEW_TYPE ? (t.category ?? '') : '';
     this.faceTariff = Object.fromEntries((t.surfacePrices ?? []).map(sp => [sp.surfaceCount, sp.price]));
     this.ngapQuery.set('');
     this.actRevision.update(n => n + 1);
@@ -605,6 +815,8 @@ export class TreatmentsListComponent implements OnInit {
 
     // A blank box means "not set", which the server stores as no code and no coefficient.
     this.form.type = this.form.type || 'SPECIFIC';
+    // The server adds a new type to the clinic's list as the treatment is saved.
+    this.form.category = (this.formCategory === NEW_TYPE ? this.formNewCategory : this.formCategory).trim() || undefined;
     this.form.actCode = this.form.actCode?.trim() || undefined;
     if (this.form.actCoefficient == null || (this.form.actCoefficient as unknown) === '') this.form.actCoefficient = undefined;
 

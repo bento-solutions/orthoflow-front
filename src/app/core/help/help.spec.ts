@@ -71,7 +71,7 @@ describe('tours', () => {
   });
 
   it('finds the tour that belongs to a screen', () => {
-    expect(tourFor('/finance/debts')?.id).toBe('finance');
+    expect(tourFor('/finance')).toBeNull();
     expect(tourFor('/sterilization/scan')?.id).toBe('sterilization');
     expect(tourFor('/patients')?.id).toBe('patients');
     expect(tourFor('/patients/12')).toBeNull();

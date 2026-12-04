@@ -277,7 +277,7 @@ const timeOf = (iso: string | undefined) => {
       <div class="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr_0.535fr]">
         @if (may('FINANCE_VIEW')) {
         <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:min-h-[14.25rem]">
-          <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" [loading]="!ready()" expandTo="/finance/dashboard" />
+          <app-card-header icon="trending-up" [title]="'DASH.PRODUCTION' | translate" [subtitle]="productionSub()" [loading]="!ready()" expandTo="/finance" />
           @if (!ready()) {
             <div class="mt-2 flex min-h-0 flex-1 gap-5" aria-hidden="true">
               <div class="flex shrink-0 flex-col pt-3">
@@ -402,7 +402,7 @@ const timeOf = (iso: string | undefined) => {
         @if (may('FINANCE_VIEW')) {
         <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:col-span-2 lg:min-h-[12.375rem]">
           <app-card-header icon="wallet" [title]="'DASH.FIN_TITLE' | translate" [subtitle]="financeSub()" [loading]="!ready()" expandTo="/finance">
-            <app-assistant-pill *appCan="'BILLING_READ'" link="/finance/debts" [label]="'DASH.REVIEW_DEBTS' | translate" />
+            <app-assistant-pill *appCan="'BILLING_READ'" link="/finance" [label]="'DASH.REVIEW_DEBTS' | translate" />
           </app-card-header>
           @if (ready() && finance(); as f) {
             <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3">

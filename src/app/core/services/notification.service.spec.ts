@@ -7,7 +7,7 @@ describe('notificationLink', () => {
     expect(notificationLink('LAB_ORDER', 'l1')).toBe('/lab-orders');
     expect(notificationLink('BOOKING_REQUEST', 'b1')).toBe('/booking');
     expect(notificationLink('PENDING_PATIENT', 'p1')).toBe('/booking');
-    expect(notificationLink('CHEQUE', 'c1')).toBe('/finance/cheques');
+    expect(notificationLink('CHEQUE', 'c1')).toBe('/finance');
     expect(notificationLink('STAFF_THREAD', 'm1')).toBe('/messages');
     expect(notificationLink('APPOINTMENT', 'a1')).toBe('/schedule');
   });

@@ -2,21 +2,21 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { PageLabelService } from '../../../core/services/page-label.service';
-import { PermissionService } from '../../../core/services/permission.service';
-import { PracticeProfileService } from '../../../core/services/practice-profile.service';
-import { ToastService } from '../../../core/services/toast.service';
-import { formatMoney } from '../../../core/utils/format';
-import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
-import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { AssistantPillComponent } from '../../../shared/ui/assistant-pill.component';
-import { CardHeaderComponent } from '../../../shared/ui/card-header.component';
-import { FolderTab, FolderTabsComponent } from '../../../shared/ui/folder-tabs.component';
-import { IconComponent } from '../../../shared/ui/icon.component';
-import { MoneyBarComponent } from '../../../shared/ui/money-bar.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
-import { Invoice, PaymentMethod } from '../../billing/models/billing.model';
-import { InvoiceService } from '../../billing/services/invoice.service';
+import { PageLabelService } from '../../core/services/page-label.service';
+import { PermissionService } from '../../core/services/permission.service';
+import { PracticeProfileService } from '../../core/services/practice-profile.service';
+import { ToastService } from '../../core/services/toast.service';
+import { formatMoney } from '../../core/utils/format';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { AssistantPillComponent } from '../../shared/ui/assistant-pill.component';
+import { CardHeaderComponent } from '../../shared/ui/card-header.component';
+import { FolderTab, FolderTabsComponent } from '../../shared/ui/folder-tabs.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { Invoice, PaymentMethod } from '../billing/models/billing.model';
+import { InvoiceService } from '../billing/services/invoice.service';
 
 /** How the reference reads an invoice: money in, money still to come, money late. */
 type MoneyState = 'paid' | 'pending' | 'overdue' | 'draft' | 'cancelled';
@@ -40,7 +40,7 @@ const todayIso = () => {
 /**
  * Finance as the reference draws it: every invoice in one table with a Paid, Pending or Overdue
  * pill, the collected, pending and overdue money on one bar above it, and the selected invoice's
- * payment beside it. The clinic's other money screens are the tabs of the finance layout.
+ * payment beside it. It is the whole of Finance: there are no sub-pages.
  */
 @Component({
   selector: 'app-finance-invoices',
@@ -62,7 +62,7 @@ const todayIso = () => {
             <app-card-header icon="wallet" [title]="'FIN.TABS.COLLECTIONS' | translate"
                              [subtitle]="'FIN.INV.COLLECTIONS_SUB' | translate: { billed: money(totals().billed), rate: totals().rate }">
               @if (totals().overdueCount > 0) {
-                <app-assistant-pill link="/finance/debts" [label]="'FIN.INV.REVIEW_OVERDUE' | translate: { count: totals().overdueCount }" />
+                <app-assistant-pill (run)="setTab('overdue')" [label]="'FIN.INV.REVIEW_OVERDUE' | translate: { count: totals().overdueCount }" />
               }
             </app-card-header>
             <app-money-bar class="mt-4" [collected]="totals().collected" [pending]="totals().pending" [overdue]="totals().overdue"

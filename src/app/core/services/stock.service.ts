@@ -17,6 +17,7 @@ import {
   StockItemQuery,
   Supplier,
   Treatment,
+  TreatmentCategory,
   TreatmentPrice,
   PurchaseOrder,
   DeliveryNote,
@@ -175,6 +176,25 @@ export class StockService {
 
   deleteTreatment(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/treatments/${id}`);
+  }
+
+  /** The clinic's own treatment types (the catalogue's tabs), with how many treatments carry each. */
+  getTreatmentCategories(): Observable<TreatmentCategory[]> {
+    return this.http.get<TreatmentCategory[]>(`${this.baseUrl}/treatments/categories`);
+  }
+
+  createTreatmentCategory(name: string): Observable<TreatmentCategory> {
+    return this.http.post<TreatmentCategory>(`${this.baseUrl}/treatments/categories`, { name });
+  }
+
+  /** Renames a type; the server carries the new name to every treatment that has it. */
+  renameTreatmentCategory(id: string, name: string): Observable<TreatmentCategory> {
+    return this.http.put<TreatmentCategory>(`${this.baseUrl}/treatments/categories/${id}`, { name });
+  }
+
+  /** Removes a type; its treatments stay in the catalogue without a type. */
+  deleteTreatmentCategory(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/treatments/categories/${id}`);
   }
 
   // ─── Purchase Orders (BR01) ───────────────────────────────────────────────

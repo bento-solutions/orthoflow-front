@@ -52,6 +52,7 @@ export type {
   VendorInvoiceStatus,
   // Treatment
   Treatment,
+  TreatmentCategory,
   TreatmentRequest,
   TreatmentSurfacePrice,
   TreatmentPrice,

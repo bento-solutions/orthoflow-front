@@ -18,38 +18,54 @@ export interface LollipopPoint {
   standalone: true,
   template: `
     <div class="chart" role="img" [attr.aria-label]="label()">
-      @for (p of marks(); track $index) {
-        <div class="col">
-          <div class="plot">
+      <div class="plots">
+        @if (linked() && marks().length > 1) {
+          <svg class="link" [attr.viewBox]="'0 0 ' + marks().length + ' 100'" preserveAspectRatio="none" aria-hidden="true">
+            <polyline [attr.points]="linkPoints()" />
+          </svg>
+        }
+        @for (p of marks(); track $index) {
+          <div class="col" [attr.title]="p.label + ' · ' + p.display">
             <span class="stem" [class.stem-now]="p.kind === 'now'" [style.height.%]="p.height">
               @if (p.kind === 'now') {
                 <span class="tip" [class.tip-start]="$first && !$last" [class.tip-end]="$last && !$first">{{ p.display }}</span>
+                @if (linked()) { <span class="dot dot-now"></span> }
               } @else {
                 <span class="dot" [class.dot-past]="p.kind === 'past'" [class.dot-future]="p.kind === 'future'"></span>
               }
             </span>
           </div>
-          <span class="tick" [class.tick-now]="p.kind === 'now'">{{ p.label }}</span>
-        </div>
-      }
+        }
+      </div>
+      <div class="ticks">
+        @for (p of marks(); track $index) {
+          <span class="tick-cell"><span class="tick" [class.tick-now]="p.kind === 'now'">{{ p.label }}</span></span>
+        }
+      </div>
     </div>
   `,
   styles: [`
     :host { display: block; direction: ltr; }
-    .chart { display: flex; height: 100%; align-items: stretch; }
-    .col { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; }
+    .chart { display: flex; height: 100%; flex-direction: column; }
     /* The top margin leaves room for the current value's tooltip above the tallest stem. */
-    .plot { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; margin-top: 1.75rem; margin-bottom: .375rem; }
+    .plots { position: relative; display: flex; flex: 1 1 auto; min-height: 0; margin-top: 1.75rem; margin-bottom: .375rem; }
+    .col { position: relative; flex: 1 1 0; min-width: 0; }
+    .ticks { display: flex; flex: none; }
+    .tick-cell { display: grid; flex: 1 1 0; min-width: 0; place-items: center; }
+    .link { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .link polyline { fill: none; stroke: rgb(var(--petrol-400)); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
     .stem { position: absolute; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); background: rgb(var(--ink-900) / .16); }
     .stem-now { width: 1.5px; background: var(--surface-inverse); }
     .dot { position: absolute; top: 0; left: 50%; width: .5625rem; height: .5625rem; border-radius: var(--radius-full); transform: translate(-50%, -50%); }
     .dot-past { background: rgb(var(--petrol-400)); box-shadow: 0 0 0 2px var(--card); }
     .dot-future { background: var(--card); border: 1.4px solid rgb(var(--petrol-400)); }
+    .dot-now { background: var(--surface-inverse); box-shadow: 0 0 0 2px var(--card); }
     .tip {
       position: absolute; top: -.25rem; left: 50%; transform: translate(-50%, -100%);
       padding: .1875rem .5rem; border-radius: var(--radius-full); background: var(--surface-inverse); color: var(--text-inverse);
       font-size: var(--text-3xs); font-weight: 600; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
+    .dot-now ~ .tip, .tip:has(~ .dot-now) { top: -.625rem; }
     .tip-start { left: -.25rem; transform: translate(0, -100%); }
     .tip-end { left: auto; right: -.25rem; transform: translate(0, -100%); }
     .tick {
@@ -64,6 +80,8 @@ export class LollipopChartComponent {
   /** Index of the current bucket; later ones are still to come. */
   readonly current = input(0);
   readonly label = input('');
+  /** Draws a line through the head of every stem, so the shape of the series reads at a glance. */
+  readonly linked = input(false);
 
   protected readonly marks = computed(() => {
     const points = this.points();
@@ -76,4 +94,7 @@ export class LollipopChartComponent {
       kind: i < this.current() ? 'past' : i === this.current() ? 'now' : 'future',
     }));
   });
+
+  /** One unit per bucket across, a hundred up: the head of each stem, in its column's middle. */
+  protected readonly linkPoints = computed(() => this.marks().map((m, i) => `${i + 0.5},${(100 - m.height).toFixed(2)}`).join(' '));
 }

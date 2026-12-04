@@ -5316,7 +5316,22 @@
     "TOP_TREATMENTS": "العلاج الأكثر إنجازا كل شهر",
     "TOP_TREATMENTS_SUB": "العلاج الأكثر تكرارا، آخر ستة أشهر",
     "SESSIONS": "{{count}} حصص",
-    "NO_TREATMENT_MONTH": "لا علاج منجز"
+    "NO_TREATMENT_MONTH": "لا علاج منجز",
+    "BRIEF": {
+      "TITLE": "اليوم في لمحة",
+      "TODAY_ME": "يومك",
+      "TODAY_CLINIC": "يوم العيادة",
+      "NO_VISITS": "لا مواعيد",
+      "TOMORROW": "غدا",
+      "STARTS_AT": "البداية {{time}}",
+      "OVERDUE": "أهم الفواتير المتأخرة",
+      "NO_OVERDUE": "لا فواتير متأخرة",
+      "REVENUE": "رقم معاملات الشهر مقابل الشهر الماضي في نفس اليوم",
+      "VS": "مقابل"
+    },
+    "ADMISSIONS_SUB": "المرضى الجدد حسب الشهر، بجانب رقم معاملات الشهر",
+    "REVENUE_MTD": "مفوترة هذا الشهر إلى اليوم",
+    "REVENUE_PREV": "{{amount}} الشهر الماضي في نفس اليوم"
   },
   "NOTIF": {
     "FILTER": "عرض",

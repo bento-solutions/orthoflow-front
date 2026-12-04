@@ -1,14 +1,9 @@
-import { ChartColors } from '../../core/utils/chart-colors';
+import { InvoiceService } from '../billing/services/invoice.service';
 import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
 import { Component, DestroyRef, OnInit, TemplateRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { NgApexchartsModule } from 'ng-apexcharts';
-import type {
-  ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels,
-  ApexStroke, ApexGrid, ApexTooltip, ApexLegend, ApexFill, ApexMarkers,
-} from 'ng-apexcharts';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { map, scan } from 'rxjs/operators';
@@ -40,7 +35,6 @@ import { PracticeProfileService } from '../../core/services/practice-profile.ser
 import { PageLabelService } from '../../core/services/page-label.service';
 import { AuthService } from '../../core/services/auth.service';
 import { formatMoney, formatNumber } from '../../core/utils/format';
-import { describedChart } from '../../core/utils/chart-summary';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { CacheOptions, QueryCache } from '../../core/services/query-cache.service';
 import { Permission } from '../../core/models/permission';
@@ -53,20 +47,6 @@ const HOUR = 60 * MINUTE;
    only hardcoded colours left in the screen; if the palette in
    `tokens.css` moves, these move with it. */
 
-export type ChartOptions = {
-  series: ApexAxisChartSeries;
-  chart: ApexChart;
-  xaxis: ApexXAxis;
-  yaxis: ApexYAxis;
-  stroke: ApexStroke;
-  dataLabels: ApexDataLabels;
-  grid: ApexGrid;
-  tooltip: ApexTooltip;
-  colors: string[];
-  legend: ApexLegend;
-  fill: ApexFill;
-  markers: ApexMarkers;
-};
 
 type DashRange = 'today' | 'week' | 'month';
 type DashTab = 'schedule' | 'waitlist' | 'recalls' | 'noshows';
@@ -102,7 +82,7 @@ const timeOf = (iso: string | undefined) => {
   standalone: true,
   imports: [
     NumPipe, MoneyPipe, AppDatePipe,
-    CommonModule, RouterLink, TranslateModule, NgApexchartsModule,
+    CommonModule, RouterLink, TranslateModule,
     IconComponent, CanDirective, FolderTabsComponent, CardHeaderComponent, NextUpCardComponent, DayTimelineComponent,
     AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, RadarChartComponent,
   ],
@@ -122,6 +102,65 @@ const timeOf = (iso: string | undefined) => {
     </ng-template>
 
     <div class="anim-rise">
+      <!-- ── The day at a glance, between the title and the calendar ────── -->
+      <section class="mb-6 mt-1 grid gap-2 sm:grid-cols-2 xl:grid-cols-[auto_auto_minmax(0,1fr)_auto]" [attr.aria-label]="'DASH.BRIEF.TITLE' | translate">
+        @if (!ready()) {
+          @for (w of [13, 11, 24, 17]; track $index) { <div class="skeleton h-[3.25rem] rounded-full" [style.min-width.rem]="w" aria-hidden="true"></div> }
+        } @else {
+          <a routerLink="/schedule" class="brief">
+            <span class="icon-circle"><app-icon name="clock" [size]="15" /></span>
+            <span class="min-w-0 leading-tight">
+              <span class="caption block">{{ (brief().mine ? 'DASH.BRIEF.TODAY_ME' : 'DASH.BRIEF.TODAY_CLINIC') | translate }}</span>
+              <span class="block truncate text-md font-semibold tabular-nums">
+                @if (brief().today; as d) { {{ d.start }} <span class="font-normal text-ink-500">→</span> {{ d.end }} } @else { {{ 'DASH.BRIEF.NO_VISITS' | translate }} }
+              </span>
+            </span>
+          </a>
+          <a routerLink="/schedule" class="brief">
+            <span class="icon-circle"><app-icon name="sun" [size]="15" /></span>
+            <span class="min-w-0 leading-tight">
+              <span class="caption block">{{ 'DASH.BRIEF.TOMORROW' | translate }}</span>
+              <span class="block truncate text-md font-semibold tabular-nums">
+                @if (brief().tomorrow; as t) { {{ 'DASH.BRIEF.STARTS_AT' | translate: { time: t } }} } @else { {{ 'DASH.BRIEF.NO_VISITS' | translate }} }
+              </span>
+            </span>
+          </a>
+          @if (may('BILLING_READ')) {
+            <div class="brief">
+              <span class="icon-circle text-critical-700"><app-icon name="alert-triangle" [size]="15" /></span>
+              <span class="min-w-0 flex-1 leading-tight">
+                <span class="caption block">{{ 'DASH.BRIEF.OVERDUE' | translate }}</span>
+                <span class="flex min-w-0 items-center gap-x-4 overflow-hidden">
+                  @for (inv of overdueTop(); track inv.id) {
+                    <a [routerLink]="['/billing/invoices', inv.id]" class="min-w-0 truncate text-md no-underline">
+                      <span class="font-semibold tabular-nums text-critical-700">{{ inv.amount | money }}</span>
+                      <span class="text-ink-900"> {{ inv.patient }}</span>
+                    </a>
+                  } @empty {
+                    <span class="text-md font-semibold">{{ 'DASH.BRIEF.NO_OVERDUE' | translate }}</span>
+                  }
+                </span>
+              </span>
+            </div>
+          }
+          @if (may('FINANCE_VIEW')) {
+            <a routerLink="/finance" class="brief">
+              <span class="icon-circle"><app-icon name="trending-up" [size]="15" /></span>
+              <span class="min-w-0 leading-tight">
+                <span class="caption block">{{ 'DASH.BRIEF.REVENUE' | translate }}</span>
+                <span class="flex items-baseline gap-2 text-md tabular-nums">
+                  <span class="font-semibold">{{ revenueVs()?.current | money }}</span>
+                  <span class="text-ink-500">{{ 'DASH.BRIEF.VS' | translate }} {{ revenueVs()?.previous | money }}</span>
+                  @if (revenueDelta(); as d) {
+                    <span class="rounded-full px-1.5 text-xs font-semibold" [class.bg-periwinkle]="d.up" [class.text-petrol-900]="d.up" [class.bg-ember/15]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }}</span>
+                  }
+                </span>
+              </span>
+            </a>
+          }
+        }
+      </section>
+
       <!-- ── Today ──────────────────────────────────────────────────────── -->
       <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" [addLabel]="'DASH.ADD_TAB' | translate" data-tour="dash-today">
         <ng-container tabs-end>
@@ -434,7 +473,7 @@ const timeOf = (iso: string | undefined) => {
       </div>
 
       <!-- ── What needs a person, the patient base, shortcuts ───────────── -->
-      <div class="mt-3 grid gap-3 lg:grid-cols-2">
+      <div class="mt-3 grid gap-3 lg:grid-cols-3">
         @if (may('ANALYTICS_VIEW')) {
         <section class="card px-4 pb-4 pt-3.5">
           <app-card-header icon="stethoscope" [title]="'DASH.TOP_TREATMENTS' | translate" [subtitle]="'DASH.TOP_TREATMENTS_SUB' | translate" expandTo="/analytics/procedures" />
@@ -444,8 +483,8 @@ const timeOf = (iso: string | undefined) => {
                 <span class="grid h-[1.875rem] w-[3.25rem] shrink-0 place-items-center rounded-full text-2xs font-semibold" [class.bg-card]="!m.current" [class.bg-periwinkle]="m.current" [class.text-petrol-900]="m.current">{{ m.label }}</span>
                 @if (m.name) {
                   <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ m.name }}</span>
-                  <span class="shrink-0 text-xs opacity-60">{{ 'DASH.SESSIONS' | translate: { count: m.sessions } }}</span>
-                  <span class="w-24 shrink-0 text-end text-sm font-medium">{{ m.revenue | money }}</span>
+                  <span class="hidden shrink-0 text-xs opacity-60 2xl:inline">{{ 'DASH.SESSIONS' | translate: { count: m.sessions } }}</span>
+                  <span class="shrink-0 text-end text-sm font-medium tabular-nums">{{ m.revenue | money }}</span>
                 } @else {
                   <span class="min-w-0 flex-1 truncate text-sm opacity-60">{{ 'DASH.NO_TREATMENT_MONTH' | translate }}</span>
                 }
@@ -488,43 +527,6 @@ const timeOf = (iso: string | undefined) => {
         </section>
 
         <section class="card px-4 pb-4 pt-3.5">
-          <app-card-header icon="chart" [title]="'DASHBOARD.PATIENT_ANALYTICS' | translate" [subtitle]="'DASHBOARD.ANALYTICS_SUBTITLE' | translate">
-            <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
-              @for (g of granularities; track g.value) {
-                <button type="button" class="seg-item" [class.is-active]="granularity() === g.value" [attr.aria-pressed]="granularity() === g.value" (click)="granularity.set(g.value)">{{ g.key | translate }}</button>
-              }
-            </div>
-          </app-card-header>
-          <div class="mt-2">
-            @if (!ready()) {
-              <div class="skeleton h-[13.75rem] rounded-tab" aria-hidden="true"></div>
-            } @else if (hasAdmissionData()) {
-              <apx-chart
-                [series]="chartOptions().series"
-                [chart]="chartOptions().chart"
-                [xaxis]="chartOptions().xaxis"
-                [yaxis]="chartOptions().yaxis"
-                [dataLabels]="chartOptions().dataLabels"
-                [grid]="chartOptions().grid"
-                [stroke]="chartOptions().stroke"
-                [tooltip]="chartOptions().tooltip"
-                [colors]="chartOptions().colors"
-                [legend]="chartOptions().legend"
-                [fill]="chartOptions().fill"
-                [markers]="chartOptions().markers"
-              ></apx-chart>
-            } @else {
-              <!-- As tall as the chart, so the page does not move whichever of the two shows. -->
-              <div class="empty empty-compact min-h-[13.75rem] justify-center">
-                <div class="empty-icon"><app-icon name="chart" [size]="20" /></div>
-                <p class="empty-title">{{ 'DASHBOARD.NO_TREND_DATA' | translate }}</p>
-                <p class="empty-text">{{ 'DASHBOARD.NO_TREND_DATA_HINT' | translate }}</p>
-              </div>
-            }
-          </div>
-        </section>
-
-        <section class="card px-4 pb-4 pt-3.5">
           <app-card-header icon="zap" [title]="'DASHBOARD.QUICK_ACTIONS' | translate" />
           <div class="mt-3 space-y-2">
             @for (action of quickActions; track action.key) {
@@ -537,10 +539,56 @@ const timeOf = (iso: string | undefined) => {
           </div>
         </section>
       </div>
+
+      <!-- ── The patient base month by month, beside this month's revenue ── -->
+      <section class="card mt-3 flex flex-col px-4 pb-3 pt-3.5 lg:min-h-[16rem]">
+        <app-card-header icon="chart" [title]="'DASHBOARD.PATIENT_ANALYTICS' | translate" [subtitle]="'DASH.ADMISSIONS_SUB' | translate" [loading]="!ready()">
+          <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
+            @for (g of granularities; track g.value) {
+              <button type="button" class="seg-item" [class.is-active]="granularity() === g.value" [attr.aria-pressed]="granularity() === g.value" (click)="granularity.set(g.value)">{{ g.key | translate }}</button>
+            }
+          </div>
+        </app-card-header>
+        @if (!ready()) {
+          <div class="skeleton mt-3 min-h-[11rem] flex-1 rounded-tab" aria-hidden="true"></div>
+        } @else {
+          <div class="mt-2 flex min-h-0 flex-1 flex-col gap-5 lg:flex-row">
+            @if (may('FINANCE_VIEW')) {
+              <div class="flex shrink-0 flex-col pt-3 lg:w-[15rem]">
+                <div class="h-[1.125rem]">
+                  @if (revenueDelta(); as d) {
+                    <span class="inline-flex h-[1.125rem] items-center rounded-full px-2 text-2xs font-medium tabular-nums" [class.bg-periwinkle]="d.up" [class.text-petrol-900]="d.up" [class.bg-ember/15]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }} {{ 'DASH.VS_LAST_MONTH' | translate }}</span>
+                  }
+                </div>
+                <p class="hero-figure mt-2.5">{{ revenueHero() }}</p>
+                <p class="caption mt-3 leading-snug">
+                  <span class="block">{{ 'DASH.REVENUE_MTD' | translate }}</span>
+                  <span class="block">{{ 'DASH.REVENUE_PREV' | translate: { amount: (revenueVs()?.previous | money) } }}</span>
+                </p>
+              </div>
+            }
+            <div class="h-[11rem] min-w-0 flex-1 lg:h-auto">
+              @if (hasAdmissionData()) {
+                <app-lollipop-chart class="h-full" [points]="admissionPoints()" [current]="admissionCurrent()" [linked]="true" [label]="'DASHBOARD.SERIES_ADMISSIONS' | translate" />
+              } @else {
+                <div class="empty empty-compact h-full justify-center">
+                  <div class="empty-icon"><app-icon name="chart" [size]="20" /></div>
+                  <p class="empty-title">{{ 'DASHBOARD.NO_TREND_DATA' | translate }}</p>
+                  <p class="empty-text">{{ 'DASHBOARD.NO_TREND_DATA_HINT' | translate }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
     </div>
   `,
   styles: [`
     .ring-attention { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    /* One fact of the day: a translucent pill on the frame, like the clinic and date chips of the title row. */
+    .brief { display: flex; align-items: center; gap: .625rem; min-width: 0; min-height: 3.25rem; padding: .375rem 1.125rem .375rem .375rem; border-radius: var(--radius-full); background: rgb(var(--ink-50) / .55); color: var(--text); text-decoration: none; }
+    a.brief { transition: background-color var(--dur-1) var(--ease-out); }
+    a.brief:hover { background: rgb(var(--ink-50) / .8); }
     /* The legend's swatches repeat the visit chips' fills (visit-chip.component). */
     .legend-swatch { width: .875rem; height: .625rem; border-radius: 3px; flex: none; }
     .legend-chair { background: var(--surface-inverse); }
@@ -552,7 +600,7 @@ const timeOf = (iso: string | undefined) => {
   `],
 })
 export class DashboardComponent implements OnInit {
-  private readonly chartColors = inject(ChartColors);
+  private readonly invoiceService = inject(InvoiceService);
   readonly patientService = inject(PatientService);
   private readonly directory = inject(PatientDirectoryApi);
   private readonly scheduleService = inject(ScheduleService);
@@ -610,7 +658,9 @@ export class DashboardComponent implements OnInit {
       this.loadRecalls(false),
       this.loadFinance(),
       this.loadTopTreatments(),
+      this.loadRevenueVs(),
     ]);
+    if (this.permissions.can('BILLING_READ')) this.invoiceService.refreshInvoices();
     await Promise.race([all, new Promise((resolve) => setTimeout(resolve, DashboardComponent.FIRST_LOAD_CAP_MS))]);
     this.ready.set(true);
   }
@@ -632,6 +682,7 @@ export class DashboardComponent implements OnInit {
     this.loadRecalls(fromLiveEvent);
     this.loadFinance();
     void this.loadTopTreatments();
+    void this.loadRevenueVs();
   }
 
   // ── Cache for the figures that are not critical ──────────────────────
@@ -981,6 +1032,73 @@ export class DashboardComponent implements OnInit {
     const appt = this.todaysAppointments().find((a) => String(a.id) === appointmentId);
     if (appt?.patientId) void this.router.navigate(['/patients', appt.patientId]);
   }
+
+  // ── The day at a glance ──────────────────────────────────────────────
+
+  /**
+   * When the day starts and ends, and when tomorrow starts. For a practitioner these are their own
+   * visits; for anyone else, the clinic's. Cancelled visits and no-shows do not count.
+   */
+  readonly brief = computed(() => {
+    const me = this.permissions.practitionerId();
+    const held = this.scheduleService.appointments().filter((a) => a.status !== 'CANCELLED' && a.status !== 'NO_SHOW');
+    const mine = !!me && held.some((a) => a.practitionerId === me);
+    const visits = mine ? held.filter((a) => a.practitionerId === me) : held;
+    const on = (day: Date) => visits
+      .filter((a) => new Date(a.dateTime).toDateString() === day.toDateString())
+      .sort((a, b) => +new Date(a.dateTime) - +new Date(b.dateTime));
+    const clockAt = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    const now = this.clock();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const today = on(now);
+    const tomorrow = on(next);
+    return {
+      mine,
+      today: today.length
+        ? { start: timeOf(today[0].dateTime), end: clockAt(Math.max(...today.map((a) => minutesOf(a.dateTime) + (a.durationMinutes || 30)))) }
+        : null,
+      tomorrow: tomorrow.length ? timeOf(tomorrow[0].dateTime) : null,
+    };
+  });
+
+  /** The three largest balances past their due date, from the invoices the billing list holds. */
+  readonly overdueTop = computed(() => {
+    const today = isoDay(this.clock());
+    return this.invoiceService.invoices()
+      .filter((inv) => inv.status !== 'CANCELLED' && inv.status !== 'DRAFT' && inv.status !== 'PAID' && (inv.balanceDue ?? 0) > 0
+        && !!inv.dueDate && String(inv.dueDate).slice(0, 10) < today)
+      .sort((a, b) => (b.balanceDue ?? 0) - (a.balanceDue ?? 0))
+      .slice(0, 3)
+      .map((inv) => ({ id: inv.id, amount: inv.balanceDue ?? 0, patient: inv.patientName || this.patientService.nameFor(inv.patientId ?? '') || '—' }));
+  });
+
+  /** This month's billed revenue to today, and last month's to the same day of the month. */
+  readonly revenueVs = signal<{ current: number; previous: number } | null>(null);
+
+  private loadRevenueVs(): Promise<void> {
+    if (!this.permissions.can('FINANCE_VIEW')) return Promise.resolve();
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const prevFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevLast = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+    const prevTo = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevLast));
+    return this.cached(`dash.revenue-vs.${isoDay(now)}`, async () => {
+      const [current, previous] = await Promise.all([
+        this.financeApi.dashboard(isoDay(first), isoDay(now)),
+        this.financeApi.dashboard(isoDay(prevFirst), isoDay(prevTo)),
+      ]);
+      return { current: current.production ?? 0, previous: previous.production ?? 0 };
+    }, (v) => this.revenueVs.set(v), { ttlMs: 5 * MINUTE, persist: true }).catch(() => undefined);
+  }
+
+  readonly revenueDelta = computed(() => {
+    const v = this.revenueVs();
+    if (!v || !v.previous) return null;
+    const pct = Math.round(((v.current - v.previous) / v.previous) * 100);
+    return { text: `${pct > 0 ? '+' : pct < 0 ? '−' : '±'}${Math.abs(pct)}%`, up: pct >= 0 };
+  });
+
+  readonly revenueHero = computed(() => this.compact(this.revenueVs()?.current));
 
   // ── Top treatment per month ──────────────────────────────────────────
 
@@ -1373,59 +1491,19 @@ export class DashboardComponent implements OnInit {
 
   readonly hasAdmissionData = computed(() => this.admissionsByMonth().some((v) => v > 0));
 
-  readonly chartOptions = computed<ChartOptions>(() => {
+  /** New patients by month or by quarter, as the lollipops the production card uses; the current bucket is the ink one. */
+  readonly admissionPoints = computed<LollipopPoint[]>(() => {
     const monthly = this.admissionsByMonth();
-    const quarterly = [0, 1, 2, 3].map((q) => monthly.slice(q * 3, q * 3 + 3).reduce((a, b) => a + b, 0));
-    const isQuarterly = this.granularity() === 'quarterly';
-    const c = this.chartColors.palette();
-
+    if (this.granularity() === 'quarterly') {
+      return [0, 1, 2, 3].map((q) => ({ label: `Q${q + 1}`, value: monthly.slice(q * 3, q * 3 + 3).reduce((x, y) => x + y, 0) }));
+    }
     const locale = this.locale();
-    const monthLabels = Array.from({ length: 12 }, (_, m) =>
-      new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2026, m, 1)),
-    );
+    return monthly.map((value, m) => ({ label: new Intl.DateTimeFormat(locale, { month: 'narrow' }).format(new Date(2026, m, 1)), value }));
+  });
 
-    return describedChart(this.t('DASHBOARD.PATIENT_ANALYTICS'), {
-      series: [{ name: this.t('DASHBOARD.SERIES_ADMISSIONS'), data: isQuarterly ? quarterly : monthly }],
-      chart: {
-        height: 220,
-        type: 'area',
-        toolbar: { show: false },
-        zoom: { enabled: false },
-        fontFamily: 'Urbanist, ui-sans-serif, system-ui, sans-serif',
-        animations: { enabled: true, speed: 240, animateGradually: { enabled: false } },
-        parentHeightOffset: 0,
-      },
-      /* petrol-500 — the action colour. The chart is brand surface, not
-         status, so it must not borrow green/amber/red. */
-      colors: [c.action],
-      dataLabels: { enabled: false },
-      stroke: { curve: 'smooth', width: 2.5 },
-      markers: { size: 0, hover: { size: 5 } },
-      xaxis: {
-        categories: isQuarterly ? ['Q1', 'Q2', 'Q3', 'Q4'] : monthLabels,
-        axisBorder: { show: false },
-        axisTicks: { show: false },
-        labels: { style: { colors: c.muted, fontSize: '11px', fontWeight: 600 } },
-      },
-      yaxis: {
-        labels: {
-          style: { colors: c.muted, fontSize: '11px', fontWeight: 600 },
-          formatter: (v: number) => String(Math.round(v)),
-        },
-      },
-      grid: {
-        borderColor: c.grid,
-        strokeDashArray: 4,
-        padding: { left: 8, right: 8, top: 0 },
-        xaxis: { lines: { show: false } },
-      },
-      tooltip: { theme: 'light', x: { show: true } },
-      legend: { show: false },
-      fill: {
-        type: 'gradient',
-        gradient: { shadeIntensity: 1, opacityFrom: 0.28, opacityTo: 0.02, stops: [0, 100] },
-      },
-    });
+  readonly admissionCurrent = computed(() => {
+    const month = this.clock().getMonth();
+    return this.granularity() === 'quarterly' ? Math.floor(month / 3) : month;
   });
 
   /* `currentLang` is a plain property, so the locale has to be tracked

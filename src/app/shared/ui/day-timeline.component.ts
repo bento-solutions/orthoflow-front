@@ -42,7 +42,7 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
     <div class="pe-7 ps-[3.125rem]" [class.large]="large()" [style.min-width.rem]="width()">
       <div class="relative" [style.height.rem]="large() ? 1.25 : 0.875">
         @for (h of hours(); track h) {
-          <span class="hour" [style.inset-inline-start.%]="pct(h)">{{ label(h) }}</span>
+          <span class="hour" [style.visibility]="underNow(h) ? 'hidden' : null" [style.inset-inline-start.%]="pct(h)">{{ label(h) }}</span>
         }
         @if (nowPct() !== null) {
           <span class="now-pill" [style.inset-inline-start.%]="nowPct()">{{ label(now()!) }}</span>
@@ -117,6 +117,11 @@ export class DayTimelineComponent {
   protected pct(min: number): number {
     const span = Math.max(1, this.dayEnd() - this.dayStart());
     return ((Math.min(Math.max(min, this.dayStart()), this.dayEnd()) - this.dayStart()) / span) * 100;
+  }
+  /** The hour the "now" marker sits on: its label would show through from behind the marker, cut in half. */
+  protected underNow(hour: number): boolean {
+    const now = this.now();
+    return this.nowPct() !== null && now !== null && Math.abs(hour - now) < 26;
   }
   protected label(min: number): string {
     return clock(min);

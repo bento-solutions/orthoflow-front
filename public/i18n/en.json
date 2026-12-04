@@ -5316,7 +5316,22 @@
     "TOP_TREATMENTS": "Top treatment per month",
     "TOP_TREATMENTS_SUB": "The treatment done most often, last six months",
     "SESSIONS": "{{count}} sessions",
-    "NO_TREATMENT_MONTH": "No finalized treatment"
+    "NO_TREATMENT_MONTH": "No finalized treatment",
+    "BRIEF": {
+      "TITLE": "The day at a glance",
+      "TODAY_ME": "Your day",
+      "TODAY_CLINIC": "The clinic's day",
+      "NO_VISITS": "No visits",
+      "TOMORROW": "Tomorrow",
+      "STARTS_AT": "Starts at {{time}}",
+      "OVERDUE": "Top overdue invoices",
+      "NO_OVERDUE": "None overdue",
+      "REVENUE": "Revenue this month vs last month, same day",
+      "VS": "vs"
+    },
+    "ADMISSIONS_SUB": "New patients by month, beside this month’s revenue",
+    "REVENUE_MTD": "billed this month to date",
+    "REVENUE_PREV": "{{amount}} last month at the same day"
   },
   "NOTIF": {
     "FILTER": "Show",

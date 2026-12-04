@@ -5316,7 +5316,22 @@
     "TOP_TREATMENTS": "Soin le plus réalisé par mois",
     "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, six derniers mois",
     "SESSIONS": "{{count}} séances",
-    "NO_TREATMENT_MONTH": "Aucun soin finalisé"
+    "NO_TREATMENT_MONTH": "Aucun soin finalisé",
+    "BRIEF": {
+      "TITLE": "La journée en un coup d’œil",
+      "TODAY_ME": "Votre journée",
+      "TODAY_CLINIC": "Journée du cabinet",
+      "NO_VISITS": "Aucun rendez-vous",
+      "TOMORROW": "Demain",
+      "STARTS_AT": "Début à {{time}}",
+      "OVERDUE": "Principales factures en retard",
+      "NO_OVERDUE": "Aucune en retard",
+      "REVENUE": "CA du mois vs mois dernier, même jour",
+      "VS": "vs"
+    },
+    "ADMISSIONS_SUB": "Nouveaux patients par mois, à côté du chiffre d’affaires du mois",
+    "REVENUE_MTD": "facturés ce mois à ce jour",
+    "REVENUE_PREV": "{{amount}} le mois dernier au même jour"
   },
   "NOTIF": {
     "FILTER": "Afficher",

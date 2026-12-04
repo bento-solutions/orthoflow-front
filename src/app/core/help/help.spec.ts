@@ -139,50 +139,59 @@ describe('HelpPanelComponent', () => {
     expect(api['note']).not.toHaveBeenCalled();
   });
 
-  it('opens on the note for the screen the person is on, with the other topics listed', async () => {
+  it('opens on the question box and the tours, without the notes or a list of topics', async () => {
     const fixture = setup();
     TestBed.inject(HelpPanelService).show();
     await flush(fixture);
-    expect(api['note']).toHaveBeenCalledWith('finance', 'fr');
+    expect(document.querySelector('textarea[name=question]')).not.toBeNull();
     const text = document.querySelector('aside')!.textContent!;
-    expect(text).toContain('Suivre la caisse.');
-    expect(text).toContain('clôturer');
-    expect(document.querySelectorAll('aside ul')[document.querySelectorAll('aside ul').length - 1].textContent).toContain('Patients');
+    expect(text).toContain('HELP.WELCOME_TOUR');
+    expect(text).not.toContain('HELP.TOPICS');
+    expect(api['note']).not.toHaveBeenCalled();
+    expect(api['notes']).not.toHaveBeenCalled();
   });
 
-  it('says there is no note when the screen has none', async () => {
-    url = '/account';
-    const fixture = setup();
-    TestBed.inject(HelpPanelService).show();
-    await flush(fixture);
-    expect(document.querySelector('aside')!.textContent).toContain('HELP.NO_NOTE');
-  });
-
-  it('follows the person to another screen while it stays open', async () => {
-    const fixture = setup();
-    TestBed.inject(HelpPanelService).show();
-    await flush(fixture);
-    url = '/patients';
-    events.next(new NavigationEnd(1, '/patients', '/patients'));
-    await flush(fixture);
-    expect(api['note']).toHaveBeenLastCalledWith('patients', 'fr');
-  });
-
-  it('asks a question with the language and the screen, and offers the notes it used', async () => {
-    const fixture = setup();
-    TestBed.inject(HelpPanelService).show();
-    await flush(fixture);
+  const askIt = async (fixture: Parameters<typeof flush>[0], question: string) => {
     const box = document.querySelector('textarea[name=question]') as HTMLTextAreaElement;
-    box.value = 'Comment clôturer la caisse ?';
+    box.value = question;
     box.dispatchEvent(new Event('input', { bubbles: true }));
     await flush(fixture);
     (document.querySelector('aside form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await flush(fixture);
+  };
+
+  it('asks a question with the language and the screen, and says where the answer came from', async () => {
+    const fixture = setup();
+    TestBed.inject(HelpPanelService).show();
+    await flush(fixture);
+    await askIt(fixture, 'Comment clôturer la caisse ?');
     expect(api['ask']).toHaveBeenCalledWith('Comment clôturer la caisse ?', 'fr', 'finance');
     const text = document.querySelector('[role=status]')!.textContent!;
     expect(text).toContain('Ouvrez Finance puis Chèques.');
     expect(text).toContain('HELP.FROM_NOTES');
-    expect([...document.querySelectorAll('[role=status] button')].map(b => b.textContent?.trim())).toContain('Finance');
+    expect(api['note']).not.toHaveBeenCalled();
+  });
+
+  it('without the assistant, answers with the best matching note and offers the others', async () => {
+    api['ask'] = vi.fn(async () => ({ answer: null, aiUsed: false, sources: [{ pageKey: 'finance', title: 'Finance' }, { pageKey: 'patients', title: 'Patients' }], notice: 'off' }));
+    const fixture = setup();
+    TestBed.inject(HelpPanelService).show();
+    await flush(fixture);
+    await askIt(fixture, 'Comment clôturer la caisse ?');
+    expect(api['note']).toHaveBeenCalledWith('finance', 'fr');
+    const status = document.querySelector('[role=status]')!;
+    expect(status.textContent).toContain('Suivre la caisse.');
+    expect(status.textContent).toContain('clôturer');
+    expect([...status.querySelectorAll('button')].map(b => b.textContent?.trim())).toContain('Patients');
+  });
+
+  it('asks a suggested question in one press', async () => {
+    const fixture = setup();
+    TestBed.inject(HelpPanelService).show();
+    await flush(fixture);
+    (document.querySelector('.chip-suggest') as HTMLButtonElement).click();
+    await flush(fixture);
+    expect(api['ask']).toHaveBeenCalledWith('HELP.SUGGEST.ADD_PATIENT', 'fr', 'finance');
   });
 
   it('will not send a question that is too short', async () => {

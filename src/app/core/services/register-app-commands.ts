@@ -26,7 +26,7 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     // ── Clinical ───────────────────────────────────────────────────────
     nav('nav.dashboard', 'CMD.DASHBOARD', '/', 'dashboard', ['home', 'overview', 'accueil', 'vue d\'ensemble', 'الرئيسية']),
     nav('nav.patients', 'CMD.PATIENTS', '/patients', 'people', ['patient list', 'liste des patients', 'dossiers', 'المرضى'], ['PATIENT_READ']),
-    action('nav.patients.register', 'CMD.PATIENT_NEW', '/patients/register', 'person_add', ['add patient', 'create patient', 'register', 'nouveau patient', 'ajouter un patient', 'مريض جديد'], ['PATIENT_WRITE']),
+    action('nav.patients.register', 'CMD.PATIENT_NEW', '/patients?new=1', 'person_add', ['add patient', 'create patient', 'register', 'nouveau patient', 'ajouter un patient', 'مريض جديد'], ['PATIENT_WRITE']),
     nav('nav.patients.duplicates', 'CMD.DUPLICATES', '/patients/duplicates', 'merge_type', ['merge', 'doublons', 'fusionner', 'مكررات'], ['PATIENT_MERGE']),
     nav('nav.schedule', 'CMD.SCHEDULE', '/schedule', 'event', ['calendar', 'appointments', 'agenda', 'rendez-vous', 'المواعيد'], ['AGENDA_VIEW']),
     action('action.schedule.new', 'CMD.APPOINTMENT_NEW', '/schedule', 'event_available', ['book appointment', 'new appointment', 'prendre rendez-vous', 'nouveau rendez-vous', 'حجز موعد'], ['AGENDA_MANAGE']),

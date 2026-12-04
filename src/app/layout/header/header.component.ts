@@ -9,8 +9,6 @@ import { ThemeService } from '../../core/services/theme.service';
 import { NotificationBellComponent } from './notification-bell.component';
 import { CabinetService } from '../../core/services/cabinet.service';
 import { NavModel } from '../../core/services/nav-model.service';
-import { CanDirective } from '../../shared/directives/can.directive';
-import { NavCounts } from '../../core/services/nav-counts.service';
 
 /**
  * Application header.
@@ -27,7 +25,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [TranslateModule, IconComponent, NotificationBellComponent, RouterLink, RouterLinkActive, CanDirective],
+  imports: [TranslateModule, IconComponent, NotificationBellComponent, RouterLink, RouterLinkActive],
   template: `
     <header class="topbar relative z-[25] flex flex-nowrap items-center gap-2 md:gap-3">
       <button
@@ -127,14 +125,6 @@ import { NavCounts } from '../../core/services/nav-counts.service';
           data-tour="help">
           <app-icon name="help-circle" [size]="16" />
         </button>
-        <a *appCan="'TASKS_MANAGE'" routerLink="/tasks" class="btn btn-ghost btn-icon relative" [title]="'NAV.TASKS' | translate"
-          [attr.aria-label]="('NAV.TASKS' | translate) + (counts.tasksDue() ? ' (' + counts.tasksDue() + ')' : '')">
-          <app-icon name="clipboard" [size]="16" />
-          @if (counts.tasksDue() > 0) {
-            <span class="absolute -end-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full px-1 text-2xs font-semibold leading-4 text-white"
-              [class.bg-critical-500]="counts.tasks().overdue > 0" [class.bg-petrol-900]="counts.tasks().overdue === 0">{{ counts.tasksDue() > 9 ? '9+' : counts.tasksDue() }}</span>
-          }
-        </a>
         <app-notification-bell data-tour="bell" />
 
         <!-- Account -->
@@ -178,7 +168,6 @@ export class HeaderComponent {
   readonly commandRegistry = inject(CommandRegistryService);
   readonly theme = inject(ThemeService);
   readonly help = inject(HelpPanelService);
-  readonly counts = inject(NavCounts);
   readonly nav = inject(NavModel);
   readonly cabinet = inject(CabinetService);
   /** The More menu is out. */

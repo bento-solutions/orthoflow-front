@@ -79,9 +79,9 @@ export const routes: Routes = [
             loadComponent: () => import('./features/patients/patient-list/patient-list.component').then(m => m.PatientListComponent),
           },
           {
+            // Registering is a dialog over the list now; old links and bookmarks land on it.
             path: 'register',
-            title: 'PATIENTS.DOSSIER.REGISTRATION_TITLE',
-            loadComponent: () => import('./features/patients/patient-registration/patient-registration.component').then(m => m.PatientRegistrationComponent),
+            redirectTo: '/patients?new=1',
           },
           {
             // Before ':id', which would otherwise take "duplicates" for a patient.

@@ -1,7 +1,7 @@
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PatientService } from '../../../core/services/patient.service';
@@ -24,8 +24,9 @@ import { SegmentedProgressComponent } from '../../../shared/ui/segmented-progres
 import { NextUpCardComponent } from '../../../shared/ui/next-up-card.component';
 import { AssistantPillComponent } from '../../../shared/ui/assistant-pill.component';
 import { MiniToothChartComponent } from '../mini-tooth-chart.component';
+import { NewPatientDialogComponent } from '../new-patient-dialog/new-patient-dialog.component';
 import { PageLabelService } from '../../../core/services/page-label.service';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { formatNumber } from '../../../core/utils/format';
 
@@ -44,35 +45,11 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 @Component({
   selector: 'app-patient-list',
   standalone: true,
-  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
+  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, NewPatientDialogComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
   template: `
     <div class="anim-rise">
       <app-page-header>
       </app-page-header>
-
-      <!-- Someone is in the chair and nothing is known but their name. The rest
-           is learned in the consultation, or filled in later. -->
-      @if (quickOpen()) {
-        <form id="quick-add" class="quick-add" (ngSubmit)="quickAdd(false)" #quickForm="ngForm">
-          <p class="quick-add-hint">{{ 'PATIENTS.QUICK_ADD.HINT' | translate }}</p>
-          <div class="quick-add-fields">
-            <label>
-              <span>{{ 'PATIENTS.DOSSIER.FIRST_NAME' | translate }}</span>
-              <input class="input" name="firstName" [(ngModel)]="quickFirst" required maxlength="255" autocomplete="off" />
-            </label>
-            <label>
-              <span>{{ 'PATIENTS.DOSSIER.LAST_NAME' | translate }}</span>
-              <input class="input" name="lastName" [(ngModel)]="quickLast" required maxlength="255" autocomplete="off" />
-            </label>
-          </div>
-          <div class="quick-add-actions">
-            <button type="submit" class="btn btn-secondary" [disabled]="!quickReady() || quickBusy()">{{ 'PATIENTS.QUICK_ADD.SUBMIT' | translate }}</button>
-            @if (consultation.available()) {
-              <button type="button" class="btn btn-primary" (click)="quickAdd(true)" [disabled]="!quickReady() || quickBusy()">{{ 'PATIENTS.QUICK_ADD.SUBMIT_CONSULT' | translate }}</button>
-            }
-          </div>
-        </form>
-      }
 
       <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22.9375rem]">
       <app-folder-tabs [tabs]="statusTabs()" [active]="status()" (activeChange)="setStatus($event)">
@@ -89,14 +66,10 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
               @if (duplicateCount() > 0) { <span class="pill pill-attention pill-nodot ms-1">{{ duplicateCount() }}</span> }
             </a>
           }
-          <button type="button" class="btn btn-secondary btn-sm btn-tab" (click)="quickOpen.set(!quickOpen())" [attr.aria-expanded]="quickOpen()" aria-controls="quick-add">
-            <app-icon name="user-plus" [size]="16" />
-            {{ 'PATIENTS.QUICK_ADD.BUTTON' | translate }}
-          </button>
-          <a class="btn btn-primary btn-sm btn-tab" routerLink="register" data-tour="patients-add">
+          <button type="button" class="btn btn-primary btn-sm btn-tab" (click)="newOpen.set(true)" data-tour="patients-add" aria-haspopup="dialog">
             <app-icon name="user-plus" [size]="16" />
             {{ 'PATIENTS.ADD' | translate }}
-          </a>
+          </button>
         </ng-container>
       <div class="px-4 pt-3.5">
         <app-card-header icon="users" [title]="'PAT.PANEL.LIST' | translate" [subtitle]="listSub()" />
@@ -259,7 +232,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                       } @else if (!directory.loading()) {
                         <p class="empty-title">{{ 'PATIENTS.EMPTY_TITLE' | translate }}</p>
                         <p class="empty-text">{{ 'PATIENTS.EMPTY_TEXT' | translate }}</p>
-                        <a class="btn btn-primary btn-sm" routerLink="register"><app-icon name="user-plus" [size]="15" /> {{ 'PATIENTS.ADD' | translate }}</a>
+                        <button type="button" class="btn btn-primary btn-sm" (click)="newOpen.set(true)"><app-icon name="user-plus" [size]="15" /> {{ 'PATIENTS.ADD' | translate }}</button>
                       }
                     </div>
                   </td>
@@ -319,6 +292,8 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
       }
       </div>
     </div>
+
+    <app-new-patient-dialog [open]="newOpen()" (closed)="closeNew()" />
   `,
   styles: [`
     /* The search says all of what it searches, with its icon inside the field. */
@@ -341,16 +316,6 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     .sort-dir { gap: .375rem; white-space: nowrap; }
     .kpi-label { margin-top: 0.125rem; font-size: var(--text-2xs); color: var(--text-muted); }
     .kpi-value { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
-    .quick-add {
-      display: flex; flex-direction: column; gap: var(--space-3, .75rem);
-      background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
-      padding: var(--space-4, 1rem); margin-bottom: var(--space-4, 1rem); max-width: 40rem;
-    }
-    .quick-add-hint { margin: 0; font-size: var(--text-base); color: var(--text-muted); }
-    .quick-add-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-    .quick-add-fields label { display: flex; flex-direction: column; gap: .25rem; font-size: var(--text-sm); font-weight: 600; color: rgb(var(--ink-700)); }
-    .quick-add-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-    @media (max-width: 520px) { .quick-add-fields { grid-template-columns: 1fr; } }
     /* Below the table breakpoint each row becomes a card. Header cells are
        hidden, so each value carries its own label via data-label. */
     @media (max-width: 767px) {
@@ -392,10 +357,9 @@ export class PatientListComponent {
   protected readonly counts = inject(NavCounts);
   readonly consultation = inject(ConsultationService);
 
-  readonly quickOpen = signal(false);
-  readonly quickBusy = signal(false);
-  quickFirst = '';
-  quickLast = '';
+  /** The new-patient dialog (Quick add or the full record). Also opened by /patients?new=1, where the old register page led. */
+  protected readonly newOpen = signal(false);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly sorts = SORTS;
   readonly filters = [
@@ -448,6 +412,7 @@ export class PatientListComponent {
 
   constructor() {
     this.setUpSteel();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(q => { if (q.has('new')) this.newOpen.set(true); });
     void this.consultation.loadConfig();
     this.directoryApi.kpis().then(k => this.kpis.set(k)).catch(() => undefined);
     this.directoryApi.insurers().then(i => this.insurers.set(i)).catch(() => undefined);
@@ -562,34 +527,11 @@ export class PatientListComponent {
     this.page.set(0);
   }
 
-  quickReady(): boolean {
-    return this.quickFirst.trim().length > 0 && this.quickLast.trim().length > 0;
-  }
-
-  /**
-   * Registers a patient from a first and last name alone and opens their
-   * dossier, optionally straight into the consultation prompt. Everything else
-   * the registration form asks for is optional on the server; the consultation
-   * is where most of it is learned.
-   */
-  quickAdd(thenConsult: boolean): void {
-    if (!this.quickReady() || this.quickBusy()) return;
-    this.quickBusy.set(true);
-    this.patientService
-      .addPatient({ firstName: this.quickFirst.trim(), lastName: this.quickLast.trim() })
-      .subscribe({
-        next: (patient) => {
-          this.quickBusy.set(false);
-          this.quickFirst = '';
-          this.quickLast = '';
-          this.quickOpen.set(false);
-          void this.router.navigate(['/patients', patient.id], thenConsult ? { queryParams: { consultation: 1 } } : {});
-        },
-        error: (err) => {
-          this.quickBusy.set(false);
-          this.toast.error(err?.error?.detail || err?.error?.message || 'Could not add the patient.');
-        },
-      });
+  protected closeNew(): void {
+    this.newOpen.set(false);
+    if (this.route.snapshot.queryParamMap.has('new')) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { new: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   initials(p: DirectoryRow): string {

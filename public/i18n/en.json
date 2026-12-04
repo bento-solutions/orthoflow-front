@@ -2463,6 +2463,17 @@
       "NOT_BOOKED": "Not booked",
       "LAST_VISIT": "last visit",
       "BOOK_NEXT": "Book the next visit"
+    },
+    "NEW": {
+      "MODE": "How to register",
+      "FULL": "Full record",
+      "FULL_HINT": "Identity, contact and insurance: what the front desk files.",
+      "DUPLICATE": "{{name}} is already registered",
+      "MINOR": "minor",
+      "ADD_GUARDIAN": "Add a guardian",
+      "ADD_DETAILS": "Add details now",
+      "DISCARD": "Discard this new patient? What you typed will be lost.",
+      "DISCARD_CONFIRM": "Discard"
     }
   },
   "REC": {
@@ -3733,7 +3744,25 @@
     "AI_USED": "Answer written by the assistant from the help notes",
     "FROM_NOTES": "Answer taken from the help notes",
     "SOURCES": "See:",
-    "TOPICS": "All topics"
+    "TOPICS": "All topics",
+    "SUBTITLE": "Ask a question or take a guided tour",
+    "ASK_PLACEHOLDER": "Ask how to do something…",
+    "PRIVACY_SHORT": "No patient names: only the question is sent",
+    "SUGGESTIONS": "Suggested questions",
+    "SUGGEST": {
+      "ADD_PATIENT": "How do I add a patient?",
+      "BOOK": "How do I book an appointment?",
+      "INVOICE": "How do I create an invoice?"
+    },
+    "ASK_ANOTHER": "Ask another question",
+    "LEARN": "Learn OrthoFlow",
+    "PAGE_TOUR_SUB": "A walk through what you see here",
+    "WELCOME_TOUR_SUB": "The main screens in two minutes",
+    "REPLAY_SUB": "Dashboard, patient file and voice, step by step",
+    "PALETTE": "Search and commands",
+    "PALETTE_SUB": "Find a patient, a screen or an action",
+    "NO_ANSWER": "No help note answers that yet. Try other words.",
+    "RELATED": "Related:"
   },
   "TOUR": {
     "NEXT": "Next",
@@ -3768,7 +3797,7 @@
       },
       "ADD": {
         "TITLE": "New patient",
-        "TEXT": "The full form. To be quick, “Quick add” only asks for the name."
+        "TEXT": "Opens a dialog. “Quick add” asks only for the name; “Full record” takes identity, contact and insurance."
       },
       "DUPLICATES": {
         "TITLE": "Duplicates",
@@ -5288,5 +5317,14 @@
     "TOP_TREATMENTS_SUB": "The treatment done most often, last six months",
     "SESSIONS": "{{count}} sessions",
     "NO_TREATMENT_MONTH": "No finalized treatment"
+  },
+  "NOTIF": {
+    "FILTER": "Show",
+    "UNREAD": "Unread",
+    "TODAY": "Today",
+    "YESTERDAY": "Yesterday",
+    "EARLIER": "Earlier",
+    "ALL_READ": "You are all caught up",
+    "EMPTY_HINT": "Lab deliveries, booking requests, tasks and messages for you appear here."
   }
 }

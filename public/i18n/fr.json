@@ -2463,6 +2463,17 @@
       "NOT_BOOKED": "Non planifié",
       "LAST_VISIT": "dernière visite",
       "BOOK_NEXT": "Planifier la prochaine visite"
+    },
+    "NEW": {
+      "MODE": "Mode d'enregistrement",
+      "FULL": "Dossier complet",
+      "FULL_HINT": "Identité, contact et assurance : ce que l'accueil enregistre.",
+      "DUPLICATE": "{{name}} est déjà enregistré(e)",
+      "MINOR": "mineur(e)",
+      "ADD_GUARDIAN": "Ajouter un tuteur",
+      "ADD_DETAILS": "Compléter maintenant",
+      "DISCARD": "Abandonner ce nouveau patient ? Ce qui a été saisi sera perdu.",
+      "DISCARD_CONFIRM": "Abandonner"
     }
   },
   "REC": {
@@ -3733,7 +3744,25 @@
     "AI_USED": "Réponse rédigée par l'assistant à partir des notes d'aide",
     "FROM_NOTES": "Réponse tirée des notes d'aide",
     "SOURCES": "Voir :",
-    "TOPICS": "Tous les sujets"
+    "TOPICS": "Tous les sujets",
+    "SUBTITLE": "Posez une question ou suivez une visite guidée",
+    "ASK_PLACEHOLDER": "Demandez comment faire…",
+    "PRIVACY_SHORT": "Aucun nom de patient : seule la question est envoyée",
+    "SUGGESTIONS": "Questions suggérées",
+    "SUGGEST": {
+      "ADD_PATIENT": "Comment ajouter un patient ?",
+      "BOOK": "Comment prendre un rendez-vous ?",
+      "INVOICE": "Comment créer une facture ?"
+    },
+    "ASK_ANOTHER": "Poser une autre question",
+    "LEARN": "Découvrir OrthoFlow",
+    "PAGE_TOUR_SUB": "Ce que vous voyez ici, pas à pas",
+    "WELCOME_TOUR_SUB": "Les écrans principaux en deux minutes",
+    "REPLAY_SUB": "Tableau de bord, dossier patient et voix, pas à pas",
+    "PALETTE": "Recherche et commandes",
+    "PALETTE_SUB": "Trouver un patient, un écran ou une action",
+    "NO_ANSWER": "Aucune note d'aide ne répond encore à cela. Essayez d'autres mots.",
+    "RELATED": "Voir aussi :"
   },
   "TOUR": {
     "NEXT": "Suivant",
@@ -3768,7 +3797,7 @@
       },
       "ADD": {
         "TITLE": "Nouveau patient",
-        "TEXT": "La fiche complète. Pour aller vite, « Ajout rapide » ne demande que le nom."
+        "TEXT": "Ouvre une fenêtre. « Ajout rapide » ne demande que le nom ; « Dossier complet » prend identité, contact et assurance."
       },
       "DUPLICATES": {
         "TITLE": "Les doublons",
@@ -5288,5 +5317,14 @@
     "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, six derniers mois",
     "SESSIONS": "{{count}} séances",
     "NO_TREATMENT_MONTH": "Aucun soin finalisé"
+  },
+  "NOTIF": {
+    "FILTER": "Afficher",
+    "UNREAD": "Non lues",
+    "TODAY": "Aujourd'hui",
+    "YESTERDAY": "Hier",
+    "EARLIER": "Plus tôt",
+    "ALL_READ": "Vous êtes à jour",
+    "EMPTY_HINT": "Les retours labo, demandes de rendez-vous, tâches et messages qui vous concernent apparaissent ici."
   }
 }

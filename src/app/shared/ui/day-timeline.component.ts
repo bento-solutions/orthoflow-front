@@ -39,7 +39,7 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
   standalone: true,
   imports: [NgTemplateOutlet, VisitChipComponent],
   template: `
-    <div class="pe-7 ps-[3.125rem]" [class.large]="large()" [style.min-width.rem]="width()">
+    <div class="pe-7 ps-[3.125rem] pt-1" [class.large]="large()" [style.min-width.rem]="width()">
       <div class="relative" [style.height.rem]="large() ? 1.25 : 0.875">
         @for (h of hours(); track h) {
           <span class="hour" [style.visibility]="underNow(h) ? 'hidden' : null" [style.inset-inline-start.%]="pct(h)">{{ label(h) }}</span>
@@ -75,7 +75,7 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}
     :host { display: block; }
     .hour { position: absolute; top: 0; transform: translateX(-50%); font-size: var(--text-3xs); line-height: 1; color: rgb(var(--ink-900) / .45); }
     :host-context([dir='rtl']) .hour, :host-context([dir='rtl']) .now-pill { transform: translateX(50%); }
-    .now-pill { position: absolute; top: -4px; z-index: 20; transform: translateX(-50%); padding: 4px 7px; border-radius: var(--radius-full); background: rgb(var(--ember)); color: rgb(255 255 255); font-size: var(--text-3xs); font-weight: 600; line-height: 1; }
+    .now-pill { position: absolute; top: 0; z-index: 20; transform: translateX(-50%); padding: 4px 7px; border-radius: var(--radius-full); background: rgb(var(--ember)); color: rgb(255 255 255); font-size: var(--text-3xs); font-weight: 600; line-height: 1; }
     .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(var(--ink-900) / .07); }
     .now-line { position: absolute; top: 0; bottom: 0; z-index: 10; pointer-events: none; border-inline-start: 1px dashed rgb(var(--ember)); }
     .row-label { position: absolute; inset-inline-start: -3.125rem; top: 50%; width: 2.875rem; transform: translateY(-50%); line-height: 1.2; }

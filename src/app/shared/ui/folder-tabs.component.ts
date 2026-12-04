@@ -65,6 +65,8 @@ export interface FolderTab {
       font-family: inherit; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer;
       transition: background-color var(--dur-1) var(--ease-out);
     }
+    /* The tab row scrolls, so it clips: a first pill pulled 7px to the start would lose its rounded end. */
+    .folder-pill:first-child { margin-inline-start: 0; }
     .folder-pill:hover { background: rgb(var(--ink-50) / .9); }
     .folder-add {
       display: grid; place-items: center; flex: none; width: 2.125rem; height: 2.125rem; margin: 0 -7px 7px; padding: 0;

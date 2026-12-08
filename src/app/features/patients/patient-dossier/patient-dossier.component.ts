@@ -119,26 +119,9 @@ export function patientState(status: string | null | undefined, treatments: read
           (leave)="leaveForList()"
         />
       } @else {
-      <!-- The banner and the tabs stay in view; once scrolled, the banner is one row (P0-3). -->
+      <!-- The tabs sit on the page above the banner's card, which is one row high. Both stay in view;
+           once scrolled they are one card, the banner's row first (P0-3). -->
       <div class="dossier-top" [class.is-compact]="compact()">
-        <app-patient-banner
-          [patient]="patient"
-          [state]="state()"
-          [nextAppointment]="nextAppointment()"
-          [balance]="canBilling() ? balanceDueForPatient() : null"
-          [pendingQuotes]="canBilling() ? pendingQuotes() : 0"
-          [starting]="voiceStarting() || consultation.starting()"
-          [compact]="compact()"
-          (startConsultation)="startConsultation()"
-          (endSession)="endSession()"
-          (openVoice)="goTo('voice')"
-          (openHistory)="historyOpen.set(true)"
-          (openBilling)="goTo('billing')"
-          (book)="bookAppointment()"
-          (print)="onPrint()"
-          (archive)="onArchive()"
-        />
-
         <nav class="dossier-tabs no-print" role="tablist" data-tour="dossier-tabs" [attr.aria-label]="'PATIENTS.DOSSIER.TITLE' | translate"
              (keydown)="onTabKeydown($event)">
           @for (tab of navTabs(); track tab.id) {
@@ -159,6 +142,26 @@ export function patientState(status: string | null | undefined, treatments: read
             </button>
           }
         </nav>
+
+        <div class="dossier-card">
+        <app-patient-banner
+          [patient]="patient"
+          [state]="state()"
+          [nextAppointment]="nextAppointment()"
+          [balance]="canBilling() ? balanceDueForPatient() : null"
+          [pendingQuotes]="canBilling() ? pendingQuotes() : 0"
+          [starting]="voiceStarting() || consultation.starting()"
+          [compact]="compact()"
+          (startConsultation)="startConsultation()"
+          (endSession)="endSession()"
+          (openVoice)="goTo('voice')"
+          (openHistory)="historyOpen.set(true)"
+          (openBilling)="goTo('billing')"
+          (book)="bookAppointment()"
+          (print)="onPrint()"
+          (archive)="onArchive()"
+        />
+        </div>
       </div>
 
       <div class="dossier-content" [class.is-wide]="activeTab() === 'summary' || activeTab() === 'chart'">
@@ -284,15 +287,15 @@ export function patientState(status: string | null | undefined, treatments: read
 
     /* The banner and the tabs stick to the top edge. The app bar scrolls away (its host is only as tall as
        the bar, so it has nowhere to stick); an offset for it would leave a strip of page showing above. */
-    .dossier-top {
-      position: sticky; top: .5rem; z-index: var(--z-sticky);
-      background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
-      padding-bottom: .625rem;
-    }
-    .dossier-top.is-compact { box-shadow: var(--shadow-md); }
+    .dossier-top { position: sticky; top: .5rem; z-index: var(--z-sticky); display: flex; flex-direction: column; gap: .625rem; }
+    .dossier-card { background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-sm); }
+    /* Scrolled: content passes underneath, so the tabs need the card behind them too. */
+    .dossier-top.is-compact { gap: 0; padding-bottom: .625rem; background: var(--card); border-radius: var(--radius-card); box-shadow: var(--shadow-md); }
+    .dossier-top.is-compact .dossier-card { order: -1; background: none; box-shadow: none; }
 
     /* The file's sections as pills: ink for the one on show. */
-    .dossier-tabs { display: flex; gap: .5rem; padding: .25rem 1.25rem 0; overflow-x: auto; scrollbar-width: none; }
+    .dossier-tabs { display: flex; gap: .5rem; padding: .25rem 0 0; overflow-x: auto; scrollbar-width: none; }
+    .dossier-top.is-compact .dossier-tabs { padding-inline: 1.25rem; }
     .dossier-tabs::-webkit-scrollbar { display: none; }
     .dossier-tabs button {
       position: relative; display: flex; align-items: center; gap: .375rem; padding: 0 .875rem; min-height: 2.125rem;
@@ -328,7 +331,7 @@ export function patientState(status: string | null | undefined, treatments: read
       }
     }
     .loading { display: flex; justify-content: center; padding: 4rem; color: var(--text-muted); }
-    @media (max-width: 767.98px) { .dossier-tabs { gap: 1.25rem; padding-inline: 1rem; } }
+    @media (max-width: 767.98px) { .dossier-tabs { gap: 1.25rem; } .dossier-top.is-compact .dossier-tabs { padding-inline: 1rem; } }
   `],
 })
 export class PatientDossierComponent implements OnInit, OnDestroy {

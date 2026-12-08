@@ -57,10 +57,13 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
             </ol>
           </nav>
         }
-        <h1 class="display-title" aria-current="page">
-          @if (current().label) { {{ current().label }} } @else { {{ current().key | translate }} }
-          @if (accent(); as a) { <span class="accent">{{ a }}</span> }
-        </h1>
+        <div class="flex min-w-0 flex-wrap items-end gap-x-10 gap-y-2">
+          <h1 class="display-title" aria-current="page">
+            @if (current().label) { {{ current().label }} } @else { {{ current().key | translate }} }
+            @if (accent(); as a) { <span class="accent">{{ a }}</span> }
+          </h1>
+          @if (beside(); as tpl) { <div class="min-w-0 pb-2"><ng-container *ngTemplateOutlet="tpl" /></div> }
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pb-2">
         @if (cabinet.cabinetInfo()?.name; as name) {
@@ -92,6 +95,7 @@ export class BreadcrumbsComponent {
   private readonly translate = inject(TranslateService);
   protected readonly accent = this.pageLabel.accent;
   protected readonly controls = this.pageLabel.controls;
+  protected readonly beside = this.pageLabel.beside;
 
   private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
     { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });

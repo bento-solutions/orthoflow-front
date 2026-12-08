@@ -29,6 +29,9 @@ export class PageLabelService {
   /** Controls the screen puts at the end of the title row (the dashboard's period switch). */
   private readonly _controls = signal<TemplateRef<unknown> | null>(null);
   readonly controls = this._controls.asReadonly();
+  /** What the screen writes beside its title, on the same row (the patient's key facts). */
+  private readonly _beside = signal<TemplateRef<unknown> | null>(null);
+  readonly beside = this._beside.asReadonly();
   private owner: object | null = null;
   private readonly router = inject(Router);
 
@@ -52,6 +55,11 @@ export class PageLabelService {
     this._controls.set(controls);
   }
 
+  /** Puts the screen's own facts beside the title; cleared with the label. */
+  setBeside(beside: TemplateRef<unknown> | null): void {
+    this._beside.set(beside);
+  }
+
   /** Clears the label if `owner` set it; a label set since by another screen is left alone. */
   clear(owner: object): void {
     if (this.owner === owner) this.reset();
@@ -61,6 +69,7 @@ export class PageLabelService {
     this._label.set(null);
     this._accent.set(null);
     this._controls.set(null);
+    this._beside.set(null);
     this.owner = null;
   }
 }

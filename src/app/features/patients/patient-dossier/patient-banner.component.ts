@@ -1,9 +1,10 @@
-import { Component, ElementRef, HostListener, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, TemplateRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { ConsultationService } from '../../../core/consultation/consultation.service';
 import { Appointment, Patient } from '../../../core/models/patient.model';
 import { ClinicalRecordService } from '../../../core/services/clinical-record.service';
+import { PageLabelService } from '../../../core/services/page-label.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { VoiceSessionService } from '../../../core/voice/voice-session.service';
 import { AlertStripComponent } from '../../../shared/components/medical-alerts/alert-strip.component';
@@ -45,10 +46,9 @@ export interface PatientState {
           }
         </div>
 
-        @if (compact()) {
-          <app-alert-strip class="pb-alerts-inline" [alerts]="records.medicalAlerts()" [state]="records.alertsState()" [compact]="true"
-                           (open)="openHistory.emit()" />
-        }
+        <!-- The medical alerts on the name's own row, so the banner is one row high. -->
+        <app-alert-strip class="pb-alerts-inline" [alerts]="records.medicalAlerts()" [state]="records.alertsState()" [compact]="compact()"
+                         (open)="openHistory.emit()" />
 
         <div class="pb-actions no-print">
           <!-- Recording starts here and nowhere else: Start consultation. While one runs, its state takes the
@@ -123,9 +123,10 @@ export interface PatientState {
         </div>
       </div>
 
-      @if (!compact()) {
-        <app-alert-strip class="pb-alerts" [alerts]="records.medicalAlerts()" [state]="records.alertsState()" (open)="openHistory.emit()" />
+    </header>
 
+    <!-- The key facts are written beside the page title (the patient's name), not in the banner. -->
+    <ng-template #facts>
         <dl class="pb-facts">
           <div><dt>{{ 'PATIENTS.DOSSIER.AGE' | translate }}</dt>
             <dd>@if (age() !== null) { {{ age() }} {{ 'PATIENTS.DOSSIER.YEARS' | translate }} } @else { — }</dd></div>
@@ -155,14 +156,13 @@ export interface PatientState {
               <dd><button type="button" class="pb-link pb-quote" (click)="openBilling.emit()">{{ 'QUOTE.PENDING_BADGE' | translate: { count: pendingQuotes() } }}</button></dd></div>
           }
         </dl>
-      }
-    </header>
+    </ng-template>
 
     <app-registration-invite [patientId]="patient().id" [name]="fullName()" [showButton]="false" />
   `,
   styles: [`
     :host { display: block; }
-    .pb { padding: 1rem 1.25rem .75rem; }
+    .pb { padding: .625rem 1.25rem; }
     :host(.is-compact) .pb { padding-block: .375rem; min-height: 3rem; display: flex; align-items: center; }
     :host(.is-compact) .pb-row { width: 100%; margin: 0; }
     .pb-row { display: flex; align-items: center; gap: .75rem; min-width: 0; }
@@ -176,7 +176,6 @@ export interface PatientState {
     .pb-age { flex: none; font-size: var(--text-sm); color: var(--text-muted); font-weight: 500; }
     .pb-alerts-inline { flex: 1 1 auto; min-width: 0; }
     .pb-actions { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; flex: none; }
-    .pb-alerts { margin-top: .5rem; }
     .pb-label { white-space: nowrap; }
     .btn-recording { background: rgb(var(--critical-600)); color: rgb(var(--on-inverse)); border-color: transparent; }
     .btn-recording app-icon { animation: pb-pulse 1.6s ease-in-out infinite; }
@@ -200,14 +199,23 @@ export interface PatientState {
     .pb-danger, .pb-danger app-icon { color: rgb(var(--critical-700)); }
     .pb-sep { height: 1px; margin: .25rem 0; background: var(--border-subtle); }
 
-    .pb-facts { display: flex; flex-wrap: wrap; gap: .625rem 2rem; margin: 1rem 0 0; }
-    .pb-facts > div { display: flex; flex-direction: column-reverse; gap: .125rem; min-width: 0; }
-    .pb-facts dt { font-size: var(--text-2xs); font-weight: 400; color: var(--text-muted); }
-    .pb-facts dd { margin: 0; font-size: var(--text-md); font-weight: 500; color: var(--text); }
-    .pb-muted { color: var(--text-muted); font-weight: 500; }
+    /* Beside the page title, on the backdrop: a light strip of their own, so the labels read. */
+    .pb-facts {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 0; margin: 0; padding: .5rem .375rem;
+      border-radius: var(--radius-tab); box-shadow: var(--shadow-xs);
+      /* A light periwinkle, 30% see-through, so the backdrop still shows behind it. */
+      background: color-mix(in srgb, color-mix(in srgb, rgb(var(--periwinkle)) 40%, var(--card)) 70%, transparent);
+    }
+    .pb-facts > div { display: flex; flex-direction: column-reverse; gap: .125rem; min-width: 0; padding-inline: 1rem; }
+    .pb-facts > div + div { border-inline-start: 1px solid rgb(var(--ink-900) / .1); }
+    .pb-facts dt { font-size: var(--text-xs); font-weight: 500; color: rgb(var(--ink-900) / .7); }
+    .pb-facts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; color: var(--text); white-space: nowrap; }
+    .pb-muted { color: rgb(var(--ink-900) / .7); font-weight: 500; }
     .pb-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--action-text); text-decoration: underline; cursor: pointer; }
-    .pb-due { color: rgb(var(--critical-700)); }
-    .pb-quote { color: rgb(var(--caution-700)); font-weight: 600; }
+    /* What is owed is the ember of the palette; a devis waiting is its butter. */
+    .pb-due, .pb-quote { padding: .0625rem .5rem; border-radius: var(--radius-full); color: var(--text); text-decoration: none; }
+    .pb-due { background: color-mix(in srgb, rgb(var(--ember)) 30%, var(--card)); box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .pb-quote { background: rgb(var(--butter)); color: rgb(21 22 23); }
 
     /* Narrower: Book keeps its icon; on a phone the actions take their own row. */
     @media (max-width: 1279.98px) { .pb-label { display: none; } }
@@ -216,8 +224,8 @@ export interface PatientState {
       .pb-row { flex-wrap: wrap; }
       :host(:not(.is-compact)) .pb-actions { width: 100%; }
       :host(:not(.is-compact)) .pb-actions app-consultation-menu { flex: 1; }
-      .pb-facts { gap: .5rem 1.25rem; }
       .pb-facts > div { flex: 1 1 40%; }
+      .pb-facts > div + div { border-inline-start: 0; }
       :host(.is-compact) .pb-alerts-inline { display: none; }
     }
   `],
@@ -261,7 +269,12 @@ export class PatientBannerComponent {
   private readonly moreMenu = viewChild<ElementRef<HTMLElement>>('moreMenu');
   private readonly host = inject(ElementRef<HTMLElement>);
 
+  private readonly facts = viewChild.required<TemplateRef<unknown>>('facts');
+  private readonly pageLabel = inject(PageLabelService);
+
   constructor() {
+    effect(() => this.pageLabel.setBeside(this.facts()));
+    inject(DestroyRef).onDestroy(() => this.pageLabel.setBeside(null));
     effect(() => (this.moreMenu()?.nativeElement.querySelector('[role=menuitem]') as HTMLElement | null)?.focus());
     // The compact row has no More menu: it must not stay open behind it.
     effect(() => { if (this.compact()) this.moreOpen.set(false); });

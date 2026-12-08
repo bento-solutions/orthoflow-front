@@ -5241,7 +5241,8 @@
     "OPEN_SLOT": "موعد شاغر",
     "FINISHED": "انتهى",
     "CANCELLED": "ملغى",
-    "CHECKOUT": "الدفع"
+    "CHECKOUT": "الدفع",
+    "OFFER": "اقتراح لقائمة الانتظار"
   },
   "DASH": {
     "LEGEND": "دليل ألوان التقويم",
@@ -5318,7 +5319,7 @@
     "REVIEW_DEBTS": "مراجعة الديون",
     "OFFER_SLOT": "اقتراح {{time}} على {{count}} في قائمة الانتظار",
     "TOP_TREATMENTS": "العلاج الأكثر إنجازا كل شهر",
-    "TOP_TREATMENTS_SUB": "العلاج الأكثر تكرارا، آخر ستة أشهر",
+    "TOP_TREATMENTS_SUB": "العلاج الأكثر تكرارا، آخر ثلاثة أشهر",
     "SESSIONS": "{{count}} حصص",
     "NO_TREATMENT_MONTH": "لا علاج منجز",
     "BRIEF": {
@@ -5335,7 +5336,9 @@
     },
     "ADMISSIONS_SUB": "المرضى الجدد حسب الشهر، بجانب رقم معاملات الشهر",
     "REVENUE_MTD": "مفوترة هذا الشهر إلى اليوم",
-    "REVENUE_PREV": "{{amount}} الشهر الماضي في نفس اليوم"
+    "REVENUE_PREV": "{{amount}} الشهر الماضي في نفس اليوم",
+    "OFFER_NAME": "اقتراح {{time}}",
+    "OFFER_DETAIL": "{{count}} في الانتظار · {{minutes}} د"
   },
   "NOTIF": {
     "FILTER": "عرض",

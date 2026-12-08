@@ -17,14 +17,14 @@ import { CanDirective } from '../../shared/directives/can.directive';
 import { FolderTab, FolderTabsComponent } from '../../shared/ui/folder-tabs.component';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { NextUpCardComponent } from '../../shared/ui/next-up-card.component';
-import { DayTimelineComponent, TimelineInline, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
+import { DayTimelineComponent, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
 import { AssistantPillComponent } from '../../shared/ui/assistant-pill.component';
 import { BarcodeStripComponent } from '../../shared/ui/barcode-strip.component';
 import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { LollipopChartComponent, LollipopPoint } from '../../shared/charts/lollipop-chart.component';
-import { RadarAxis, RadarChartComponent } from '../../shared/charts/radar-chart.component';
-import { VISIT_STATE_KEY, visitState } from '../../shared/ui/visit-state';
+import { PieChartComponent, PieSlice } from '../../shared/charts/pie-chart.component';
+import { VISIT_STATE_KEY, VisitState, visitState } from '../../shared/ui/visit-state';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
 import { FrontDesk, FrontDeskApi, WaitingEntry } from '../front-desk/front-desk-api.service';
@@ -84,7 +84,7 @@ const timeOf = (iso: string | undefined) => {
     NumPipe, MoneyPipe, AppDatePipe,
     CommonModule, RouterLink, TranslateModule,
     IconComponent, CanDirective, FolderTabsComponent, CardHeaderComponent, NextUpCardComponent, DayTimelineComponent,
-    AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, RadarChartComponent,
+    AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, PieChartComponent,
   ],
   template: `
     <!-- The period switch sits at the end of the page's title row. -->
@@ -97,10 +97,6 @@ const timeOf = (iso: string | undefined) => {
     </ng-template>
 
     <!-- Sits on the first open slot of the day while someone is on the waiting list. -->
-    <ng-template #offerPill>
-      <app-assistant-pill link="/front-desk" [label]="offerLabel()" />
-    </ng-template>
-
     <div class="anim-rise">
       <!-- ── The day at a glance, between the title and the calendar ────── -->
       <section class="mb-6 mt-1 grid gap-2 sm:grid-cols-2 xl:grid-cols-[auto_auto_minmax(0,1fr)_auto]" [attr.aria-label]="'DASH.BRIEF.TITLE' | translate">
@@ -220,7 +216,7 @@ const timeOf = (iso: string | undefined) => {
                     </div>
                   } @else if (todayVisits().length) {
                     <app-day-timeline [rows]="timelineRows()" [visits]="timelineVisits()" [dayStart]="dayBounds().start" [dayEnd]="dayBounds().end"
-                                      [now]="nowMinutes()" [inline]="timelineInline()" [large]="true" (pick)="openPatient($event.id)" />
+                                      [now]="nowMinutes()" [large]="true" (pick)="openPatient($event.id)" />
                   } @else {
                     <div class="empty empty-compact h-full">
                       <div class="empty-icon"><app-icon name="calendar" [size]="20" /></div>
@@ -408,16 +404,17 @@ const timeOf = (iso: string | undefined) => {
           </section>
         }
 
-        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:row-span-2" data-tour="dash-kpis">
+        <!-- Two rows tall, but it never sets their height: Production does (h-0 + min-h-full). -->
+        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:row-span-2 lg:h-0 lg:min-h-full lg:overflow-hidden" data-tour="dash-kpis">
           <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="clinical() ? ('DASH.KPI_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.KPI_SUB' | translate)" [loading]="!ready()" expandTo="/patients" />
-          <div class="mx-auto mt-4 aspect-[250/210] w-full max-w-[18rem]">
+          <div class="mt-3 min-h-[9rem] lg:min-h-0 lg:flex-1">
             @if (ready()) {
-              <app-radar-chart [axes]="radarAxes()" />
+              <app-pie-chart class="fill" [values]="kpiSlices()" [label]="'DASH.KPI_TITLE' | translate" [compact]="true" />
             } @else {
-              <div class="grid h-full place-items-center" aria-hidden="true"><div class="skeleton aspect-square h-[86%] rounded-full"></div></div>
+              <div class="flex h-full flex-col items-center gap-3" aria-hidden="true"><div class="skeleton aspect-square min-h-0 max-w-[10.5rem] flex-1 rounded-full"></div><div class="skeleton h-14 w-full rounded-tab"></div></div>
             }
           </div>
-          <div class="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+          <div class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             @for (kpi of kpis(); track kpi.key) {
               <a [routerLink]="kpi.link" class="no-underline">
                 @if (ready()) {
@@ -429,27 +426,27 @@ const timeOf = (iso: string | undefined) => {
               </a>
             }
           </div>
-          <p class="caption mt-auto pt-4">
+          <p class="caption pt-3">
             @if (!ready()) {
               <span class="skeleton skeleton-text block w-4/5" aria-hidden="true"></span>
             } @else if (clinical(); as k) { {{ 'DASH.KPI_NOTE_RANGE' | translate: { visits: k.visitsBooked, quotes: k.quotesDecided } }} }
             @else { {{ 'DASH.KPI_NOTE' | translate }} }
           </p>
-          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-4 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
+          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-3 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
         </section>
 
         @if (may('FINANCE_VIEW')) {
-        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:col-span-2 lg:min-h-[12.375rem]">
+        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:min-h-[14.25rem]">
           <app-card-header icon="wallet" [title]="'DASH.FIN_TITLE' | translate" [subtitle]="financeSub()" [loading]="!ready()" expandTo="/finance">
             <app-assistant-pill *appCan="'BILLING_READ'" link="/finance" [label]="'DASH.REVIEW_DEBTS' | translate" />
           </app-card-header>
           @if (ready() && finance(); as f) {
-            <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3">
-              <p class="flex items-baseline gap-3">
-                <span class="text-[2.5rem] leading-none tracking-[-0.035em]">{{ f.collections | money }}</span>
+            <div class="mt-auto pt-3">
+              <p class="flex flex-wrap items-baseline gap-x-3">
+                <span class="text-[2rem] leading-none tracking-[-0.035em]">{{ f.collections | money }}</span>
                 <span class="caption">{{ 'DASH.COLLECTED' | translate }}</span>
               </p>
-              <div class="flex gap-7 pb-0.5">
+              <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
                 <div><p class="text-[1rem] font-medium leading-tight">{{ f.production | money }}</p><p class="caption mt-0.5">{{ 'DASH.PRODUCTION' | translate }}</p></div>
                 <div><p class="text-[1rem] font-medium leading-tight">{{ f.patientDebt | money }}</p><p class="caption mt-0.5">{{ 'DASH.OWED' | translate }}</p></div>
                 <div><p class="text-[1rem] font-medium leading-tight">{{ collectionRate() }}%</p><p class="caption mt-0.5">{{ 'DASH.COLLECTION_RATE' | translate }}</p></div>
@@ -458,9 +455,9 @@ const timeOf = (iso: string | undefined) => {
             <app-money-bar class="mt-3" [collected]="f.collections ?? 0" [pending]="f.patientDebt ?? 0"
                            [collectedLabel]="('DASH.COLLECTED_LABEL' | translate) + ' · ' + (f.collections | money)" [pendingLabel]="(f.patientDebt | money)" />
           } @else {
-            <div class="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3" aria-hidden="true">
-              <div class="skeleton h-10 w-48 rounded-full"></div>
-              <div class="flex gap-7 pb-0.5">
+            <div class="mt-auto pt-3" aria-hidden="true">
+              <div class="skeleton h-8 w-48 rounded-full"></div>
+              <div class="mt-3 flex gap-6">
                 @for (i of [1, 2, 3]; track i) {
                   <div><div class="skeleton h-[1.25rem] w-20 rounded-full"></div><div class="skeleton skeleton-text mt-1 w-14"></div></div>
                 }
@@ -470,15 +467,14 @@ const timeOf = (iso: string | undefined) => {
           }
         </section>
         }
-      </div>
 
-      <!-- ── What needs a person, the patient base, shortcuts ───────────── -->
-      <div class="mt-3 grid gap-3 lg:grid-cols-3">
+        <!-- The most performed treatment of each month, beside the money. -->
         @if (may('ANALYTICS_VIEW')) {
-        <section class="card px-4 pb-4 pt-3.5">
+        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:min-h-[14.25rem]">
           <app-card-header icon="stethoscope" [title]="'DASH.TOP_TREATMENTS' | translate" [subtitle]="'DASH.TOP_TREATMENTS_SUB' | translate" expandTo="/analytics/procedures" />
           <ul class="mt-3 space-y-1.5">
-            @for (m of ready() ? topTreatments() : []; track m.key) {
+            <!-- The last three months; the full history is one press away (the arrow). -->
+            @for (m of ready() ? topTreatments().slice(0, 3) : []; track m.key) {
               <li class="flex items-center gap-3 rounded-full py-1.5 pe-4 ps-1.5" [class.bg-surface]="!m.current" [class.shadow-xs]="!m.current" [class.bg-petrol-900]="m.current" [class.text-white]="m.current">
                 <span class="grid h-[1.875rem] w-[3.25rem] shrink-0 place-items-center rounded-full text-2xs font-semibold" [class.bg-card]="!m.current" [class.bg-periwinkle]="m.current" [class.text-petrol-900]="m.current">{{ m.label }}</span>
                 @if (m.name) {
@@ -490,20 +486,26 @@ const timeOf = (iso: string | undefined) => {
                 }
               </li>
             } @empty {
-              @for (i of [1, 2, 3, 4, 5, 6]; track i) { <li class="skeleton h-[2.625rem] rounded-full" aria-hidden="true"></li> }
+              @for (i of [1, 2, 3]; track i) { <li class="skeleton h-[2.625rem] rounded-full" aria-hidden="true"></li> }
             }
           </ul>
         </section>
         }
 
-        <section class="card px-4 pb-4 pt-3.5" data-tour="dash-attention">
+      </div>
+
+      <!-- ── What needs a person, then the patient base month by month beside this month's revenue ──
+           Both as tall as Production (the shortcuts are in the top bar's Quick actions). -->
+      <div class="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr_0.535fr]">
+        <!-- What needs a person, as tall as Production; a long list scrolls inside it. -->
+        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:h-[14.25rem]" data-tour="dash-attention">
           <app-card-header icon="alert-triangle" [title]="'DASHBOARD.ATTENTION_TITLE' | translate" />
           @if (!ready()) {
             <ul class="mt-3 space-y-2" aria-hidden="true">
               @for (i of [1, 2, 3]; track i) { <li class="skeleton h-[2.75rem] rounded-full"></li> }
             </ul>
           } @else if (attentionItems().length > 0) {
-            <ul class="mt-3 space-y-2">
+            <ul class="-mx-1 mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 pb-1" tabindex="0" [attr.aria-label]="'DASHBOARD.ATTENTION_TITLE' | translate">
               @for (item of attentionItems(); track item.key) {
                 <li>
                   <a [routerLink]="item.link" class="flex items-center gap-3 rounded-full bg-surface py-1.5 pe-4 ps-1.5 no-underline shadow-xs"
@@ -518,7 +520,7 @@ const timeOf = (iso: string | undefined) => {
               }
             </ul>
           } @else {
-            <div class="empty empty-compact">
+            <div class="empty empty-compact min-h-0 flex-1 overflow-hidden">
               <div class="empty-icon"><app-icon name="check-circle" [size]="20" /></div>
               <p class="empty-title">{{ 'DASHBOARD.ALL_CLEAR' | translate }}</p>
               <p class="empty-text">{{ 'DASHBOARD.ALL_CLEAR_HINT' | translate }}</p>
@@ -526,22 +528,8 @@ const timeOf = (iso: string | undefined) => {
           }
         </section>
 
-        <section class="card px-4 pb-4 pt-3.5">
-          <app-card-header icon="zap" [title]="'DASHBOARD.QUICK_ACTIONS' | translate" />
-          <div class="mt-3 space-y-2">
-            @for (action of quickActions; track action.key) {
-              <a [routerLink]="action.link" class="group flex items-center gap-3 rounded-full bg-surface py-1.5 pe-1.5 ps-1.5 no-underline shadow-xs">
-                <span class="icon-circle bg-card shadow-none"><app-icon [name]="action.icon" [size]="15" /></span>
-                <span class="flex-1 truncate text-sm font-medium text-ink-900">{{ action.key | translate }}</span>
-                <span class="grid h-[1.625rem] w-[1.625rem] place-items-center rounded-full bg-petrol-900 text-white"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
-              </a>
-            }
-          </div>
-        </section>
-      </div>
 
-      <!-- ── The patient base month by month, beside this month's revenue ── -->
-      <section class="card mt-3 flex flex-col px-4 pb-3 pt-3.5 lg:min-h-[16rem]">
+      <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:col-span-2 lg:h-[14.25rem]">
         <app-card-header icon="chart" [title]="'DASHBOARD.PATIENT_ANALYTICS' | translate" [subtitle]="'DASH.ADMISSIONS_SUB' | translate" [loading]="!ready()">
           <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
             @for (g of granularities; track g.value) {
@@ -581,6 +569,7 @@ const timeOf = (iso: string | undefined) => {
           </div>
         }
       </section>
+      </div>
     </div>
   `,
   styles: [`
@@ -617,13 +606,6 @@ export class DashboardComponent implements OnInit {
     { value: 'monthly', key: 'DASHBOARD.MONTHLY' },
     { value: 'quarterly', key: 'DASHBOARD.QUARTERLY' },
   ] as const;
-
-  readonly quickActions: { key: string; link: string; icon: IconName }[] = [
-    { key: 'DASHBOARD.ACTION_NEW_PATIENT', link: '/patients/register', icon: 'user-plus' },
-    { key: 'DASHBOARD.ACTION_SCHEDULE', link: '/schedule', icon: 'calendar' },
-    { key: 'DASHBOARD.ACTION_NEW_INVOICE', link: '/billing/invoices/create', icon: 'receipt' },
-    { key: 'DASHBOARD.ACTION_STOCK', link: '/stock', icon: 'box' },
-  ];
 
   constructor() {
     // A live event means patient figures really changed: those are asked for again at once.
@@ -901,37 +883,34 @@ export class DashboardComponent implements OnInit {
 
   readonly timelineVisits = computed<TimelineVisit[]>(() => [...this.bookedVisits(), ...this.openSlots()]);
 
-  /** What is still free today: half an hour or more, per practitioner, from now to six. */
+  /**
+   * What is still free today: half an hour or more, per practitioner, from now to six. While the
+   * waiting list has someone, the earliest gap is drawn as an offer to them, in its own slot.
+   */
   private readonly openSlots = computed<TimelineVisit[]>(() => {
     this.lang();
     const from = Math.max(9 * 60, Math.ceil(this.nowMinutes() / 15) * 15);
     const name = `+ ${this.t('VISIT.OPEN_SLOT')}`;
     const dimmed = this.filter() !== 'all';
     const booked = this.bookedVisits();
-    return this.practitioners().flatMap((p) => {
+    const gaps = this.practitioners().flatMap((p) => {
       const taken = booked.filter((v) => v.row === p.id && v.state !== 'cancelled' && v.state !== 'noshow');
       return freeGaps(taken, from, 18 * 60, 30).map((gap) => ({
-        id: `open-${p.id}-${gap.start}`, row: p.id, start: gap.start, end: gap.end, state: 'open' as const,
+        id: `open-${p.id}-${gap.start}`, row: p.id, start: gap.start, end: gap.end, state: 'open' as VisitState,
         name, detail: `${gap.end - gap.start} ${this.t('DASHBOARD.MIN')}`, dimmed, clickable: true,
       }));
     });
-  });
-
-  private readonly offerPill = viewChild<TemplateRef<unknown>>('offerPill');
-  private readonly firstOpen = computed(() => [...this.openSlots()].sort((a, b) => a.start - b.start)[0] ?? null);
-
-  readonly offerLabel = computed(() => {
-    this.lang();
-    const slot = this.firstOpen();
-    return slot ? this.t('DASH.OFFER_SLOT', { time: `${String(Math.floor(slot.start / 60)).padStart(2, '0')}:${String(slot.start % 60).padStart(2, '0')}`, count: this.waitlist().length }) : '';
-  });
-
-  /** The offer pill, on the first open slot, while the waiting list has someone to offer it to. */
-  readonly timelineInline = computed<TimelineInline[]>(() => {
-    const slot = this.firstOpen();
-    const template = this.offerPill();
+    const waiting = this.waitlist().length;
     const canDesk = this.permissions.can('AGENDA_VIEW', 'WAITING_ROOM_MANAGE');
-    return slot && template && canDesk && this.waitlist().length && this.filter() === 'all' ? [{ row: slot.row, at: slot.start, template }] : [];
+    const first = [...gaps].sort((a, b) => a.start - b.start)[0];
+    if (first && waiting && canDesk && !dimmed) {
+      const time = `${String(Math.floor(first.start / 60)).padStart(2, '0')}:${String(first.start % 60).padStart(2, '0')}`;
+      Object.assign(first, {
+        id: `offer-${first.row}-${first.start}`, state: 'offer' as VisitState, name: this.t('DASH.OFFER_NAME', { time }),
+        detail: this.t('DASH.OFFER_DETAIL', { count: waiting, minutes: first.end - first.start }),
+      });
+    }
+    return gaps;
   });
 
   private readonly bookedVisits = computed<TimelineVisit[]>(() => {
@@ -1027,6 +1006,10 @@ export class DashboardComponent implements OnInit {
   openPatient(appointmentId: string): void {
     if (appointmentId.startsWith('open-')) {
       void this.router.navigate(['/schedule']);
+      return;
+    }
+    if (appointmentId.startsWith('offer-')) {
+      void this.router.navigate(['/front-desk'], { queryParams: { tab: 'list' } });
       return;
     }
     const appt = this.todaysAppointments().find((a) => String(a.id) === appointmentId);
@@ -1350,7 +1333,8 @@ export class DashboardComponent implements OnInit {
   // ── Clinical KPIs ────────────────────────────────────────────────────
 
   /** Five rates, each counted from the loaded schedule or the patient base. None is estimated. */
-  readonly radarAxes = computed<RadarAxis[]>(() => {
+  /** The clinical rates, one pie slice each. */
+  readonly kpiSlices = computed<PieSlice[]>(() => {
     this.lang();
     const rate = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
     const now = Date.now();

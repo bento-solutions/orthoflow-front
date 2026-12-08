@@ -3,7 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { CommandRegistryService } from '../../core/services/command-registry.service';
-import { IconComponent } from '../../shared/ui/icon.component';
+import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { HelpPanelService } from '../../core/services/help-panel.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationBellComponent } from './notification-bell.component';
@@ -95,6 +95,29 @@ import { NavModel } from '../../core/services/nav-model.service';
       </nav>
 
       <div class="ms-auto flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
+        <!-- Quick actions: only the title shows; the list opens over the page on a press. -->
+        <div class="relative">
+          <button type="button" class="nav-pill" (click)="toggleQuick($event)" aria-haspopup="menu"
+                  [attr.aria-expanded]="quickOpen()" aria-controls="quick-actions-menu">
+            <app-icon name="zap" [size]="14" />
+            <span>{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</span>
+            <app-icon [name]="quickOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" />
+          </button>
+          @if (quickOpen()) {
+            <div id="quick-actions-menu" role="menu" class="animate-scale-in absolute end-0 top-11 z-40 w-[17rem] max-w-[calc(100vw-2rem)] space-y-1.5 rounded-card bg-card p-2 shadow-lg"
+                 (click)="$event.stopPropagation()">
+              @for (action of quickActions; track action.key) {
+                <a role="menuitem" [routerLink]="action.link" (click)="quickOpen.set(false)"
+                   class="flex items-center gap-3 rounded-full bg-surface py-1.5 pe-1.5 ps-1.5 no-underline shadow-xs hover:bg-card">
+                  <span class="icon-circle bg-card shadow-none"><app-icon [name]="action.icon" [size]="15" /></span>
+                  <span class="flex-1 truncate text-sm font-medium text-ink-900">{{ action.key | translate }}</span>
+                  <span class="grid h-[1.625rem] w-[1.625rem] place-items-center rounded-full bg-petrol-900 text-white"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+
         <!-- Search is the command palette's affordance. Showing the shortcut
              on the control is how the shortcut gets learned. -->
         <button
@@ -173,16 +196,34 @@ export class HeaderComponent {
   /** The More menu is out. */
   readonly moreOpen = signal(false);
 
+  /** The Quick actions list is out. */
+  readonly quickOpen = signal(false);
+  /** Shortcuts to the most frequent starts, from any screen. */
+  readonly quickActions: { key: string; link: string; icon: IconName }[] = [
+    { key: 'DASHBOARD.ACTION_NEW_PATIENT', link: '/patients/register', icon: 'user-plus' },
+    { key: 'DASHBOARD.ACTION_SCHEDULE', link: '/schedule', icon: 'calendar' },
+    { key: 'DASHBOARD.ACTION_NEW_INVOICE', link: '/billing/invoices/create', icon: 'receipt' },
+    { key: 'DASHBOARD.ACTION_STOCK', link: '/stock', icon: 'box' },
+  ];
+
   protected toggleMore(event: Event): void {
     event.stopPropagation();
+    this.quickOpen.set(false);
     this.moreOpen.update(open => !open);
   }
 
-  /** A press anywhere else, or Escape, puts the More menu away. */
+  protected toggleQuick(event: Event): void {
+    event.stopPropagation();
+    this.moreOpen.set(false);
+    this.quickOpen.update(open => !open);
+  }
+
+  /** A press anywhere else, or Escape, puts the More menu and the Quick actions away. */
   @HostListener('document:click')
   @HostListener('document:keydown.escape')
   protected closeMore(): void {
     this.moreOpen.set(false);
+    this.quickOpen.set(false);
   }
   /** ⌘K on a Mac, iPhone or iPad; Ctrl K everywhere else (UI V2 audit L3). */
   readonly shortcut = /Mac|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && (navigator.platform || navigator.userAgent)) || '') ? '⌘K' : 'Ctrl K';

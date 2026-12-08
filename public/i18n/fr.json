@@ -5241,7 +5241,8 @@
     "OPEN_SLOT": "Créneau libre",
     "FINISHED": "Terminé",
     "CANCELLED": "Annulé",
-    "CHECKOUT": "Encaissement"
+    "CHECKOUT": "Encaissement",
+    "OFFER": "Proposition à la liste d'attente"
   },
   "DASH": {
     "LEGEND": "Légende du calendrier",
@@ -5318,7 +5319,7 @@
     "REVIEW_DEBTS": "Voir les impayés",
     "OFFER_SLOT": "Proposer {{time}} à {{count}} en attente",
     "TOP_TREATMENTS": "Soin le plus réalisé par mois",
-    "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, six derniers mois",
+    "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, trois derniers mois",
     "SESSIONS": "{{count}} séances",
     "NO_TREATMENT_MONTH": "Aucun soin finalisé",
     "BRIEF": {
@@ -5335,7 +5336,9 @@
     },
     "ADMISSIONS_SUB": "Nouveaux patients par mois, à côté du chiffre d’affaires du mois",
     "REVENUE_MTD": "facturés ce mois à ce jour",
-    "REVENUE_PREV": "{{amount}} le mois dernier au même jour"
+    "REVENUE_PREV": "{{amount}} le mois dernier au même jour",
+    "OFFER_NAME": "Proposer {{time}}",
+    "OFFER_DETAIL": "{{count}} en attente · {{minutes}} min"
   },
   "NOTIF": {
     "FILTER": "Afficher",

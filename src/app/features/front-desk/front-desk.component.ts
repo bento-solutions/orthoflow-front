@@ -22,7 +22,7 @@ import { PageLabelService } from '../../core/services/page-label.service';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { DayTimelineComponent, TimelineRow, TimelineVisit } from '../../shared/ui/day-timeline.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AbsencesComponent } from './absences.component';
 import { WaitingListComponent } from './waiting-list.component';
 import { WaitingRoomDesignerComponent } from './waiting-room/waiting-room-designer.component';
@@ -711,6 +711,9 @@ export class FrontDeskComponent {
   protected readonly walkInValid = computed(() => !!this.walkInPatient() || (this.walkIn.value().firstName.trim() !== '' && this.walkIn.value().lastName.trim() !== ''));
 
   constructor() {
+    // A link may open a tab directly: `/front-desk?tab=list` (the dashboard's waitlist offer).
+    const linkedTab = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('tab');
+    if (linkedTab) this.setTab(linkedTab);
     void this.reload();
     // "Front desk, 11 visits today": the muted half of the page title.
     effect(() => {

@@ -10,6 +10,9 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
  * the dots, the "unconfirmed" tag, the hatching of a no-show, the dashed outline of an open slot.
  *
  * The timeline can draw chips larger by setting `--visit-chip-h` and `--visit-chip-name` on an ancestor.
+ *
+ * The name is never cut to a first name: it wraps onto a second line (first name, last name) when
+ * the chip is narrow, and the detail under it gives way first.
  */
 @Component({
   selector: 'app-visit-chip',
@@ -26,7 +29,7 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
       </div>
     }
     <ng-template #body>
-      <span class="min-w-0 flex-1">
+      <span class="chip-text">
         <span class="chip-name">{{ name() }}</span>
         <span class="chip-detail">{{ detail() }}</span>
       </span>
@@ -39,13 +42,17 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
     :host { display: block; min-width: 0; }
     .chip {
       position: relative; display: flex; align-items: center; gap: .375rem; width: 100%; height: var(--visit-chip-h, 2.25rem);
-      padding-inline: .5rem; border: 0; border-radius: var(--radius-chip); overflow: hidden; text-align: start;
+      padding-inline: .375rem; border: 0; border-radius: var(--radius-chip); overflow: hidden; text-align: start;
       font-family: inherit; transition: opacity var(--dur-2) var(--ease-out);
     }
     button.chip { cursor: pointer; }
     .chip.dimmed { opacity: .25; }
-    .chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--visit-chip-name, var(--text-sm)); font-weight: 500; line-height: 1.2; }
-    .chip-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--visit-chip-detail, var(--text-3xs)); line-height: 1.25; opacity: .7; }
+    .chip-text { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; min-width: 0; max-height: 100%; overflow: hidden; }
+    .chip-name {
+      display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      font-size: var(--visit-chip-name, var(--text-sm)); font-weight: 500; line-height: 1.15; overflow-wrap: normal;
+    }
+    .chip-detail { display: block; flex: 0 1 auto; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--visit-chip-detail, var(--text-3xs)); line-height: 1.25; opacity: .7; }
     .chip-dot { position: absolute; inset-inline-end: .5rem; top: .5rem; width: 5px; height: 5px; border-radius: 50%; }
     .chip-tag { flex: none; padding: .1875rem .5rem; border-radius: var(--radius-full); background: rgb(255 255 255 / .6); color: rgb(21 22 23); font-size: var(--text-3xs); font-weight: 500; line-height: 1; }
 
@@ -61,6 +68,7 @@ import { VISIT_STATE_KEY, VisitState } from './visit-state';
     .chip-cancelled { background-color: rgb(var(--ink-900) / .05); background-image: var(--hatch); color: rgb(var(--ink-900) / .45); }
     .chip-cancelled .chip-name { text-decoration: line-through; }
     .chip-open { border: 1px dashed rgb(var(--ink-900) / .3); color: rgb(var(--ink-900) / .45); background: transparent; }
+    .chip-offer { border: 1px dashed rgb(var(--ink-900) / .35); background: rgb(var(--periwinkle) / .45); color: rgb(21 22 23); }
     .chip-checkout { background: rgb(var(--ink-900) / .05); color: rgb(var(--ink-900) / .7); padding-inline-end: 1.125rem; }
     .chip-checkout .chip-dot { width: 6px; height: 6px; background: rgb(var(--butter)); box-shadow: 0 0 0 1px rgb(var(--ink-900) / .2); }
     .chip-finished { background: rgb(var(--ink-900) / .05); color: rgb(var(--ink-900) / .45); }

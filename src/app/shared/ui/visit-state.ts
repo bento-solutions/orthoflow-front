@@ -1,8 +1,9 @@
 /**
  * The states a visit is drawn in. Six come from the steel design (in chair, in lobby, booked,
  * unconfirmed, no-show, open slot); finished and cancelled are the muted and struck forms of the same.
+ * An offer is an open slot proposed to the waiting list.
  */
-export type VisitState = 'chair' | 'lobby' | 'booked' | 'unconfirmed' | 'noshow' | 'open' | 'checkout' | 'finished' | 'cancelled';
+export type VisitState = 'chair' | 'lobby' | 'booked' | 'unconfirmed' | 'noshow' | 'open' | 'offer' | 'checkout' | 'finished' | 'cancelled';
 
 /** The server's appointment status, as a visit state. LATE is a booked visit that is at risk. */
 const BY_STATUS: Readonly<Record<string, VisitState>> = {
@@ -29,6 +30,7 @@ export const VISIT_STATE_KEY: Readonly<Record<VisitState, string>> = {
   unconfirmed: 'VISIT.UNCONFIRMED',
   noshow: 'VISIT.NO_SHOW',
   open: 'VISIT.OPEN_SLOT',
+  offer: 'VISIT.OFFER',
   checkout: 'VISIT.CHECKOUT',
   finished: 'VISIT.FINISHED',
   cancelled: 'VISIT.CANCELLED',
@@ -42,6 +44,7 @@ export const VISIT_PILL: Readonly<Record<VisitState, string>> = {
   unconfirmed: 'pill-attention',
   noshow: 'pill-noshow',
   open: 'pill-idle',
+  offer: 'pill-booked',
   checkout: 'pill-idle',
   finished: 'pill-idle',
   cancelled: 'pill-noshow',

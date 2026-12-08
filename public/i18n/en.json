@@ -5241,7 +5241,8 @@
     "OPEN_SLOT": "Open slot",
     "FINISHED": "Finished",
     "CANCELLED": "Cancelled",
-    "CHECKOUT": "Checkout"
+    "CHECKOUT": "Checkout",
+    "OFFER": "Waitlist offer"
   },
   "DASH": {
     "LEGEND": "Calendar legend",
@@ -5318,7 +5319,7 @@
     "REVIEW_DEBTS": "Review patient debts",
     "OFFER_SLOT": "Offer {{time}} to {{count}} waitlisted",
     "TOP_TREATMENTS": "Top treatment per month",
-    "TOP_TREATMENTS_SUB": "The treatment done most often, last six months",
+    "TOP_TREATMENTS_SUB": "The most frequent treatment, last three months",
     "SESSIONS": "{{count}} sessions",
     "NO_TREATMENT_MONTH": "No finalized treatment",
     "BRIEF": {
@@ -5335,7 +5336,9 @@
     },
     "ADMISSIONS_SUB": "New patients by month, beside this month’s revenue",
     "REVENUE_MTD": "billed this month to date",
-    "REVENUE_PREV": "{{amount}} last month at the same day"
+    "REVENUE_PREV": "{{amount}} last month at the same day",
+    "OFFER_NAME": "Offer {{time}}",
+    "OFFER_DETAIL": "{{count}} waitlisted · {{minutes}} min"
   },
   "NOTIF": {
     "FILTER": "Show",

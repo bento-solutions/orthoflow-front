@@ -25,7 +25,7 @@
  */
 
 import { WORD_CLASS, unicodeBoundaries } from './voice-regex';
-import { clauseBounds, clauseAround, isNegatedAt } from './voice-negation';
+import { clauseBounds, clauseAround, isHypotheticalAt, isNegatedAt } from './voice-negation';
 import { MEASURES } from '../clinical/finding-referential';
 import {
   LEGACY_ARABIC_PATTERNS,
@@ -139,10 +139,14 @@ const BASE_FINDINGS: FindingDefinition[] = [
   F('recurrent_caries', 'CONDITION', 'Recurrent caries',
     /\brecurrent\s+car\w+/iu, /\bsecondary\s+car\w+/iu,
     /\bcar\w+\s+(?:underneath|under\s+(?:the\s+)?(?:crown|filling|restoration))/iu,
-    /\bcarie\s+(?:r[ée]cidivante|r[ée]currente|secondaire|sous\s+(?:la\s+)?(?:couronne|obturation))/iu),
+    /\bcarie\s+(?:r[ée]cidivante|r[ée]currente|secondaire|sous\s+(?:la\s+)?(?:couronne|obturation))/iu,
+    // "Reprise de carie", "carie (en) dessous": decay again under a restoration.
+    /\breprises?\s+(?:de\s+)?caries?\b/iu, /\bcarie\s+(?:en\s+)?dessous\b/iu),
 
   F('deep_caries', 'CONDITION', 'Deep caries',
-    /\bdeep\s+(?:car\w+|cavit\w+|decay)/iu, /\bcarie\s+profonde/iu),
+    /\bdeep\s+(?:car\w+|cavit\w+|decay)/iu, /\bcarie\s+profonde/iu,
+    // A surface between: "carie distale profonde", "carie mésio-occlusale profonde".
+    /\bcarie\s+(?:(?:m[ée]si|dist|occlus|vestibul|lingu|palat|cervic|proxim)[\p{L}-]*|mod|mo|do)\s+(?:tr[eè]s\s+)?profonde/iu),
 
   F('caries', 'CONDITION', 'Caries',
     /\bcaries?\b/iu, /\bcarious\b/iu, /\bdecay(?:ed)?\b/iu, /\bcarie\b/iu, /\btsous\b/iu,
@@ -161,7 +165,9 @@ const BASE_FINDINGS: FindingDefinition[] = [
   F('crown_defective', 'CONDITION', 'Defective crown',
     /\b(?:defective|failing|leaking|broken|loose|cracked)\s+crown/iu,
     /\bcrown\s+(?:is\s+)?(?:defective|failing|leaking|loose|broken|cracked)/iu,
-    /\bcouronne\s+(?:d[ée]fectueuse|cass[ée]e|descell[ée]e|fissur[ée]e)/iu),
+    /\bcouronne\s+(?:d[ée]fectueuse|cass[ée]e|descell[ée]e|fissur[ée]e)/iu,
+    // A material between: "couronne céramo-métallique descellée", "couronne céramo métallique descellée".
+    /\bcouronne\s+(?:(?:c[ée]ramo|c[ée]ramique|m[ée]tallique|zircone?|en|or|r[ée]sine|provisoire|ancienne)[\s-]+){1,3}(?:est\s+)?(?:d[ée]fectueuse|cass[ée]e|descell[ée]e|fissur[ée]e)/iu),
 
   F('retained_root', 'CONDITION', 'Retained root',
     /\bretained\s+roots?/iu, /\broot\s+(?:remnant|fragment)/iu, /\bracine\s+r[ée]siduelle/iu),
@@ -582,10 +588,10 @@ function surfaceClusters(utterance: string): Array<{ codes: string[]; start: num
 }
 
 /**
- * States said of a restoration, whose words may hold where it is: "composite mésial défectueux",
- * "amalgame MO descellé". A surface inside them is the restoration's, so it stays the state's.
+ * States whose words may hold where they are: "composite mésial défectueux", "amalgame MO
+ * descellé", "carie distale profonde". A surface inside them is where the state is, so it stays the state's.
  */
-const SURFACE_INSIDE_KEPT: ReadonlySet<string> = new Set(['defective_restoration', 'fractured_restoration', 'lost_restoration', 'intact_restoration']);
+const SURFACE_INSIDE_KEPT: ReadonlySet<string> = new Set(['defective_restoration', 'fractured_restoration', 'lost_restoration', 'intact_restoration', 'deep_caries']);
 
 function assignSurfaces(utterance: string, findings: ExtractedFinding[]): void {
   const owned = new Map<ExtractedFinding, Set<string>>();
@@ -811,6 +817,11 @@ export interface ExtractedFinding {
    * dentist's words as a note; it must never be recorded as a finding.
    */
   negated: boolean;
+  /**
+   * A risk, not a fact: « si on laisse traîner ça finira en abcès ». Also `negated`, so it is never
+   * recorded and its words stay as the tooth's note; but nothing was denied, so it withdraws nothing.
+   */
+  hypothetical?: boolean;
   /** Where in the utterance the words start. */
   at: number;
   /** The clause the words sit in, for a note when the finding is negated. */
@@ -841,7 +852,7 @@ export function affirmedFindings<T extends { negated: boolean }>(findings: reado
  * name.
  */
 const NEED_BEFORE =
-  /\b(?:il\s+(?:faut|faudra|faudrait)|faut|faudra|n[ée]cessite|besoin\s+d|pr[ée]voir|envisager|needs?|requires?|should\s+(?:get|have|receive)|recommend\w*|to\s+(?:do|place|make|redo))\b/iu;
+  /\b(?:il\s+(?:faut|faudra|faudrait)|faut|faudra|n[ée]cessite|besoin\s+d|pr[ée]voir|envisager|needs?|requires?|should\s+(?:get|have|receive)|recommend\w*|to\s+(?:do|place|make|redo)|(?:on|nous)\s+(?:va\s+|allons\s+|devra\s+)?(?:re)?(?:fait|fera|ferons|faire|pose|posera|poserons|poser|met|mettra|mettre|change|changera|changer|remplace|remplacera|remplacer)|je\s+(?:vais\s+)?(?:vous\s+)?(?:re)?(?:fais|ferai|faire|pose|poserai|poser|mets|mettrai|mettre|change|changerai|changer|remplace|remplacerai|remplacer))\b/iu;
 
 const NEED_AFTER =
   /\b(?:[àa]\s+(?:faire|refaire|remplacer|changer|reprendre|poser|placer|mettre|r[ée]aliser|pr[ée]voir|envisager)|n[ée]cessaire|indiqu[ée]\w*|recommand[ée]\w*|souhaitable|to\s+(?:be\s+)?(?:done|replaced|redone|made|placed|remade|changed)|(?:is\s+|are\s+)?(?:needed|required|recommended|indicated))\b/iu;
@@ -963,7 +974,10 @@ function scanFindings(utterance: string, every: boolean): ExtractedFinding[] {
         const effective = definition.kind === 'EXISTING'
           ? asTreatmentNeed(definition, utterance, at, matchedText.length)
           : definition;
-        const negated = isNegatedAt(utterance, at);
+        const denied = isNegatedAt(utterance, at);
+        // "Ça finira en abcès" is a risk: kept as words like a denial, never recorded as a finding.
+        const hypothetical = !denied && isHypotheticalAt(utterance, at);
+        const negated = denied || hypothetical;
 
         // One code once, unless asked for every occurrence. "composite à
         // refaire" next to "needs a filling" is a single filling need, not two
@@ -978,6 +992,7 @@ function scanFindings(utterance: string, every: boolean): ExtractedFinding[] {
             severity: detectSeverity(context),
             matchedText: matchedText.trim(),
             negated,
+            ...(hypothetical ? { hypothetical } : {}),
             at,
             clause: clauseAround(utterance, at),
           });

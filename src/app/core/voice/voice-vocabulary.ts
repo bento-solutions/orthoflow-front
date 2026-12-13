@@ -1,6 +1,6 @@
 import { WAKE_WORD } from './voice-wake';
 import { NO_SUCH_TOOTH_QUESTION, SEVERAL_TEETH_QUESTION } from './voice-grammar';
-import { findingLabel } from './clinical-lexicon';
+import { allFindingCodes, findingLabel } from './clinical-lexicon';
 import { LEGACY_TERM_ADDITIONS, REFERENTIAL_TERMS } from './clinical-lexicon-referential';
 import { VoiceContextSnapshot, entityString, stagedFindingCodes } from './voice-intent.model';
 import { InputLanguage } from './language-filter';
@@ -113,6 +113,30 @@ export const FINDING_TERMS: Readonly<Record<string, { fr: string[]; en: string[]
   })),
   ...REFERENTIAL_TERMS,
 };
+
+/**
+ * The chart's vocabulary as the consultation reading is told it: one state a line, `code | terms`.
+ *
+ * The server keeps a copy (backend `src/main/resources/clinical/finding-terms.fr.txt`) and puts
+ * it in the reading's prompt, so the model answers a finding with the chart's own code instead of
+ * free words this lexicon then has to map. Regenerate that copy after changing a term:
+ * `npm run export:finding-terms > ../backend/src/main/resources/clinical/finding-terms.fr.txt`.
+ * The backend's test holds its codes equal to `FindingCatalog`.
+ */
+export function findingTermsExport(language: SpokenLanguage = 'fr'): string {
+  const lines = [
+    '# The chart states and their French terms, as the consultation reading is told them.',
+    '# Generated from the frontend\'s FINDING_TERMS (voice-vocabulary.ts): do not edit by hand.',
+  ];
+  // The lexicon's order, most exact state first: the order the reading was measured with.
+  for (const code of allFindingCodes()) {
+    const terms = FINDING_TERMS[code];
+    if (!terms) continue;
+    const words = [...new Set(terms[language].map(term => term.trim()).filter(Boolean))];
+    lines.push(`${code} | ${words.join(', ')}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
 
 const SURFACE_TERMS: Readonly<Record<SpokenLanguage, string[]>> = {
   // The charting abbreviations are hints too: a transcriber that has seen "MOD" writes it so, not as "mode".

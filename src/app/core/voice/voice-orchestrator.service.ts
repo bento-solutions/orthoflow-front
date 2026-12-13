@@ -29,7 +29,8 @@ import {
 import { acceptsFollowUp, isSelfEvidentUiCommand, withoutFillers } from './voice-followup';
 import { InputLanguageService } from './input-language.service';
 import { InputLanguage, classifyLanguage, isLanguageNeutralAnswer, requestedLanguage } from './language-filter';
-import { SYMPTOM_CODES, affirmedFindings, allFindingCodes, extractFindings, findingKind, findingLabel, spokenFindingCovers } from './clinical-lexicon';
+import { SYMPTOM_CODES, affirmedFindings, allFindingCodes, extractEveryFinding, extractFindings, findingKind, findingLabel, spokenFindingCovers } from './clinical-lexicon';
+import { findingOption } from '../clinical/finding-options';
 import { describeFdi, findToothMentions, resolveTooth } from './tooth-lexicon';
 import { WORD_END } from './voice-regex';
 import {
@@ -2250,10 +2251,13 @@ export class VoiceOrchestratorService {
    * Staged like dictation but with the model as its source and marked "à
    * confirmer" — undecided until the doctor keeps or drops it at review — and
    * only when the words it was read from name every tooth it would go on.
+   * With `codes` (the chart states the reading named, from the vocabulary it was
+   * given) those are the findings, and only the surface, measure and certainty
+   * are read from the words; without, the words go through the chart's grammar.
    * Returns 'duplicate' when it is already staged, 'rejected' when it cannot be
    * staged safely (the consultation then lists it instead).
    */
-  async stageRecovered(teeth: string | null, finding: string, quote: string): Promise<'staged' | 'duplicate' | 'rejected'> {
+  async stageRecovered(teeth: string | null, finding: string, quote: string, codes: readonly string[] = []): Promise<'staged' | 'duplicate' | 'rejected'> {
     if (!teeth) return 'rejected';
     const snapshot = this.context.snapshot();
     const dentition = snapshot.dentition;
@@ -2261,7 +2265,8 @@ export class VoiceOrchestratorService {
     const said = new Set(findToothMentions(repairSttConfusions(quote, dentition).text).filter(m => m.valid).map(m => m.fdi));
     if (wanted.length === 0 || !wanted.every(fdi => said.has(fdi))) return 'rejected';
     const resolution = resolveWithGrammar(`dent ${wanted.join(' et ')} ${finding}`, snapshot);
-    const intents = resolution.kind === 'intent' ? [resolution.intent] : resolution.kind === 'sequence' ? resolution.intents : [];
+    const read = resolution.kind === 'intent' ? [resolution.intent] : resolution.kind === 'sequence' ? resolution.intents : [];
+    const intents = codes.length ? stagedFromCodes(wanted, finding, codes, read, quote) : read;
     if (intents.length === 0 || intents.some(intent => intent.intent !== 'chart.addToothFindings')) return 'rejected';
     const command = this.registry.get('chart.addToothFindings');
     if (!command?.serverIntent) return 'rejected';
@@ -3011,4 +3016,43 @@ export class VoiceOrchestratorService {
   describeTooth(fdi: string): string {
     return describeFdi(fdi);
   }
+}
+
+/**
+ * The reading's chart states as one `chart.addToothFindings` per tooth. A state the grammar also read
+ * in the same words keeps what the grammar found with it (surface, severity, measure, "suspecté");
+ * another one takes the surface the words name, when they name exactly one and the state has
+ * surfaces. A state the words deny (« pas de carie ») is never staged, whatever the model said.
+ */
+export function stagedFromCodes(
+  teeth: readonly string[], finding: string, codes: readonly string[], read: readonly VoiceIntent[], quote: string,
+): VoiceIntent[] {
+  const known = new Set(allFindingCodes());
+  const denied = new Set(extractEveryFinding(finding).filter(f => f.negated).map(f => f.code));
+  const wanted = [...new Set(codes)].filter(code => known.has(code) && !denied.has(code));
+  if (wanted.length === 0) return [];
+  return teeth.map(fdi => {
+    const forTooth = read.find(intent => entityString(intent.entities, 'fdi') === fdi) ?? (read.length === 1 ? read[0] : undefined);
+    const grammar = forTooth && Array.isArray(forTooth.entities['findings']) ? forTooth.entities['findings'] as FindingEntity[] : [];
+    const surfaces = [...new Set(grammar.map(f => f.surface).filter((surface): surface is string => !!surface))];
+    const findings: FindingEntity[] = wanted.map(code => {
+      const same = grammar.find(f => f.code === code);
+      if (same) return same;
+      return {
+        code,
+        label: findingLabel(code),
+        kind: findingKind(code) ?? 'CONDITION',
+        surface: surfaces.length === 1 && findingOption(code)?.surfaces ? surfaces[0] : null,
+        severity: null,
+      };
+    });
+    const note = forTooth ? entityString(forTooth.entities, 'note') : null;
+    return {
+      intent: 'chart.addToothFindings',
+      entities: { fdi, findings, ...(note ? { note } : {}) },
+      confidence: 0.6,
+      resolver: 'llm',
+      transcript: quote,
+    } satisfies VoiceIntent;
+  });
 }

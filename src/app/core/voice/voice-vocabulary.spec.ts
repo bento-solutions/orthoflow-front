@@ -5,6 +5,7 @@ import { VoiceContextSnapshot } from './voice-intent.model';
 import {
   COMMAND_EXAMPLES,
   FINDING_TERMS,
+  findingTermsExport,
   speechHints,
   spokenConfirmation,
   spokenQuestion,
@@ -47,6 +48,19 @@ describe('FINDING_TERMS', () => {
     }
     // Every term of every state, each read against the whole lexicon: a few seconds on a busy machine.
   }, 30_000);
+});
+
+describe('findingTermsExport', () => {
+  it('gives the consultation reading every state once, with its French terms', () => {
+    const lines = findingTermsExport('fr').trim().split('\n').filter(line => !line.startsWith('#'));
+    const codes = lines.map(line => line.split(' | ')[0]);
+    expect(codes.sort()).toEqual(allFindingCodes().sort());
+    for (const line of lines) {
+      expect(line, line).toMatch(/^[a-z0-9_]+ \| [^|]+$/u);
+      const [code, words] = line.split(' | ');
+      expect(words.split(', '), code).toEqual(expect.arrayContaining([FINDING_TERMS[code].fr[0]]));
+    }
+  });
 });
 
 describe('COMMAND_EXAMPLES', () => {

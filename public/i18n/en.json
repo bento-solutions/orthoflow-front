@@ -1825,6 +1825,13 @@
     "CHART_2D": "2D dental chart",
     "CHART_VALIDATE_ALL": "Validate the whole chart",
     "STATUS_TO_VALIDATE": "to validate",
+    "STATUS_TO_CHECK": "to check",
+    "CHECK": {
+      "DIFFERENT": "The consultation reading understood: {{states}}.",
+      "PLAN": "The reading took it as an act to plan: {{label}}.",
+      "UNREAD": "The consultation reading found no finding there.",
+      "TAKE_READING": "Use the reading"
+    },
     "CHART_DEFERRED_HINT": "Found when the consultation was replayed: check each line, untick what is wrong.",
     "UNRESOLVED": "To clarify",
     "MENTIONS_HINT_DEFERRED": "Heard in the conversation but could not be placed on the chart. Add them by hand if they are right.",

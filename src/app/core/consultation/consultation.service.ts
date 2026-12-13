@@ -59,6 +59,7 @@ import { CabinetService } from '../services/cabinet.service';
 import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { ToastService } from '../services/toast.service';
+import { ReadingForCheck, checkReplay } from './replay-check';
 import { Patient } from '../models/patient.model';
 
 /**
@@ -414,6 +415,8 @@ export class ConsultationService {
    * the doctor may have decided on it.
    */
   private analysedThrough = 0;
+  /** The last full reading a model made (null when it failed): what the deferred replay is checked against. */
+  private lastReading: ReadingForCheck | null = null;
   /** The doctor wrote in the report since it was last written for them: ending again keeps their words. */
   private reportEdited = false;
   /** The recording made, kept until the server has it so a failed upload can be sent again. */
@@ -1143,7 +1146,7 @@ export class ConsultationService {
     if ((!this.isRecording() && !this.analysisSignal()) || mentions.length === 0) return;
     const unstaged: ChartMentionDto[] = [];
     for (const mention of mentions) {
-      const result = await this.voice.stageRecovered?.(mention.teeth, mention.finding, mention.quote) ?? 'rejected';
+      const result = await this.voice.stageRecovered?.(mention.teeth, mention.finding, mention.quote, mention.codes ?? []) ?? 'rejected';
       if (result === 'rejected') unstaged.push(mention);
     }
     if (unstaged.length === 0) return;
@@ -1190,6 +1193,11 @@ export class ConsultationService {
         // said at its start: it corrects and adds, nothing more.
         this.reviewSignal.update(state => mergeDraft(state, response.draft, { partial: response.truncated }));
         this.scheduleReviewSave();
+        // Only a model's reading of the whole conversation can question what the replay staged.
+        this.lastReading = response.error || response.truncated ? null : {
+          chartMentions: response.chartMentions ?? [],
+          plan: (response.draft.treatmentPlan ?? []).map(item => ({ label: item.label, quote: item.quote })),
+        };
         // "Failed" here is the model not answering (a rate limit, a timeout): the
         // rules' reading arrived instead, and the next try should wait longer.
         this.failedReadings = response.error === 'extraction-failed' ? this.failedReadings + 1 : 0;
@@ -1330,8 +1338,10 @@ export class ConsultationService {
 
       this.analysisSignal.set({ step: 'reading', done: 0, total: 0 });
       this.dirty = true;
+      this.lastReading = null;
       await this.extractNow('full', true);
       this.addUnresolved(replay.unresolved);
+      this.checkReplayAgainstReading();
       this.analysedThrough = Math.max(this.analysedThrough, ...this.linesSignal().map(line => line.id));
 
       await this.sessions.end({ waitForClips: false, direct: true });
@@ -1577,6 +1587,41 @@ export class ConsultationService {
     this.reportSignal.set(this.sessions.narrative() ?? '');
     this.reportEdited = false;
     this.scheduleReviewSave();
+  }
+
+  /**
+   * Marks « à vérifier » each finding the replay staged that the reading of the same sentence
+   * disagrees with (replay-check.ts). Nothing is replaced: the doctor keeps it, unticks it, or takes
+   * the reading's states ({@link takeReading}).
+   */
+  private checkReplayAgainstReading(): void {
+    const reading = this.lastReading;
+    if (!reading) return;
+    const checks = checkReplay(this.voice.buffered(), reading, this.decidedSignal());
+    this.changeReview(state => ({ ...state, chartChecks: { ...(state.chartChecks ?? {}), ...checks } }));
+  }
+
+  /**
+   * "Prendre la lecture": the replay's finding comes off, and the reading's states for the same
+   * sentence are kept instead — the entry the reading's mention staged, or staged now when it was
+   * not (already noted at the time, or rejected). Only for a check that named states.
+   */
+  async takeReading(auditId: string): Promise<boolean> {
+    const check = this.reviewSignal().chartChecks?.[auditId];
+    const entry = this.voice.buffered().find(candidate => candidate.auditId === auditId);
+    if (!check || check.reason !== 'different' || !check.codes?.length || !check.quote || !entry) return false;
+    const fdi = String(entry.entities['fdi'] ?? '');
+    const fromReading = () => this.voice.buffered().filter(candidate => candidate.auditId !== auditId
+      && candidate.needsConfirmation && !candidate.deferred && candidate.transcript === check.quote
+      && String(candidate.entities['fdi'] ?? '') === fdi);
+    if (fromReading().length === 0) {
+      await this.voice.stageRecovered?.(fdi, '', check.quote, check.codes);
+    }
+    const taken = fromReading();
+    if (taken.length === 0) return false;
+    if (!this.excludedSignal().has(auditId)) this.toggleChartEntry(auditId);
+    for (const candidate of taken) this.keepChartEntry(candidate.auditId);
+    return true;
   }
 
   /** Keeps a recovered finding "à confirmer": decided, and on the record at save. */

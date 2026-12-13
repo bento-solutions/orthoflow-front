@@ -162,7 +162,7 @@ function recordOnTooth(
   const affirmed = uniqueByCode(affirmedFindings(findings));
   const denied = negatedClauses(findings);
 
-  const deniedCodes = [...new Set(findings.filter(f => f.negated).map(f => f.code))];
+  const deniedCodes = [...new Set(findings.filter(f => f.negated && !f.hypothetical).map(f => f.code))];
   if (affirmed.length === 0) {
     const note = noteIntent(denied.join('; '), 'OBSERVATION', fdi, Math.min(confidence, CONFIDENCE_STRONG), raw);
     if (deniedCodes.length) note.entities['denied'] = deniedCodes;

@@ -69,6 +69,7 @@ describe('ConsultationService — the deferred mode', () => {
   let nextDraft: ConsultationDraftDto;
   let recording: boolean;
   let stagedRecovered: Array<[string | null, string, string]>;
+  let nextMentions: Array<{ teeth: string; finding: string; codes?: string[]; quote: string }>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -90,6 +91,7 @@ describe('ConsultationService — the deferred mode', () => {
     nextDraft = draft();
     recording = false;
     stagedRecovered = [];
+    nextMentions = [];
 
     TestBed.configureTestingModule({
       providers: [
@@ -106,7 +108,7 @@ describe('ConsultationService — the deferred mode', () => {
               extractions++;
               calls.push('api.extract');
               analyses.push(service.analysis());
-              return of({ draft: nextDraft, error: null, truncated: false, chartMentions: [] });
+              return of({ draft: nextDraft, error: null, truncated: false, chartMentions: nextMentions });
             },
             end: () => { calls.push('api.end'); return of(dto('REVIEW')); },
             beginExamination: () => of(dto('EXAMINATION')),
@@ -333,6 +335,23 @@ describe('ConsultationService — the deferred mode', () => {
       expect(service.analysis()).toBeNull();
       expect(service.audioState()).toBe('kept');
       expect(calls).toContain('say Analyse terminée. Relisez et validez à l’écran.');
+    });
+
+    it('leaves a staged finding alone when the reading of its sentence names the same state', async () => {
+      nextMentions = [{ teeth: '16', finding: 'carie', codes: ['caries'], quote: 'dent 16 carie' }];
+      await end();
+      expect(service.review().chartChecks).toEqual({});
+    });
+
+    it('marks a staged finding « à vérifier » when the reading of its sentence names another state', async () => {
+      nextMentions = [{ teeth: '16', finding: 'carie profonde', codes: ['deep_caries'], quote: 'dent 16 carie' }];
+      await end();
+      expect(service.review().chartChecks).toEqual({ 'a-1': { reason: 'different', codes: ['deep_caries'], quote: 'dent 16 carie' } });
+    });
+
+    it('marks a staged finding « à vérifier » when the reading found no finding in its sentence', async () => {
+      await end();
+      expect(service.review().chartChecks).toEqual({ 'a-1': { reason: 'unread' } });
     });
 
     it('puts what was dictated after the wake word in front of the doctor, to validate', async () => {

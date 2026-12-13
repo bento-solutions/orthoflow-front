@@ -46,6 +46,8 @@ import { PrescriptionEditorComponent } from '../prescription/prescription-editor
 import { ConsultationLogComponent } from './consultation-log.component';
 import { ConsultationSuggestionComponent } from './consultation-suggestion.component';
 import { canChart, suggestFromSentence } from '../../../core/consultation/consultation-suggestion';
+import { ReplayCheck } from '../../../core/consultation/replay-check';
+import { findingLabel } from '../../../core/clinical/finding-options';
 
 type Mode = 'recording' | 'review' | 'saved';
 
@@ -227,8 +229,18 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
                         <span>{{ chartText(row.entry) }}</span>
                       </label>
                       @if (row.entry.needsConfirmation && !c.decided().has(row.entry.auditId)) {
-                        <span class="cp-status" data-status="proposed">{{ (row.entry.deferred ? 'CONSULTATION.STATUS_TO_VALIDATE' : 'COCKPIT.LINE.TO_CONFIRM') | translate }}</span>
-                        <button type="button" class="cp-btn small" (click)="c.keepChartEntry(row.entry.auditId)">{{ 'CONSULTATION.KEEP' | translate }}</button>
+                        @if (c.review().chartChecks?.[row.entry.auditId]; as check) {
+                          <!-- The reading of the same sentence disagrees: checked by the doctor, never replaced silently. -->
+                          <span class="cp-status" data-status="check" data-chart-check>{{ 'CONSULTATION.STATUS_TO_CHECK' | translate }}</span>
+                          <button type="button" class="cp-btn small" (click)="c.keepChartEntry(row.entry.auditId)">{{ 'CONSULTATION.KEEP' | translate }}</button>
+                          @if (check.reason === 'different') {
+                            <button type="button" class="cp-btn small" data-take-reading (click)="c.takeReading(row.entry.auditId)">{{ 'CONSULTATION.CHECK.TAKE_READING' | translate }}</button>
+                          }
+                          <span class="cp-check-reason">{{ checkReason(check) }}</span>
+                        } @else {
+                          <span class="cp-status" data-status="proposed">{{ (row.entry.deferred ? 'CONSULTATION.STATUS_TO_VALIDATE' : 'COCKPIT.LINE.TO_CONFIRM') | translate }}</span>
+                          <button type="button" class="cp-btn small" (click)="c.keepChartEntry(row.entry.auditId)">{{ 'CONSULTATION.KEEP' | translate }}</button>
+                        }
                         <span class="cp-quote">« {{ row.entry.transcript }} »</span>
                       }
                     </li>
@@ -826,6 +838,8 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
     .cp-status[data-status='proposed'] { background: rgb(var(--caution-100)); color: rgb(var(--caution-800)); }
     .cp-status[data-status='validated'] { background: rgb(var(--positive-100)); color: rgb(var(--positive-700)); }
     .cp-status[data-status='removed'] { background: rgb(var(--ink-200)); color: rgb(var(--ink-700)); }
+    .cp-status[data-status='check'] { background: rgb(var(--critical-100)); color: rgb(var(--critical-800)); }
+    .cp-check-reason { font-size: var(--text-xs); color: rgb(var(--critical-800)); flex-basis: 100%; }
     .cp-onfile { font-size: var(--text-xs); color: rgb(var(--ink-600)); }
     .cp-onfile.diff { color: rgb(var(--caution-800)); }
     .cp-quote { font-size: var(--text-xs); font-style: italic; color: rgb(var(--ink-500)); flex-basis: 100%; overflow-wrap: anywhere; }
@@ -987,6 +1001,20 @@ export class ConsultationPanelComponent {
   /** Back to recording, from a tap: the microphone must open inside it. */
   continueConsultation(): void {
     void this.c.continueConsultation();
+  }
+
+  /** Why a replayed finding is « à vérifier », in the doctor's words. */
+  checkReason(check: ReplayCheck): string {
+    switch (check.reason) {
+      case 'different':
+        return this.translate.instant('CONSULTATION.CHECK.DIFFERENT', {
+          states: (check.codes ?? []).map(code => findingLabel(this.translate, code)).join(', '),
+        });
+      case 'plan':
+        return this.translate.instant('CONSULTATION.CHECK.PLAN', { label: check.label ?? '' });
+      default:
+        return this.translate.instant('CONSULTATION.CHECK.UNREAD');
+    }
   }
 
   chartText(entry: BufferedEntry): string {

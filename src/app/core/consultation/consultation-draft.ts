@@ -1,3 +1,4 @@
+import type { ReplayCheck } from './replay-check';
 import {
   CommitConsultationDto,
   CommitPatientChangesDto,
@@ -133,7 +134,13 @@ export interface ReviewState {
    * (`unresolved`, with the question the live pipeline would have asked). Shown, never saved by
    * themselves.
    */
-  chartMentions: { teeth: string | null; finding: string; quote: string; unresolved?: boolean }[];
+  chartMentions: { teeth: string | null; finding: string; codes?: string[]; quote: string; unresolved?: boolean }[];
+  /**
+   * After a deferred consultation: the findings the replay staged that the reading of the same
+   * sentence disagrees with, by staged entry (replay-check.ts). Shown « à vérifier »; nothing is
+   * replaced unless the doctor says. Absent in a review kept before it existed.
+   */
+  chartChecks?: Record<string, ReplayCheck>;
 }
 
 export const PATIENT_FIELDS: readonly PatientFieldName[] = [
@@ -265,6 +272,7 @@ export function mergeDraft(
       && suggestionChanged(previous.appointmentSuggestion, draft.nextAppointment ?? (partial ? previous.appointmentSuggestion : null))
       ? null : previous.appointmentDecision ?? null,
     chartMentions: previous.chartMentions ?? [],
+    ...(previous.chartChecks ? { chartChecks: previous.chartChecks } : {}),
   };
 }
 

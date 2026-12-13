@@ -163,3 +163,40 @@ export function containsNegation(text: string): boolean {
 export function startsNegated(label: string): boolean {
   return /^\s*(?:aucun(?:e|s|es)?|pas|sans|rien|n[ée]ant|non|no|none|nothing|nil|not)(?![\p{L}\p{N}])/iu.test(label);
 }
+
+// ── Hypotheses ──────────────────────────────────────────────────────────
+
+/**
+ * "Si on laisse traîner ça finira en abcès": a risk the dentist names, not a finding. Read as one,
+ * the deferred replay staged an abscess on a tooth that has none (the vocabulary audit of 13 Dec
+ * 2026). The cues are the words that announce an outcome, never a bare "si", which opens as many
+ * findings ("si je regarde bien, carie distale") as hypotheses.
+ */
+const HYPOTHESIS_CUES: RegExp[] = [
+  /\bfinir(?:a|ait|ont|aient)?\s+(?:en|par)\b/giu,
+  /\bva\s+finir\s+(?:en|par)\b/giu,
+  /\brisques?\s+d(?:e|['’])/giu,
+  /\brisquer?(?:a|ait|ez)?\b/giu,
+  /\b(?:[ée]voluer(?:a|ait)?|[ée]volue)\s+(?:vers|en)\b/giu,
+  /\b(?:deviendra|deviendrait|peut\s+devenir|pourrait\s+devenir)\b/giu,
+  /\bsinon\b/giu,
+  /\bpour\s+[ée]viter\b/giu,
+  /\b(?:otherwise|risk\s+of|could\s+(?:become|turn\s+into|lead\s+to)|will\s+(?:become|turn\s+into)|end\s+up\s+(?:with|as))\b/giu,
+];
+
+const SENTENCE_END = /[.!?]/u;
+
+/** A finding at `index` that a cue just before it, in the same sentence, makes a risk rather than a fact. */
+export function isHypotheticalAt(text: string, index: number): boolean {
+  const before = text.slice(0, index);
+  for (const cue of HYPOTHESIS_CUES) {
+    for (const match of before.matchAll(unicodeBoundaries(cue))) {
+      if (match.index === undefined) continue;
+      const between = before.slice(match.index + match[0].length);
+      if (SENTENCE_END.test(between)) continue;
+      const words = between.trim() === '' ? 0 : between.trim().split(/\s+/).length;
+      if (words <= MAX_WORDS_BETWEEN) return true;
+    }
+  }
+  return false;
+}

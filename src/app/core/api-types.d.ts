@@ -6514,6 +6514,7 @@ export interface components {
             visitReason?: string;
         };
         ChartMention: {
+            codes?: string[];
             finding?: string;
             quote?: string;
             teeth?: string;

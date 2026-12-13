@@ -1825,6 +1825,13 @@
     "CHART_2D": "Schéma dentaire 2D",
     "CHART_VALIDATE_ALL": "Valider tout le schéma",
     "STATUS_TO_VALIDATE": "à valider",
+    "STATUS_TO_CHECK": "à vérifier",
+    "CHECK": {
+      "DIFFERENT": "La lecture de la consultation a compris : {{states}}.",
+      "PLAN": "La lecture en a fait un acte à prévoir : {{label}}.",
+      "UNREAD": "La lecture de la consultation n'y a pas trouvé de constat.",
+      "TAKE_READING": "Prendre la lecture"
+    },
     "CHART_DEFERRED_HINT": "Trouvées en relisant la consultation : vérifiez chaque ligne, décochez ce qui est faux.",
     "UNRESOLVED": "À préciser",
     "MENTIONS_HINT_DEFERRED": "Entendues dans la conversation sans pouvoir être placées sur le schéma. Ajoutez-les à la main si elles sont justes.",

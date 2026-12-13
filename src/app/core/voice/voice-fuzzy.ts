@@ -274,8 +274,9 @@ export function repairClinicalTerms(
   const vocabulary = clinicalVocabulary();
 
   // Elisions first: "l'obturation" has to become two tokens before either can
-  // be looked up.
-  const expanded = expandElisions(transcript);
+  // be looked up. Then a term the recogniser split in two: "pull pite", "fur cation".
+  const joined = joinSplitTerms(expandElisions(transcript), vocabulary);
+  const expanded = joined.text;
 
   // Split into pieces so a token's replacement can be swapped without
   // re-scanning the string.
@@ -294,7 +295,7 @@ export function repairClinicalTerms(
     if (ranked.length > 0) options.set(i, ranked);
   }
 
-  if (options.size === 0) return { text: expanded, corrections: [] };
+  if (options.size === 0) return { text: expanded, corrections: joined.corrections };
 
   const chosen = new Map<number, number>();
   for (const index of options.keys()) chosen.set(index, 0);
@@ -324,11 +325,50 @@ export function repairClinicalTerms(
     }
   }
 
-  const corrections: { from: string; to: string }[] = [];
+  const corrections: { from: string; to: string }[] = [...joined.corrections];
   for (const [index, choice] of chosen) {
     corrections.push({ from: pieces[index], to: options.get(index)![choice] });
   }
   return { text: build(), corrections };
+}
+
+/** The shortest term two pieces may be joined into, and each piece: shorter joins find a term by chance. */
+const MIN_JOINED_LENGTH = 7;
+const MIN_PIECE_LENGTH = 3;
+
+/** Words that are never half of a split term: "de carry" is not "decay", "la tex" is not a finding. */
+const FUNCTION_WORDS = new Set([
+  'de', 'des', 'du', 'la', 'le', 'les', 'un', 'une', 'en', 'et', 'au', 'aux', 'ou', 'sur', 'sous', 'par',
+  'pas', 'ne', 'il', 'elle', 'on', 'ça', 'ca', 'ce', 'cet', 'son', 'sa', 'ses', 'est', 'the', 'and', 'of', 'a', 'an',
+]);
+
+/**
+ * Two neighbouring words that are one term the recogniser split: "pull pite" → pulpite, "fur cation"
+ * → furcation. A one-word repair cannot see them, since each half is short or a word of its own
+ * (the vocabulary audit of 13 Dec 2026). Only when neither half is a term, a number or a stopword,
+ * and the two joined are as close to a term as a one-word repair has to be.
+ */
+function joinSplitTerms(text: string, vocabulary: ReadonlySet<string>): FuzzyRepair {
+  const pieces = text.split(/([\p{L}\p{N}]+)/u);
+  const corrections: { from: string; to: string }[] = [];
+  const usable = (piece: string) => {
+    const folded = foldAccents(piece);
+    return folded.length >= MIN_PIECE_LENGTH && !vocabulary.has(folded) && !isNumeric(folded)
+      && !STOPWORDS.has(folded) && !FUNCTION_WORDS.has(folded);
+  };
+  for (let i = 1; i + 2 < pieces.length; i += 2) {
+    if (!/^[ \t-]$/u.test(pieces[i + 1]) || !usable(pieces[i]) || !usable(pieces[i + 2])) continue;
+    const together = foldAccents(pieces[i] + pieces[i + 2]);
+    if (together.length < MIN_JOINED_LENGTH) continue;
+    const best = vocabulary.has(together) ? together : rankCandidates(together, vocabulary)[0];
+    if (!best) continue;
+    corrections.push({ from: `${pieces[i]}${pieces[i + 1]}${pieces[i + 2]}`, to: best });
+    pieces[i] = best;
+    pieces[i + 1] = '';
+    pieces[i + 2] = '';
+    i += 2;
+  }
+  return { text: pieces.join(''), corrections };
 }
 
 /** The closest vocabulary words to a token, best first. */

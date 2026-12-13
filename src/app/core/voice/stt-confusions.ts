@@ -18,7 +18,12 @@ import { Dentition, NUMBER_WORDS, QUANTITY_AFTER, allFdiCodes, parseNumber } fro
  * number is the one error that survives review looking correct):
  *
  * - **finding** — a word the recogniser makes of "carie" becomes "carie" when a
- *   tooth number stands within 4 words before it or 6 after;
+ *   tooth number stands within 4 words before it or 6 after, or right after
+ *   « reprise (de) », which names nothing else (« le plombage est fissuré reprise
+ *   de carry dessous », seven words from its number); « accès » becomes
+ *   « abcès » when a tooth number stands within 4 words before it and no « à »
+ *   follows (« la quinze accès parodontal », the vocabulary test of 13 Dec 2026;
+ *   « l'accès à la 26 » is access, and keeps its word);
  * - **tooth-word** — "dans", "dont", "temps"… immediately before a tooth number
  *   becomes "dent", when the number is not followed by a unit ("dans 15 jours",
  *   "dans 16 minutes") and a finding follows within 6 words.
@@ -39,6 +44,13 @@ const CARIES_CONFUSIONS: Readonly<Record<string, 'carie' | 'caries'>> = {
   carret: 'carie', cari: 'carie', caris: 'caries', carry: 'carie',
   karie: 'carie', karies: 'caries',
 };
+
+/** "Reprise de carry": decay again under a filling, whatever the distance from the tooth number. */
+const AFTER_REPRISE = /\breprises?\s+(?:de\s+)?$/iu;
+
+/** A real French word a recogniser writes for "abcès": only after a tooth number, never before « à ». */
+const ABSCESS_CONFUSIONS: Readonly<Record<string, string>> = { accès: 'abcès', acces: 'abcès' };
+const ACCESS_AFTER = /^\s*(?:à|a|au|aux)(?=\s|$)/iu;
 
 /** What recognisers return for "dent" right before its number. */
 const TOOTH_WORD_CONFUSIONS = new Set(['dans', 'dan', 'den', "d'en", 'd’en', 'dont', 'temps', 'tant']);
@@ -106,8 +118,19 @@ export function repairSttConfusions(text: string, dentition: Dentition = 'adult'
     const to = CARIES_CONFUSIONS[token.lower];
     if (!to) return;
     const near = isNumber.slice(Math.max(0, index - FINDING_REACH_BEFORE), index).some(Boolean)
-      || isNumber.slice(index + 1, index + 1 + FINDING_REACH_AFTER).some(Boolean);
+      || isNumber.slice(index + 1, index + 1 + FINDING_REACH_AFTER).some(Boolean)
+      || AFTER_REPRISE.test(text.slice(0, token.start));
     if (!near) return;
+    const replacement = keepCase(token.word, to);
+    edits.push({ start: token.start, end: token.end, to: replacement });
+    repairs.push({ from: token.word, to: replacement, rule: 'finding' });
+  });
+  // "La quinze accès parodontal" → "abcès parodontal".
+  tokens.forEach((token, index) => {
+    const to = ABSCESS_CONFUSIONS[token.lower];
+    if (!to) return;
+    if (!isNumber.slice(Math.max(0, index - FINDING_REACH_BEFORE), index).some(Boolean)) return;
+    if (ACCESS_AFTER.test(text.slice(token.end))) return;
     const replacement = keepCase(token.word, to);
     edits.push({ start: token.start, end: token.end, to: replacement });
     repairs.push({ from: token.word, to: replacement, rule: 'finding' });

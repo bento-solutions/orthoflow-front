@@ -135,7 +135,8 @@ export interface ExtractionResponseDto {
   mode?: 'full' | 'tail';
 }
 
-export interface ChartMentionDto { teeth: string | null; finding: string; quote: string }
+/** `codes`: the chart states the reading named (absent on an older server, empty when it named none). */
+export interface ChartMentionDto { teeth: string | null; finding: string; codes?: string[]; quote: string }
 export interface CorrectionDto {
   list: 'allergies' | 'medicalHistory' | 'activeTreatments' | 'treatmentPlan';
   was: string;

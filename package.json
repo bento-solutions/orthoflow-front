@@ -7,6 +7,7 @@
     "build": "npx ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "export:finding-terms": "esbuild tools/finding-terms/export.ts --bundle --platform=node --format=cjs --log-level=warning | node -",
     "generate:api-types": "openapi-typescript http://localhost:8080/api/v1/v3/api-docs -o src/app/core/api-types.d.ts"
   },
   "private": true,

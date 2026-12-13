@@ -198,4 +198,36 @@ describe('a chart finding the reader recovered', () => {
     expect(await pipeline.stageRecovered('26', 'carie', 'Donc vous avez dans 16 caries occlusales.')).toBe('rejected');
     expect(await pipeline.stageRecovered(null, 'carie', 'une carie')).toBe('rejected');
   });
+
+  type Recovering = {
+    stageRecovered: (t: string | null, f: string, q: string, codes?: string[]) => Promise<string>;
+    buffered: () => Array<{ entities: Record<string, unknown> }>;
+  };
+  const stagedCodes = (entry: { entities: Record<string, unknown> }) =>
+    (entry.entities['findings'] as Array<{ code: string; surface?: string }>).map(f => f.surface ? `${f.code}/${f.surface}` : f.code);
+
+  it('stages the states the reading named, with the surface its words give', async () => {
+    let pipeline!: Recovering;
+    await replayConsultation(lines('Bonjour.'), { setUp: orchestrator => { pipeline = orchestrator as never; } });
+
+    // The lexicon alone reads "pulpite" and a plain "carie": the reading named the exact states.
+    expect(await pipeline.stageRecovered('36', 'pulpite irréversible avec carie distale profonde',
+      'la trente-six pull pite irréversible avec une carie distale profonde',
+      ['irreversible_pulpitis_symptomatic', 'deep_caries'])).toBe('staged');
+    expect(stagedCodes(pipeline.buffered().at(-1)!)).toEqual(['irreversible_pulpitis_symptomatic', 'deep_caries/distal']);
+
+    expect(await pipeline.stageRecovered('14', "fêlure de l'émail à surveiller", "la quatorze fêlure de l'émail à surveiller",
+      ['craze_lines', 'monitor'])).toBe('staged');
+    expect(stagedCodes(pipeline.buffered().at(-1)!)).toEqual(['craze_lines', 'monitor']);
+  });
+
+  it('never stages a state its words deny, nor a code the chart does not have', async () => {
+    let pipeline!: Recovering;
+    await replayConsultation(lines('Bonjour.'), { setUp: orchestrator => { pipeline = orchestrator as never; } });
+
+    expect(await pipeline.stageRecovered('17', 'pas de carie', 'la dix-sept pas de carie', ['caries'])).toBe('rejected');
+    expect(await pipeline.stageRecovered('15', 'abcès parodontal', 'la quinze accès parodontal', ['abces_inconnu'])).toBe('rejected');
+    expect(await pipeline.stageRecovered('15', 'abcès parodontal', 'la quinze accès parodontal', ['periodontal_abscess'])).toBe('staged');
+    expect(stagedCodes(pipeline.buffered().at(-1)!)).toEqual(['periodontal_abscess']);
+  });
 });

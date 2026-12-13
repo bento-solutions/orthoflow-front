@@ -230,4 +230,17 @@ describe('a chart finding the reader recovered', () => {
     expect(await pipeline.stageRecovered('15', 'abcès parodontal', 'la quinze accès parodontal', ['periodontal_abscess'])).toBe('staged');
     expect(stagedCodes(pipeline.buffered().at(-1)!)).toEqual(['periodontal_abscess']);
   });
+
+  it('stages the precise state, not the general one the reading lists after it', async () => {
+    // DeepSeek answers « carie mésio-occlusale profonde » with deep_caries, caries (most precise
+    // first): staging both put a second caries on 36 beside the replay's (live audit, 13 Dec).
+    let pipeline!: Recovering;
+    await replayConsultation(lines('Bonjour.'), { setUp: orchestrator => { pipeline = orchestrator as never; } });
+
+    expect(await pipeline.stageRecovered('36', 'carie mésio-occlusale profonde', 'dent 36 carie mésio-occlusale profonde', ['deep_caries', 'caries'])).toBe('staged');
+    expect(stagedCodes(pipeline.buffered().at(-1)!)).toEqual(['deep_caries/mesial-occlusal']);
+    // Two states of different families are both kept.
+    expect(await pipeline.stageRecovered('17', 'mobilité de grade 3, à extraire', 'la dix-sept mobilité de grade trois à extraire', ['mobility', 'extraction_required'])).toBe('staged');
+    expect(stagedCodes(pipeline.buffered().at(-1)!).sort()).toEqual(['extraction_required', 'mobility']);
+  });
 });

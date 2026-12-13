@@ -144,9 +144,10 @@ const BASE_FINDINGS: FindingDefinition[] = [
     /\breprises?\s+(?:de\s+)?caries?\b/iu, /\bcarie\s+(?:en\s+)?dessous\b/iu),
 
   F('deep_caries', 'CONDITION', 'Deep caries',
-    /\bdeep\s+(?:car\w+|cavit\w+|decay)/iu, /\bcarie\s+profonde/iu,
-    // A surface between: "carie distale profonde", "carie mésio-occlusale profonde".
-    /\bcarie\s+(?:(?:m[ée]si|dist|occlus|vestibul|lingu|palat|cervic|proxim)[\p{L}-]*|mod|mo|do)\s+(?:tr[eè]s\s+)?profonde/iu),
+    /\bdeep\s+(?:car\w+|cavit\w+|decay)/iu, /\bcarie\s+(?:tr[eè]s\s+)?profonde/iu,
+    // A surface between: "carie distale profonde", "carie mésio-occlusale profonde", and the
+    // compound as a recogniser writes it, "carie mésio occlusal profonde".
+    /\bcarie\s+(?:(?:(?:m[ée]si|dist|occlus|vestibul|lingu|palat|cervic|proxim)[\p{L}-]*|mod|mo|do)\s+){1,3}(?:tr[eè]s\s+)?profonde/iu),
 
   F('caries', 'CONDITION', 'Caries',
     /\bcaries?\b/iu, /\bcarious\b/iu, /\bdecay(?:ed)?\b/iu, /\bcarie\b/iu, /\btsous\b/iu,
@@ -263,7 +264,9 @@ const BASE_FINDINGS: FindingDefinition[] = [
   // ── Existing restorations ───────────────────────────────────────────
   F('existing_crown', 'EXISTING', 'Existing crown',
     /\b(?:old|existing|previous|has\s+an?)\s+crown/iu, /\bcrowned\b/iu, /\bcrowns?\b/iu,
-    /\b(?:ancienne\s+)?couronnes?\b/iu),
+    /\b(?:ancienne\s+)?couronnes?\b/iu,
+    // « La quarante-cinq est couronnée »: the tooth carries one.
+    /\bcouronn[ée]e?s?\b/iu),
 
   F('existing_bridge', 'EXISTING', 'Existing bridge',
     /\b(?:old|existing|previous|has\s+an?)\s+bridge/iu, /\bbridges?\b/iu, /\bbridge\s+existant\b/iu),
@@ -852,7 +855,7 @@ export function affirmedFindings<T extends { negated: boolean }>(findings: reado
  * name.
  */
 const NEED_BEFORE =
-  /\b(?:il\s+(?:faut|faudra|faudrait)|faut|faudra|n[ée]cessite|besoin\s+d|pr[ée]voir|envisager|needs?|requires?|should\s+(?:get|have|receive)|recommend\w*|to\s+(?:do|place|make|redo)|(?:on|nous)\s+(?:va\s+|allons\s+|devra\s+)?(?:re)?(?:fait|fera|ferons|faire|pose|posera|poserons|poser|met|mettra|mettre|change|changera|changer|remplace|remplacera|remplacer)|je\s+(?:vais\s+)?(?:vous\s+)?(?:re)?(?:fais|ferai|faire|pose|poserai|poser|mets|mettrai|mettre|change|changerai|changer|remplace|remplacerai|remplacer))\b/iu;
+  /\b(?:il\s+(?:faut|faudra|faudrait)|faut|faudra|n[ée]cessite|besoin\s+d|pr[ée]voir|envisager|(?:doit|doivent|devra|devront|devrait|devraient|va|vont)\s+[êe]tre|sera|seront|needs?|requires?|should\s+(?:get|have|receive)|recommend\w*|to\s+(?:do|place|make|redo)|(?:on|nous)\s+(?:va\s+|allons\s+|devra\s+)?(?:re)?(?:fait|fera|ferons|faire|pose|posera|poserons|poser|met|mettra|mettre|change|changera|changer|remplace|remplacera|remplacer)|je\s+(?:vais\s+)?(?:vous\s+)?(?:re)?(?:fais|ferai|faire|pose|poserai|poser|mets|mettrai|mettre|change|changerai|changer|remplace|remplacerai|remplacer))\b/iu;
 
 const NEED_AFTER =
   /\b(?:[àa]\s+(?:faire|refaire|remplacer|changer|reprendre|poser|placer|mettre|r[ée]aliser|pr[ée]voir|envisager)|n[ée]cessaire|indiqu[ée]\w*|recommand[ée]\w*|souhaitable|to\s+(?:be\s+)?(?:done|replaced|redone|made|placed|remade|changed)|(?:is\s+|are\s+)?(?:needed|required|recommended|indicated))\b/iu;
@@ -1059,9 +1062,26 @@ const FINDING_FAMILIES: Readonly<Record<string, readonly string[]>> = {
   tooth_wear: ['tooth_wear', 'attrition', 'abrasion', 'erosion', 'abfraction'],
   bleeding: ['bleeding', 'gingival_bleeding', 'bleeding_on_probing'],
   plaque_calculus: ['plaque_calculus', 'plaque', 'calculus'],
+  pulpitis: ['pulpitis', 'reversible_pulpitis', 'irreversible_pulpitis_symptomatic', 'irreversible_pulpitis_asymptomatic'],
+  existing_post: ['existing_post', 'post_and_crown'],
 };
 
 /** True when a spoken finding code refers to a staged one — the same, or its general family. */
 export function spokenFindingCovers(spoken: string, staged: string): boolean {
   return spoken === staged || (FINDING_FAMILIES[spoken]?.includes(staged) ?? false);
+}
+
+/** The same state, or one the general family of the other: "carie" and "carie profonde" agree. */
+export function relatedFindingCodes(a: string, b: string): boolean {
+  return spokenFindingCovers(a, b) || spokenFindingCovers(b, a);
+}
+
+/**
+ * The codes without the general ones a more specific code in the same list already says: the
+ * reading answers "carie profonde" with `deep_caries, caries`, most precise first, and staging both
+ * would put two caries on the tooth.
+ */
+export function mostSpecificCodes(codes: readonly string[]): string[] {
+  const unique = [...new Set(codes)];
+  return unique.filter(code => !unique.some(other => other !== code && spokenFindingCovers(code, other)));
 }

@@ -344,9 +344,15 @@ describe('ConsultationService — the deferred mode', () => {
     });
 
     it('marks a staged finding « à vérifier » when the reading of its sentence names another state', async () => {
-      nextMentions = [{ teeth: '16', finding: 'carie profonde', codes: ['deep_caries'], quote: 'dent 16 carie' }];
+      nextMentions = [{ teeth: '16', finding: 'couronne défectueuse', codes: ['crown_defective'], quote: 'dent 16 carie' }];
       await end();
-      expect(service.review().chartChecks).toEqual({ 'a-1': { reason: 'different', codes: ['deep_caries'], quote: 'dent 16 carie' } });
+      expect(service.review().chartChecks).toEqual({ 'a-1': { reason: 'different', codes: ['crown_defective'], quote: 'dent 16 carie' } });
+    });
+
+    it('leaves it alone when the reading names the same state more precisely', async () => {
+      nextMentions = [{ teeth: '16', finding: 'carie profonde', codes: ['deep_caries', 'caries'], quote: 'dent 16 carie' }];
+      await end();
+      expect(service.review().chartChecks ?? {}).toEqual({});
     });
 
     it('marks a staged finding « à vérifier » when the reading found no finding in its sentence', async () => {

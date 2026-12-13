@@ -41,7 +41,7 @@ export interface ConfusionRepair {
 const CARIES_CONFUSIONS: Readonly<Record<string, 'carie' | 'caries'>> = {
   carré: 'carie', carrée: 'carie', carre: 'carie', carree: 'carie',
   carrés: 'caries', carrées: 'caries', carres: 'caries', carrees: 'caries',
-  carret: 'carie', cari: 'carie', caris: 'caries', carry: 'carie',
+  carret: 'carie', cari: 'carie', caris: 'caries', carry: 'carie', carrie: 'carie',
   karie: 'carie', karies: 'caries',
 };
 

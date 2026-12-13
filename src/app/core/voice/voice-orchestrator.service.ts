@@ -29,7 +29,7 @@ import {
 import { acceptsFollowUp, isSelfEvidentUiCommand, withoutFillers } from './voice-followup';
 import { InputLanguageService } from './input-language.service';
 import { InputLanguage, classifyLanguage, isLanguageNeutralAnswer, requestedLanguage } from './language-filter';
-import { SYMPTOM_CODES, affirmedFindings, allFindingCodes, extractEveryFinding, extractFindings, findingKind, findingLabel, spokenFindingCovers } from './clinical-lexicon';
+import { SYMPTOM_CODES, affirmedFindings, allFindingCodes, extractEveryFinding, extractFindings, findingKind, findingLabel, mostSpecificCodes, spokenFindingCovers } from './clinical-lexicon';
 import { findingOption } from '../clinical/finding-options';
 import { describeFdi, findToothMentions, resolveTooth } from './tooth-lexicon';
 import { WORD_END } from './voice-regex';
@@ -3029,7 +3029,7 @@ export function stagedFromCodes(
 ): VoiceIntent[] {
   const known = new Set(allFindingCodes());
   const denied = new Set(extractEveryFinding(finding).filter(f => f.negated).map(f => f.code));
-  const wanted = [...new Set(codes)].filter(code => known.has(code) && !denied.has(code));
+  const wanted = mostSpecificCodes(codes.filter(code => known.has(code) && !denied.has(code)));
   if (wanted.length === 0) return [];
   return teeth.map(fdi => {
     const forTooth = read.find(intent => entityString(intent.entities, 'fdi') === fdi) ?? (read.length === 1 ? read[0] : undefined);

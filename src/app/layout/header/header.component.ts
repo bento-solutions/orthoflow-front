@@ -4,6 +4,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { CommandRegistryService } from '../../core/services/command-registry.service';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
 import { HelpPanelService } from '../../core/services/help-panel.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationBellComponent } from './notification-bell.component';
@@ -25,7 +26,7 @@ import { NavModel } from '../../core/services/nav-model.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [TranslateModule, IconComponent, NotificationBellComponent, RouterLink, RouterLinkActive],
+  imports: [TranslateModule, IconComponent, BrandMarkComponent, NotificationBellComponent, RouterLink, RouterLinkActive],
   template: `
     <header class="topbar relative z-[25] flex flex-nowrap items-center gap-2 md:gap-3">
       <button
@@ -40,12 +41,13 @@ import { NavModel } from '../../core/services/nav-model.service';
       </button>
 
       <!-- The practice's mark: home. -->
-      <a routerLink="/" class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-petrol-900 text-sm font-semibold text-white"
+      <a routerLink="/" class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white"
+         [class.bg-petrol-900]="!!cabinet.cabinetInfo()?.logoUrl"
          [attr.aria-label]="cabinet.cabinetInfo()?.name || 'OrthoFlow'" [title]="cabinet.cabinetInfo()?.name || 'OrthoFlow'">
         @if (cabinet.cabinetInfo()?.logoUrl) {
           <img [src]="cabinet.cabinetInfo()?.logoUrl" alt="" class="h-full w-full bg-white object-contain" />
         } @else {
-          <app-icon name="wave" [size]="17" />
+          <app-brand-mark [size]="36" />
         }
       </a>
 

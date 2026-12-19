@@ -4,14 +4,15 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthApiService } from '../../core/services/auth-api.service';
 import { AuthLayoutComponent } from '../../shared/components/auth-layout/auth-layout.component';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, TranslateModule, RouterLink, AuthLayoutComponent],
+  imports: [BrandMarkComponent, ReactiveFormsModule, TranslateModule, RouterLink, AuthLayoutComponent],
   template: `
     <app-auth-layout>
       <div class="mb-10">
-        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-petrol-600 text-white font-bold mb-4">O</div>
+        <app-brand-mark [size]="48" class="mb-5 drop-shadow-sm" />
         <h1 class="text-3xl font-bold text-ink-900 tracking-tight">{{ 'AUTH.FORGOT_TITLE' | translate }}</h1>
         <p class="mt-2 text-ink-600">{{ 'AUTH.FORGOT_SUBTITLE' | translate }}</p>
       </div>

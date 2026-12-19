@@ -8,12 +8,13 @@ import { AuthApiService } from '../../core/services/auth-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LanguageService } from '../../core/services/language.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
 import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-upload';
 
 @Component({
   selector: 'app-onboarding',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [BrandMarkComponent, CommonModule, FormsModule, TranslateModule],
   template: `
     <main class="h-screen w-screen bg-[rgb(var(--ink-50))] text-ink-800 flex flex-col justify-between items-center overflow-hidden p-6 relative select-none">
       
@@ -24,7 +25,7 @@ import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-
       <!-- App Header logo / name -->
       <header class="w-full max-w-md flex justify-between items-center z-10 shrink-0">
         <div class="flex items-center gap-2">
-          <div class="h-8 w-8 rounded-lg bg-petrol-600 flex items-center justify-center text-white font-extrabold text-sm shadow-md">O</div>
+          <app-brand-mark [size]="32" />
           <span class="font-extrabold tracking-tight text-ink-900 text-base">OrthoFlow</span>
         </div>
         

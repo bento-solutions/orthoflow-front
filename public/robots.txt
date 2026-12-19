@@ -1,0 +1,3 @@
+# Kept out of search by the X-Robots-Tag header (nginx.conf), which crawlers must be able to read.
+User-agent: *
+Allow: /

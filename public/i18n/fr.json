@@ -1712,6 +1712,9 @@
       "ERROR": "Le journal n’a pas pu être chargé. Réessayez.",
       "INFORMED_AT": "patient informé à",
       "NOT_KEPT": "La conversation n’est pas conservée dans ce cabinet : seuls les ordres compris et ce que vous avez validé sont affichés.",
+      "FROM_RECORDING": "Texte relu dans l’enregistrement complet.",
+      "SPEAKER_DOCTOR": "Médecin",
+      "SPEAKER_OTHER": "Autre",
       "TYPED": "saisi",
       "MILESTONE": {
         "STARTED": "Début de la consultation",
@@ -1818,6 +1821,9 @@
     "END_DEFERRED": "Terminer et analyser",
     "ANALYSIS_TITLE": "Analyse de la consultation",
     "ANALYSIS_FINISHING": "Transcription des dernières phrases…",
+    "ANALYSIS_RECORDING": "Relecture de l’enregistrement, avec qui a parlé…",
+    "READ_FROM_RECORDING": "Analysé à partir de l’enregistrement relu en entier.",
+    "READ_FROM_LIVE": "L’enregistrement n’a pas pu être relu : l’analyse part du texte entendu pendant la consultation.",
     "ANALYSIS_COMMANDS": "Commandes du schéma dentaire : {{done}} / {{total}} phrases",
     "ANALYSIS_READING": "Lecture de toute la conversation : profil, dossier clinique, plan, rendez-vous, finances…",
     "ANALYSIS_REPORT": "Rédaction du compte rendu…",
@@ -1830,6 +1836,8 @@
       "DIFFERENT": "La lecture de la consultation a compris : {{states}}.",
       "PLAN": "La lecture en a fait un acte à prévoir : {{label}}.",
       "UNREAD": "La lecture de la consultation n'y a pas trouvé de constat.",
+      "NUMBER": "Entendu aussi avec un autre numéro : dent {{teeth}} (« {{quote}} »).",
+      "TAKE_TOOTH": "Prendre la dent {{tooth}}",
       "TAKE_READING": "Prendre la lecture"
     },
     "CHART_DEFERRED_HINT": "Trouvées en relisant la consultation : vérifiez chaque ligne, décochez ce qui est faux.",
@@ -4887,6 +4895,8 @@
       "RATE": "Vitesse de la voix",
       "VOICE": "Voix",
       "VOICE_BEST": "La meilleure disponible",
+      "VOICE_SERVER": "Voix naturelles (en ligne)",
+      "VOICE_SERVER_HINT": "Une phrase qui nomme le patient est toujours lue par la voix de cet ordinateur.",
       "TRY": "Essayer"
     },
     "LEVEL": {

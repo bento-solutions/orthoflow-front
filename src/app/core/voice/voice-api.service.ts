@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PatientClinicalRecord } from '../models/clinical-record.model';
 import { CommandOutcome, ConfirmationStatus, ResolverKind, RiskTier } from './voice-intent.model';
@@ -85,6 +85,28 @@ export interface TranscriptionDto {
   durationSeconds: number | null;
   /** Non-null when no transcript was produced — fall back, do not fail. */
   error: string | null;
+  /** How long the recogniser took, in ms. Absent from an older server. */
+  sttMs?: number | null;
+  /** The same clip read by a second recogniser: asked for with `check`, and only for a clip with a number in it. */
+  secondText?: string | null;
+}
+
+/** Live text while someone speaks: what the browser needs to open its own connection to the recogniser. */
+export interface RealtimeTokenDto {
+  available: boolean;
+  error: string | null;
+  /** Single use, and good for minutes: never the clinic's key. */
+  token: string | null;
+  url: string | null;
+  model: string | null;
+  language: string | null;
+  keyterms: string[] | null;
+}
+
+/** A voice the server can read confirmations with. */
+export interface SpeechVoiceDto {
+  id: string;
+  name: string;
 }
 
 export interface SessionSummaryDto {
@@ -223,14 +245,32 @@ export class VoiceApiService {
    *
    * @param prompt bias text (the patient's name, terms the open tab makes
    *   likely) used for spelling only; it never becomes part of the transcript.
+   * @param check have a second recogniser read it too when it holds a number
    */
-  transcribe(clip: Blob, language: string, prompt?: string): Observable<TranscriptionDto> {
+  transcribe(clip: Blob, language: string, prompt?: string, check = false): Observable<TranscriptionDto> {
     const form = new FormData();
     // The extension matters: some providers infer the container from it.
     form.append('file', clip, `utterance.${extensionFor(clip.type)}`);
     if (language) form.append('language', language);
     if (prompt) form.append('prompt', prompt);
+    if (check) form.append('check', 'true');
     return this.http.post<TranscriptionDto>(`${this.base}/transcribe`, form);
+  }
+
+  /** A pass to the live recogniser. `available: false` when the clinic has not switched live text on. */
+  realtimeToken(language: string): Observable<RealtimeTokenDto> {
+    return this.http.post<RealtimeTokenDto>(`${this.base}/realtime-token`, null, { params: { language } });
+  }
+
+  /** The server's voices for spoken confirmations; none when it has no speech service. */
+  voices(): Observable<SpeechVoiceDto[]> {
+    return this.http.get<SpeechVoiceDto[]>(`${this.base}/voices`);
+  }
+
+  /** One short sentence read aloud; null (204) when the server cannot, and the computer's own voice reads it. */
+  speak(text: string, language: string, voice: string): Observable<Blob | null> {
+    return this.http.post(`${this.base}/speak`, { text, language, voice }, { responseType: 'blob', observe: 'response' })
+      .pipe(map(response => (response.status === 204 || !response.body?.size ? null : response.body)));
   }
 
   /**

@@ -1,4 +1,9 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { encodeWav } from './audio-segmenter';
+import { foldAccents } from './voice-fuzzy';
+import { VoiceApiService } from './voice-api.service';
+import { VoiceContextService } from './voice-context.service';
 import { VoicePreferencesService } from './voice-preferences.service';
 
 /**
@@ -22,7 +27,24 @@ import { VoicePreferencesService } from './voice-preferences.service';
  * if there is one, then any voice for the language, preferring the natural
  * and network voices (Google, Microsoft "Natural", Apple enhanced/premium)
  * over the robotic defaults.
+ *
+ * ── The server's voices ─────────────────────────────────────────────────
+ *
+ * A doctor can choose one of the server's voices instead (account page). It is
+ * tried first and never waited for: if it has not started within
+ * {@link SERVER_VOICE_WAIT_MS}, the computer's own voice reads the sentence, and
+ * the late audio is kept for the next time it is said. A sentence naming the
+ * patient is always read by the computer's own voice: it does not leave the clinic.
  */
+
+/** How long a confirmation may wait for the server's voice before this computer reads it. */
+export const SERVER_VOICE_WAIT_MS = 600;
+/** Sentences in a row the server could not read, after which it is not asked again until the page is reloaded. */
+const SERVER_VOICE_MAX_FAILURES = 3;
+/** The server's own limit on one sentence. */
+const SERVER_VOICE_MAX_CHARS = 300;
+/** Sentences kept in this tab: "Dent 16 : carie." is said many times a day. */
+const SERVER_VOICE_KEPT = 60;
 
 /**
  * Silence kept after speech ends before the microphone acts again — the room
@@ -80,6 +102,20 @@ export class SpeechFeedbackService {
       return null;
     }
   })();
+  /** Asked only when a server voice is chosen; null where the service is made by hand. */
+  private injector: Injector | null = (() => {
+    try {
+      return inject(Injector);
+    } catch {
+      return null;
+    }
+  })();
+  private player: HTMLAudioElement | null = null;
+  private playing: string | null = null;
+  private kept = new Map<string, Blob>();
+  private serverFailures = 0;
+  /** Which sentence is the latest: audio that arrives for an earlier one is kept, not played. */
+  private request = 0;
   private speakingSignal = signal(false);
   private audibleUntil = 0;
   private voices: SpeechSynthesisVoice[] = [];
@@ -204,6 +240,7 @@ export class SpeechFeedbackService {
    * minutes later, was silently dropped.
    */
   unlock(): void {
+    this.unlockPlayer();
     if (!this.isSupported()) return;
     try {
       const silent = new SpeechSynthesisUtterance(' ');
@@ -229,6 +266,20 @@ export class SpeechFeedbackService {
       this.recorder(text, locale);
       return;
     }
+    const request = ++this.request;
+    this.stopPlayer();
+    const voice = interrupt ? this.serverVoiceFor(text) : null;
+    if (!voice) {
+      this.speakHere(text, locale, interrupt);
+      return;
+    }
+    // The last sentence stops now, whichever voice reads the new one.
+    this.stopHere();
+    void this.speakFromServer(text, locale, voice, request);
+  }
+
+  /** This computer's own voice. */
+  private speakHere(text: string, locale: string, interrupt = true): void {
     if (!this.isSupported()) return;
     try {
       if (interrupt) window.speechSynthesis.cancel();
@@ -272,6 +323,12 @@ export class SpeechFeedbackService {
   }
 
   cancel(): void {
+    this.request++;
+    this.stopPlayer();
+    this.stopHere();
+  }
+
+  private stopHere(): void {
     if (!this.isSupported()) return;
     try {
       window.speechSynthesis.cancel();
@@ -281,5 +338,125 @@ export class SpeechFeedbackService {
     this.current = null;
     this.speakingSignal.set(false);
     this.audibleUntil = 0;
+  }
+
+  // ── The server's voice ──────────────────────────────────────────────
+
+  /** The voice to ask the server for, or null when this computer reads the sentence. */
+  private serverVoiceFor(text: string): string | null {
+    const voice = this.prefs?.preferences().serverVoice;
+    if (!voice || !this.injector || text.length > SERVER_VOICE_MAX_CHARS) return null;
+    if (this.serverFailures >= SERVER_VOICE_MAX_FAILURES || typeof Audio === 'undefined') return null;
+    return this.namesPatient(text) ? null : voice;
+  }
+
+  private namesPatient(text: string): boolean {
+    let name: string | null;
+    try {
+      name = this.injector!.get(VoiceContextService).snapshot().patientName;
+    } catch {
+      // Not knowing who the patient is, is not knowing that they are not named.
+      return true;
+    }
+    const words = (value: string) => foldAccents(value.toLowerCase()).split(/[^\p{L}]+/u).filter(word => word.length > 1);
+    const said = new Set(words(text));
+    return words(name ?? '').some(word => said.has(word));
+  }
+
+  private async speakFromServer(text: string, locale: string, voice: string, request: number): Promise<void> {
+    const key = `${voice}|${locale.slice(0, 2)}|${text}`;
+    const known = this.kept.get(key);
+    const audio = known ? Promise.resolve<Blob | null>(known) : this.fetchVoice(text, locale, voice, key);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), SERVER_VOICE_WAIT_MS); });
+    const ready = await Promise.race([audio, late]);
+    clearTimeout(timer);
+    // Something newer was said, or it was cancelled, while this was on its way.
+    if (request !== this.request) return;
+    if (ready && await this.play(ready, text, request)) return;
+    if (request === this.request) this.speakHere(text, locale);
+  }
+
+  private async fetchVoice(text: string, locale: string, voice: string, key: string): Promise<Blob | null> {
+    try {
+      const audio = await firstValueFrom(this.injector!.get(VoiceApiService).speak(text, locale.slice(0, 2), voice));
+      if (!audio) {
+        this.serverFailures++;
+        return null;
+      }
+      this.serverFailures = 0;
+      this.kept.set(key, audio);
+      if (this.kept.size > SERVER_VOICE_KEPT) this.kept.delete(this.kept.keys().next().value!);
+      return audio;
+    } catch {
+      this.serverFailures++;
+      return null;
+    }
+  }
+
+  /** False when the browser would not play it: this computer's voice then reads the sentence. */
+  private async play(audio: Blob, text: string, request: number): Promise<boolean> {
+    const player = this.player ??= new Audio();
+    this.stopPlayer();
+    const url = URL.createObjectURL(audio);
+    this.playing = url;
+    const rate = this.prefs?.preferences().speechRate ?? 1;
+    player.src = url;
+    player.playbackRate = rate;
+    const over = () => {
+      // The end of a sentence already replaced says nothing about the one playing.
+      if (this.playing !== url) return;
+      this.stopPlayer();
+      this.audibleUntil = Date.now() + ECHO_TAIL_MS;
+    };
+    player.onended = over;
+    player.onerror = over;
+    this.generationCounter++;
+    // Muted before the first sound, as for the computer's own voice; a cut-short end puts it right.
+    this.audibleUntil = Date.now() + Math.min(MAX_AUDIBLE_MS, text.length * MS_PER_CHARACTER) + ECHO_TAIL_MS;
+    try {
+      await player.play();
+    } catch {
+      if (this.playing === url) {
+        this.stopPlayer();
+        this.audibleUntil = 0;
+      }
+      return request !== this.request;
+    }
+    if (this.playing !== url) return true;
+    this.speakingSignal.set(true);
+    if (Number.isFinite(player.duration)) {
+      this.audibleUntil = Date.now() + (player.duration * 1000) / rate + ECHO_TAIL_MS;
+    }
+    return true;
+  }
+
+  private stopPlayer(): void {
+    const url = this.playing;
+    if (!url) return;
+    this.playing = null;
+    try {
+      this.player?.pause();
+    } catch {
+      // Nothing playing.
+    }
+    URL.revokeObjectURL(url);
+    this.speakingSignal.set(false);
+    this.audibleUntil = 0;
+  }
+
+  /** As for speech synthesis: a page may only make sound later if it did inside a tap. */
+  private unlockPlayer(): void {
+    if (!this.prefs?.preferences().serverVoice || typeof Audio === 'undefined' || this.playing) return;
+    try {
+      const url = URL.createObjectURL(new Blob([encodeWav(new Float32Array(160), 16_000)], { type: 'audio/wav' }));
+      const player = this.player ??= new Audio();
+      player.onended = null;
+      player.onerror = null;
+      player.src = url;
+      void player.play().catch(() => undefined).finally(() => URL.revokeObjectURL(url));
+    } catch {
+      // Nothing to unlock: the computer's own voice reads.
+    }
   }
 }

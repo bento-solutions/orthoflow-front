@@ -151,6 +151,7 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
                 <span class="cd-step">
                   @switch (a.step) {
                     @case ('finishing') { {{ 'CONSULTATION.ANALYSIS_FINISHING' | translate }} }
+                    @case ('recording') { {{ 'CONSULTATION.ANALYSIS_RECORDING' | translate }} }
                     @case ('commands') { {{ 'CONSULTATION.ANALYSIS_COMMANDS' | translate: { done: a.done, total: a.total } }} }
                     @case ('reading') { {{ 'CONSULTATION.ANALYSIS_READING' | translate }} }
                     @default { {{ 'CONSULTATION.ANALYSIS_REPORT' | translate }} }

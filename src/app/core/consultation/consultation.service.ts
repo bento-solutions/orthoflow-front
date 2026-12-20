@@ -1,7 +1,7 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { ConsultationApiService } from './consultation-api.service';
 import {
   AppointmentChoice,
@@ -34,8 +34,9 @@ import { ConsultationRecorderService, ConsultationRecording } from './consultati
 import { canChart, suggestFromSentence, suggestionGrammarText } from './consultation-suggestion';
 import { InputLanguageService } from '../voice/input-language.service';
 import { InputLanguage } from '../voice/language-filter';
-import { ReplayUnresolved } from '../voice/voice-orchestrator.service';
+import { HeardMeta, ReplayUnresolved } from '../voice/voice-orchestrator.service';
 import { VoiceApiService } from '../voice/voice-api.service';
+import { RealtimeTranscriptionService } from '../voice/realtime-transcription.service';
 import { VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
 import { VoiceSessionService } from '../voice/voice-session.service';
 import { VoiceContextService } from '../voice/voice-context.service';
@@ -60,6 +61,9 @@ import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { ToastService } from '../services/toast.service';
 import { ReadingForCheck, checkReplay } from './replay-check';
+import {
+  RecordingReading, checkNumbers, conversationText, linesToReplay, lostSentences, readingOf, toRecordingReading,
+} from './recording-reading';
 import { Patient } from '../models/patient.model';
 
 /**
@@ -113,6 +117,10 @@ export interface TranscriptLine {
   summary?: string | null;
   /** ms from the end of speech to the verdict, when known. */
   latencyMs?: number | null;
+  /** ms the recogniser took. */
+  sttMs?: number | null;
+  /** The same clip read by a second recogniser: compared at the end, in this tab only. */
+  secondText?: string | null;
 }
 
 /** What a finished consultation keeps for printing and for the saved screen. */
@@ -139,10 +147,16 @@ export interface SavedConsultation {
  * whole conversation, the report.
  */
 export interface ConsultationAnalysis {
-  step: 'finishing' | 'commands' | 'reading' | 'report';
+  step: 'finishing' | 'recording' | 'commands' | 'reading' | 'report';
   done: number;
   total: number;
 }
+
+/**
+ * How long the finished recording may take to be read: the server gives up before this, and answers.
+ * Past it the live lines are analysed instead.
+ */
+const RETRANSCRIBE_TIMEOUT_MS = 75_000;
 
 /** What became of the consultation's recording. */
 export type ConsultationAudioState = 'off' | 'recording' | 'uploading' | 'kept' | 'failed';
@@ -266,6 +280,7 @@ export class ConsultationService {
   private languageService = inject(LanguageService);
   private recorder = inject(ConsultationRecorderService);
   private inputLanguage = inject(InputLanguageService);
+  private injector = inject(Injector);
 
   // ── State ───────────────────────────────────────────────────────────
 
@@ -287,6 +302,8 @@ export class ConsultationService {
   private chosenModeSignal = signal<ConsultationMode | null>(null);
   private analysisSignal = signal<ConsultationAnalysis | null>(null);
   private audioStateSignal = signal<ConsultationAudioState>('off');
+  private recordingReadingSignal = signal<RecordingReading | null>(null);
+  private recordingReadFailedSignal = signal(false);
 
   config = this.configSignal.asReadonly();
   consultation = this.consultationSignal.asReadonly();
@@ -334,6 +351,11 @@ export class ConsultationService {
   analyzing = computed(() => this.analysisSignal() !== null);
   /** What became of the recording: being made, being sent, kept, or failed (and can be sent again). */
   audioState = this.audioStateSignal.asReadonly();
+  /** The words as they are being said, where the clinic shows them: for the eye only, never acted on. */
+  liveText = computed(() => this.configSignal()?.liveText && this.listening() ? this.live().text() : '');
+  /** Which text the analysis worked on, where the clinic has recordings read again: null when it does not. */
+  analysedFrom = computed<'recording' | 'live' | null>(() =>
+    this.recordingReadingSignal() ? 'recording' : this.recordingReadFailedSignal() ? 'live' : null);
 
   phase = computed<ConsultationPhase | null>(() => {
     switch (this.consultationSignal()?.status) {
@@ -357,6 +379,8 @@ export class ConsultationService {
   visible = computed(() => this.phase() !== null);
 
   transcript = computed(() => this.linesSignal().map(line => line.text).join('\n'));
+  /** The conversation as the model reads it: from the recording, with who spoke, once that was read. */
+  private conversation = computed(() => conversationText(this.recordingReadingSignal(), this.linesSignal()));
 
   /** The record as it stands, for deciding what a proposal would change. */
   private record = computed<PatientRecord>(() => {
@@ -717,6 +741,8 @@ export class ConsultationService {
     this.pendingRecording = null;
     this.audioStateSignal.set('off');
     this.analysisSignal.set(null);
+    this.recordingReadingSignal.set(null);
+    this.recordingReadFailedSignal.set(false);
     this.releaseVoice();
     this.sessions.setRouting(null);
     this.consultationSignal.set(null);
@@ -746,6 +772,8 @@ export class ConsultationService {
     if (this.consultationSignal()?.id !== dto.id) this.focus.reset();
     this.consultationSignal.set(dto);
     this.linesSignal.set(this.restoreLines(dto));
+    this.recordingReadingSignal.set(toRecordingReading(dto.retranscribed, dto.audio?.startedAt, dto.audio?.durationMs));
+    this.recordingReadFailedSignal.set(false);
     // What came back from the server is stored there already.
     this.storedSeq = Math.max(-1, ...(dto.lines ?? []).map(line => line.seq));
     // What the doctor had decided, when there is any: the server's draft is
@@ -780,7 +808,9 @@ export class ConsultationService {
   private holdVoice(): void {
     // Deferred: everything is kept and nothing acts until the consultation ends.
     this.voice.setDeferred?.(this.deferred());
-    this.voice.setTranscriptListener(text => this.onHeard(text));
+    this.voice.setSecondReading?.(this.configSignal()?.secondReading === true);
+    if (this.configSignal()?.liveText) this.live().enable();
+    this.voice.setTranscriptListener((text, meta) => this.onHeard(text, false, meta));
     this.voice.setHandledElsewhere(text => isBeginExaminationCommand(text));
     this.voice.setUtteranceListener(event => this.onVerdict(event));
     this.voice.setIntakeSink?.((intent, entities, quote) => this.intake(intent, entities, quote));
@@ -789,8 +819,15 @@ export class ConsultationService {
     }
   }
 
+  /** Made only where live text is switched on. */
+  private live(): RealtimeTranscriptionService {
+    return this.injector.get(RealtimeTranscriptionService);
+  }
+
   private releaseVoice(): void {
+    if (this.configSignal()?.liveText) this.live().disable();
     this.voice.setDeferred?.(false);
+    this.voice.setSecondReading?.(false);
     this.voice.setTranscriptListener(null);
     this.voice.setHandledElsewhere(null);
     this.voice.setUtteranceListener(null);
@@ -935,6 +972,7 @@ export class ConsultationService {
         phase: line.phase ?? (dto.status === 'INTAKE' ? 'INTAKE' as const : 'EXAMINATION' as const),
         verdict: (line.verdict as TranscriptLine['verdict']) ?? undefined,
         latencyMs: line.latencyMs ?? null,
+        sttMs: line.sttMs ?? null,
       }));
       this.nextLineId = Math.max(this.nextLineId, ...restored.map(line => line.id + 1));
       return restored;
@@ -966,6 +1004,7 @@ export class ConsultationService {
       text: line.text,
       ...(line.verdict ? { verdict: line.verdict } : {}),
       ...(line.latencyMs !== null && line.latencyMs !== undefined ? { latencyMs: Math.round(line.latencyMs) } : {}),
+      ...(line.sttMs !== null && line.sttMs !== undefined ? { sttMs: Math.round(line.sttMs) } : {}),
     }));
   }
 
@@ -984,14 +1023,14 @@ export class ConsultationService {
   }
 
   /** Adds a line to the conversation and returns its id, or null when nothing is being recorded. */
-  private onHeard(text: string, typed = false): number | null {
+  private onHeard(text: string, typed = false, meta?: HeardMeta): number | null {
     const clean = text.trim();
     if (!clean || !this.isRecording() || this.analysisSignal()) return null;
     const id = this.nextLineId++;
     this.linesSignal.update(lines => [...lines, {
       id, text: clean, at: Date.now(), typed,
       phase: this.phase() === 'intake' ? 'INTAKE' : 'EXAMINATION',
-      verdict: null, summary: null,
+      verdict: null, summary: null, sttMs: meta?.sttMs ?? null, secondText: meta?.secondText ?? null,
     }]);
     this.sessions.touchSession();
     if (this.deferred()) {
@@ -1177,7 +1216,7 @@ export class ConsultationService {
     const before = this.reviewSignal();
     try {
       const lines = this.timedLines();
-      const response = await firstValueFrom(this.api.extract(consultation.id, this.transcript(), lines,
+      const response = await firstValueFrom(this.api.extract(consultation.id, this.conversation(), lines,
         mode === 'tail' ? { mode: 'tail', known: this.knownLabels() } : {}));
       this.markStored(lines);
       if (mode === 'tail') {
@@ -1292,6 +1331,8 @@ export class ConsultationService {
    *
    * 1. **The last sentences** are transcribed (what was said just before "fin" is still in
    *    flight), the recording stops, and the conversation is kept on the server.
+   *    Where the clinic has recordings read again, the audio is sent now and comes back as one text
+   *    with who said what: it replaces the live lines in the steps below ({@link readRecording}).
    * 2. **Every sentence, in order, through the chart commands** ({@link VoiceOrchestratorService.replayConsultation}):
    *    the same wake word, follow-up window, grammar, corrections and removals as a live command,
    *    on each sentence's own time, silently. Findings go to the 3D and 2D chart as staged entries
@@ -1326,10 +1367,17 @@ export class ConsultationService {
 
       // Typed lines were never commands, live or not: they go to the reading only. A consultation
       // the doctor continued replays only what was added: the rest is already staged.
-      const spoken = this.linesSignal().filter(line => !line.typed && line.id > this.analysedThrough);
+      if (this.configSignal()?.retranscribe && this.analysedThrough === 0 && (recording || this.consultationSignal()?.audio)) {
+        this.analysisSignal.set({ step: 'recording', done: 0, total: 0 });
+        const made = recording;
+        recording = null;
+        await this.readRecording(consultation.id, made);
+      }
+      const reading = this.recordingReadingSignal();
+      const spoken = linesToReplay(reading, this.linesSignal(), this.analysedThrough);
       this.analysisSignal.set({ step: 'commands', done: 0, total: spoken.length });
       const replay = await this.voice.replayConsultation(
-        spoken.map(line => ({ id: line.id, text: line.text, at: line.at })),
+        spoken,
         {
           language: this.languageAtStart ?? undefined,
           onProgress: (done, total) => this.analysisSignal.set({ step: 'commands', done, total }),
@@ -1340,8 +1388,10 @@ export class ConsultationService {
       this.dirty = true;
       this.lastReading = null;
       await this.extractNow('full', true);
+      const firstAnalysis = this.analysedThrough === 0;
       this.addUnresolved(replay.unresolved);
       this.checkReplayAgainstReading();
+      if (firstAnalysis) this.addLostSentences();
       this.analysedThrough = Math.max(this.analysedThrough, ...this.linesSignal().map(line => line.id));
 
       await this.sessions.end({ waitForClips: false, direct: true });
@@ -1368,6 +1418,38 @@ export class ConsultationService {
   }
 
   /**
+   * Sends the recording and has it read again as one piece. Never an obstacle: whatever goes wrong
+   * (no connection, the recogniser down, too slow), the sentences heard live are analysed, as they
+   * are where recordings are not read, and the review says so.
+   */
+  private async readRecording(id: string, made: ConsultationRecording | null): Promise<void> {
+    if (made) await this.sendAudio(made);
+    let reading: RecordingReading | null = null;
+    if (this.audioStateSignal() === 'kept') {
+      try {
+        reading = readingOf(await firstValueFrom(this.api.retranscribe(id).pipe(timeout(RETRANSCRIBE_TIMEOUT_MS))));
+      } catch {
+        reading = null;
+      }
+    }
+    if (this.consultationSignal()?.id !== id) return;
+    this.recordingReadingSignal.set(reading);
+    this.recordingReadFailedSignal.set(!reading);
+  }
+
+  /** What reading the recording instead of the live lines could have dropped, listed at review. */
+  private addLostSentences(): void {
+    const lost = lostSentences(this.recordingReadingSignal(), this.linesSignal(), this.context.dentition(), this.reviewSignal().chartChecks ?? {});
+    const fr = spokenLanguage(this.context.locale()) === 'fr';
+    this.addUnresolved(lost.map(sentence => ({
+      lineId: sentence.lineId, text: sentence.text,
+      question: sentence.otherVoice
+        ? fr ? 'Dit par une autre voix que la vôtre. À ajouter ?' : 'Said in a voice other than yours. Add it?'
+        : fr ? 'Entendu pendant la consultation, pas dans l’enregistrement.' : 'Heard during the consultation, not in the recording.',
+    })));
+  }
+
+  /**
    * What the replay could not settle — a sentence addressed to the app that asked a question
    * nobody answered, or one naming a tooth and a finding the commands did not take — listed with
    * the review's mentions, unless the reader or the commands already put it on the chart.
@@ -1382,7 +1464,8 @@ export class ConsultationService {
         return [...known, ...staged].some(quote => !!quote && (said.includes(quote) || quote.includes(said)));
       };
       const added = unresolved
-        .filter(item => item.text.trim() && !covered(item.text))
+        // A sentence partly on the chart (« 16 et 8 ») is covered by its own entry, and still has a tooth missing.
+        .filter(item => item.text.trim() && (item.partly || !covered(item.text)))
         .map(item => ({ teeth: null, finding: item.question ?? '', quote: item.text.trim(), unresolved: true }));
       return added.length ? { ...state, chartMentions: [...state.chartMentions, ...added] } : state;
     });
@@ -1590,27 +1673,34 @@ export class ConsultationService {
   }
 
   /**
-   * Marks « à vérifier » each finding the replay staged that the reading of the same sentence
+   * Marks « à vérifier » each finding the replay staged whose tooth number another hearing of the
+   * sentence contradicts (recording-reading.ts), or that the reading of the same sentence
    * disagrees with (replay-check.ts). Nothing is replaced: the doctor keeps it, unticks it, or takes
    * the reading's states ({@link takeReading}).
    */
   private checkReplayAgainstReading(): void {
     const reading = this.lastReading;
-    if (!reading) return;
-    const checks = checkReplay(this.voice.buffered(), reading, this.decidedSignal());
+    const checks = {
+      ...(reading ? checkReplay(this.voice.buffered(), reading, this.decidedSignal()) : {}),
+      // Last, so it stands over the reading's: the wrong tooth is the worse mistake.
+      ...checkNumbers(this.voice.buffered(), this.recordingReadingSignal(), this.linesSignal(), this.context.dentition(), this.decidedSignal()),
+    };
+    if (!reading && Object.keys(checks).length === 0) return;
     this.changeReview(state => ({ ...state, chartChecks: { ...(state.chartChecks ?? {}), ...checks } }));
   }
 
   /**
    * "Prendre la lecture": the replay's finding comes off, and the reading's states for the same
    * sentence are kept instead — the entry the reading's mention staged, or staged now when it was
-   * not (already noted at the time, or rejected). Only for a check that named states.
+   * not (already noted at the time, or rejected). Only for a check that named states. For a number
+   * heard differently, the same findings go on the other tooth, when it was one tooth.
    */
   async takeReading(auditId: string): Promise<boolean> {
     const check = this.reviewSignal().chartChecks?.[auditId];
     const entry = this.voice.buffered().find(candidate => candidate.auditId === auditId);
-    if (!check || check.reason !== 'different' || !check.codes?.length || !check.quote || !entry) return false;
-    const fdi = String(entry.entities['fdi'] ?? '');
+    if (!check || !check.codes?.length || !check.quote || !entry) return false;
+    if (check.reason !== 'different' && !(check.reason === 'number' && check.teeth?.length === 1)) return false;
+    const fdi = check.reason === 'number' ? check.teeth![0] : String(entry.entities['fdi'] ?? '');
     const fromReading = () => this.voice.buffered().filter(candidate => candidate.auditId !== auditId
       && candidate.needsConfirmation && !candidate.deferred && candidate.transcript === check.quote
       && String(candidate.entities['fdi'] ?? '') === fdi);

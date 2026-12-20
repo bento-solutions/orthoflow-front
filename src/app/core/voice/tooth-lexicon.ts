@@ -429,6 +429,60 @@ export function findToothMentions(utterance: string): ToothMention[] {
   return mentions;
 }
 
+// ── Numbers said as a tooth that name none ──────────────────────────────
+
+/** A number said as a tooth ("dent 8", "la 410", "quadrant 8") from which no tooth can be told. */
+export interface UnplacedTooth {
+  said: string;
+  /** One digit is a tooth said without its quadrant; anything longer is a number no tooth has. */
+  missingQuadrant: boolean;
+  start: number;
+  end: number;
+}
+
+const POSITION_WORDS = 'deux|trois|quatre|cinq|six|sept|huit|two|three|four|five|seven|eight';
+const UNPLACED_NUMBER = `\\d{1,4}|${POSITION_WORDS}`;
+/** Not part of a longer word or number, a decimal, an ordinal ("2 ème") or a fraction. */
+const NUMBER_ENDS = '(?![\\p{L}\\p{N}]|[.,/]\\d|\\s*(?:[eè]me|[eè]re?|nd|rd|th|st)(?![\\p{L}]))';
+const SAID_AS_TOOTH = new RegExp(
+  `(?<![\\p{L}\\p{N}])(dents?|tooth|teeth|la|quadrant)\\s+(?:num[ée]ro\\s+|number\\s+)?(${UNPLACED_NUMBER})${NUMBER_ENDS}`, 'giu');
+/** "16 et 8," — one more tooth after a real one. Only before a pause, so "16 et 2 composites" is not one. */
+const JOINED_TOOTH = new RegExp(
+  `^\\s*,?\\s*(?:et|ou|and|or)\\s+(${UNPLACED_NUMBER})${NUMBER_ENDS}(?=\\s*(?:[,.;:!?]|$))`, 'iu');
+const MONEY_AFTER = /^\s*(?:dhs?|dirhams?|mad|euros?|€|dollars?|\$|fois|times)(?![\p{L}\p{N}])/iu;
+
+/**
+ * Numbers said where a tooth belongs and that name none: the recogniser heard "dent 38" as "dent 8",
+ * "quadrant 8" or "dent 410". {@link findToothMentions} has nothing to return for them, and a finding
+ * said with one was dropped without a word, or went to whichever tooth was selected.
+ *
+ * Not a tooth reference by itself: "la 6 en bas à gauche" says the rest in words, which is
+ * {@link resolveTooth}'s to read, so a caller asks this only once that has placed nothing.
+ */
+export function findUnplacedTeeth(utterance: string): UnplacedTooth[] {
+  const mentions = findToothMentions(utterance);
+  const out: UnplacedTooth[] = [];
+  const add = (said: string, end: number) => {
+    const start = end - said.length;
+    const after = utterance.slice(end);
+    if (QUANTITY_AFTER.test(after) || MONEY_AFTER.test(after)) return;
+    if (mentions.some(mention => start < mention.end && end > mention.start)) return;
+    if (/^\d+$/.test(said) && (isValidFdi(said) || Number(said) === 0)) return;
+    if (out.some(other => other.start === start)) return;
+    out.push({ said, missingQuadrant: !/^\d{2,}$/.test(said), start, end });
+  };
+  for (const match of utterance.matchAll(SAID_AS_TOOTH)) {
+    // A quadrant beside a tooth ("quadrant 4, dent 46") is only where the tooth is.
+    if (match[1].toLowerCase() === 'quadrant' && mentions.some(mention => mention.valid)) continue;
+    add(match[2], (match.index ?? 0) + match[0].length);
+  }
+  for (const mention of mentions) {
+    const joined = JOINED_TOOTH.exec(utterance.slice(mention.end));
+    if (joined) add(joined[1], mention.end + joined[0].length);
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 // ── The resolver ────────────────────────────────────────────────────────
 
 interface ParsedTooth {

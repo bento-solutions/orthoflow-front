@@ -90,6 +90,13 @@ describe('a deferred consultation', () => {
     });
   });
 
+  it('asks which tooth out loud in the live mode', async () => {
+    await orchestrator.simulateHeard('Dent 8, carie');
+    expect(orchestrator.buffered()).toEqual([]);
+    expect(orchestrator.clarification()).not.toBeNull();
+    expect(feedback.spoken.map(s => s.text)).toEqual(['Quelle dent ?']);
+  });
+
   describe('replayed at the end', () => {
     it('stages what the live commands would have, to validate, without a sound', async () => {
       const result = await orchestrator.replayConsultation(lines(
@@ -135,6 +142,27 @@ describe('a deferred consultation', () => {
       expect(result.unresolved[0]).toMatchObject({ lineId: 1 });
       // The question did not swallow the next sentence.
       expect(orchestrator.buffered().map(entry => entry.entities['fdi'])).toEqual(['17']);
+    });
+
+    it('loses no finding said with a number no tooth has: each comes back as a question', async () => {
+      const texts = ['Dent 8, carie', 'La 410, couronne', 'Dans le quadrant 8, carie distale', 'La 8 est cariée'];
+      const result = await orchestrator.replayConsultation(lines(...texts.map((text, i): [number, string] => [i * 60, text])));
+      expect(orchestrator.buffered()).toEqual([]);
+      expect(result.unresolved.map(item => item.text)).toEqual(texts);
+      expect(result.unresolved.every(item => !!item.question)).toBe(true);
+    });
+
+    it('stages the tooth it could read and says the other is missing: « 16 et 8 »', async () => {
+      const result = await orchestrator.replayConsultation(lines([0, 'dent 16 et 8, carie']));
+      expect(orchestrator.buffered().map(entry => entry.entities['fdi'])).toEqual(['16']);
+      expect(result.unresolved).toMatchObject([{ partly: true, question: '« 8 » : quelle dent ?' }]);
+    });
+
+    it('leaves quantities, depths and symptoms alone', async () => {
+      const result = await orchestrator.replayConsultation(lines(
+        [0, 'la 6 et la 7 sont sensibles'], [60, 'Dans 6 mois, une couronne'], [120, 'poche de 6 sur la 17'],
+      ));
+      expect(result.unresolved).toEqual([]);
     });
 
     it('does not replay what only meant something in the room: views, reading aloud, ending', async () => {

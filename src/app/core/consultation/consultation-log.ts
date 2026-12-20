@@ -1,5 +1,6 @@
 import { ConsultationLineDto, ConsultationLogCommandDto, ConsultationLogDto } from './consultation.model';
 import { chartLine } from './consultation-chart';
+import { inRecording, toRecordingReading } from './recording-reading';
 import { SpokenLanguage } from '../voice/voice-vocabulary';
 
 /**
@@ -42,6 +43,19 @@ export function decisionOf(command: ConsultationLogCommandDto, log: Consultation
 }
 
 /**
+ * The conversation to show: read from the recording with who spoke when it was, and the live lines
+ * for what the recording does not hold. A line heard live stays in the log's data either way.
+ */
+export function conversationLines(log: ConsultationLogDto): ConsultationLineDto[] {
+  const reading = toRecordingReading(log.retranscribed, log.audio?.startedAt, log.audio?.durationMs);
+  if (!reading) return log.lines;
+  return [
+    ...(log.retranscribed ?? []),
+    ...log.lines.filter(line => !line.at || !inRecording(reading, { at: Date.parse(line.at), typed: line.typed })),
+  ];
+}
+
+/**
  * Everything the log knows, oldest first. A line from a consultation recorded
  * before lines were timed has no time: those keep their order, straight after
  * the start, and are shown without one.
@@ -71,7 +85,7 @@ export function buildTimeline(log: ConsultationLogDto, language: SpokenLanguage,
     const at = Date.parse(log.completedAt);
     add({ kind: 'milestone', key: 'SAVED', at }, at, RANK.milestone);
   }
-  for (const line of log.lines) {
+  for (const line of conversationLines(log)) {
     const at = line.at ? Date.parse(line.at) : null;
     add({ kind: 'line', at, line }, at ?? started, RANK.line);
   }

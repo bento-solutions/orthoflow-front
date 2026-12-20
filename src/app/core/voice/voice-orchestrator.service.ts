@@ -31,7 +31,7 @@ import { InputLanguageService } from './input-language.service';
 import { InputLanguage, classifyLanguage, isLanguageNeutralAnswer, requestedLanguage } from './language-filter';
 import { SYMPTOM_CODES, affirmedFindings, allFindingCodes, extractEveryFinding, extractFindings, findingKind, findingLabel, mostSpecificCodes, spokenFindingCovers } from './clinical-lexicon';
 import { findingOption } from '../clinical/finding-options';
-import { describeFdi, findToothMentions, resolveTooth } from './tooth-lexicon';
+import { describeFdi, findToothMentions, findUnplacedTeeth, resolveTooth } from './tooth-lexicon';
 import { WORD_END } from './voice-regex';
 import {
   PhraseKey,
@@ -171,6 +171,20 @@ export interface ReplayUnresolved {
   text: string;
   /** The question the live pipeline would have asked, when it asked one. */
   question: string | null;
+  /** The sentence did put a finding on a tooth, but named another that could not be told: « 16 et 8 ». */
+  partly?: boolean;
+}
+
+/** What is known of a sentence besides its words, when a recogniser heard it. */
+export interface HeardMeta {
+  /** How long the recogniser took, in ms. */
+  sttMs: number | null;
+  /** The same clip read by a second recogniser, when tooth numbers are checked ({@link VoiceOrchestratorService.setSecondReading}). */
+  secondText: string | null;
+}
+
+function heardMeta(result: TranscriptionDto | null): HeardMeta {
+  return { sttMs: result?.sttMs ?? null, secondText: result?.secondText?.trim() || null };
 }
 
 /** An entry's line in the doctor's language, computed when it has none. */
@@ -620,7 +634,7 @@ export class VoiceOrchestratorService {
   // whether it is a command. Commands themselves work from the first second of
   // a consultation: there is no stretch of it in which the chart is not listening.
 
-  private transcriptListener: ((text: string) => number | null | void) | null = null;
+  private transcriptListener: ((text: string, meta?: HeardMeta) => number | null | void) | null = null;
   private handledElsewhere: ((text: string) => boolean) | null = null;
   private utteranceListener: ((event: UtteranceEvent) => void) | null = null;
 
@@ -638,6 +652,20 @@ export class VoiceOrchestratorService {
 
   setDeferred(on: boolean): void {
     this.deferredSignal.set(on);
+  }
+
+  /**
+   * Whether a clip with a number in it is read by a second recogniser as well. Only in the deferred
+   * mode: it costs a second of waiting nobody notices there, and the two are compared at the end.
+   */
+  private secondReading = false;
+
+  setSecondReading(on: boolean): void {
+    this.secondReading = on;
+  }
+
+  private checksNumbers(): boolean {
+    return this.secondReading && this.deferredSignal();
   }
 
   /**
@@ -745,7 +773,7 @@ export class VoiceOrchestratorService {
    * returns the id of the conversation line it became — so the verdict that
    * follows can be put on that line. Null to stop.
    */
-  setTranscriptListener(listener: ((text: string) => number | null | void) | null): void {
+  setTranscriptListener(listener: ((text: string, meta?: HeardMeta) => number | null | void) | null): void {
     this.transcriptListener = listener;
   }
 
@@ -970,7 +998,7 @@ export class VoiceOrchestratorService {
     this.pendingClipsSignal.update(count => count + 1);
 
     firstValueFrom(
-      this.api.transcribe(clip, snapshot.locale.split('-')[0], speechHints(snapshot))
+      this.api.transcribe(clip, snapshot.locale.split('-')[0], speechHints(snapshot), this.checksNumbers())
         .pipe(timeout(TRANSCRIBE_TIMEOUT_MS)),
     )
       .then(
@@ -1022,7 +1050,7 @@ export class VoiceOrchestratorService {
   private offline: { clip: Blob; endedAt: number }[] = [];
   private flushingOffline = false;
   /** The text of a clip cut by the length limit, waiting for the rest of its sentence. */
-  private heldCut: { text: string; normalized: string | null; endedAt: number | undefined; inSession: boolean } | null = null;
+  private heldCut: { text: string; normalized: string | null; secondText: string | null; endedAt: number | undefined; inSession: boolean } | null = null;
   private heldCutTimer: ReturnType<typeof setTimeout> | null = null;
 
   /**
@@ -1041,7 +1069,7 @@ export class VoiceOrchestratorService {
         const snapshot = this.context.snapshot();
         let result: TranscriptionDto | null = null;
         try {
-          result = await firstValueFrom(this.api.transcribe(entry.clip, snapshot.locale.split('-')[0], speechHints(snapshot)).pipe(timeout(TRANSCRIBE_TIMEOUT_MS)));
+          result = await firstValueFrom(this.api.transcribe(entry.clip, snapshot.locale.split('-')[0], speechHints(snapshot), this.checksNumbers()).pipe(timeout(TRANSCRIBE_TIMEOUT_MS)));
         } catch {
           // Still nothing: kept for the next time the connection comes back.
           this.offline.push(entry);
@@ -1049,7 +1077,7 @@ export class VoiceOrchestratorService {
         }
         const text = result?.text?.trim();
         if (!text || result?.error) continue;
-        const lineId = (this.transcriptListener?.(text) ?? null) || null;
+        const lineId = (this.transcriptListener?.(text, heardMeta(result)) ?? null) || null;
         if (Date.now() - entry.endedAt > STALE_COMMAND_MS) {
           this.utteranceListener?.({ lineId, text, verdict: 'heard', summary: null, intents: [], auditIds: [], fdi: [], latencyMs: null });
         } else {
@@ -1073,7 +1101,7 @@ export class VoiceOrchestratorService {
     this.heldCutTimer = null;
     const held = this.heldCut;
     this.heldCut = null;
-    if (held) void this.acceptTranscription({ result: { text: held.text, normalized: held.normalized } as TranscriptionDto, inSession: held.inSession, endedAt: held.endedAt });
+    if (held) void this.acceptTranscription({ result: { text: held.text, normalized: held.normalized, secondText: held.secondText } as TranscriptionDto, inSession: held.inSession, endedAt: held.endedAt });
   }
 
   private async acceptTranscription({ result, inSession, transportStatus, endedAt, cut, clip }: ClipOutcome): Promise<void> {
@@ -1088,12 +1116,13 @@ export class VoiceOrchestratorService {
         result = {
           ...result,
           text: `${held.text} ${result.text.trim()}`,
+          secondText: held.secondText || result.secondText ? `${held.secondText ?? held.text} ${result.secondText ?? result.text.trim()}` : null,
           normalized: held.normalized || result.normalized ? `${held.normalized ?? held.text} ${result.normalized ?? result.text}` : null,
         } as TranscriptionDto;
         endedAt = endedAt ?? held.endedAt;
       }
       if (cut) {
-        this.heldCut = { text: result.text.trim(), normalized: result.normalized ?? null, endedAt, inSession };
+        this.heldCut = { text: result.text.trim(), normalized: result.normalized ?? null, secondText: result.secondText ?? null, endedAt, inSession };
         this.heldCutTimer = setTimeout(() => this.releaseHeldCut(), CUT_HOLD_MS);
         return;
       }
@@ -1152,7 +1181,7 @@ export class VoiceOrchestratorService {
     if (detected) this.dictationLanguageSignal.set(detected);
     // Kept before the wake gate: a recorded consultation wants the whole
     // conversation, not only the part addressed to the system.
-    const lineId = (this.transcriptListener?.(result.text.trim()) ?? null) || null;
+    const lineId = (this.transcriptListener?.(result.text.trim(), heardMeta(result)) ?? null) || null;
     this.speechEndedAt = endedAt ?? null;
     try {
       await this.handleTranscript(result.text, 1, result.normalized ?? null, inSession, lineId);
@@ -1298,7 +1327,7 @@ export class VoiceOrchestratorService {
       }
       if (findings.length === 0) continue;
       const teeth = findToothMentions(reading).filter(mention => mention.valid);
-      if (teeth.length > 0) return true;
+      if (teeth.length > 0 || findUnplacedTeeth(reading).length > 0) return true;
       const words = reading.trim().split(/\s+/).filter(Boolean).length;
       if (words <= BARE_FINDING_MAX_WORDS && now - this.lastChartAcceptedAt <= ROUND_THE_MOUTH_MS) return true;
     }
@@ -1478,10 +1507,31 @@ export class VoiceOrchestratorService {
         return;
       }
       await this.resolveAndApply(addressed.primary, addressed.alternate, recognitionConfidence, said, addressed.via);
+      this.reportLostTooth(readings[0], said);
       return;
     }
 
     await this.resolveAndApply(readings[0], readings[1] ?? null, recognitionConfidence, said);
+  }
+
+  /**
+   * « Dent 16 et 8, carie »: 16 was taken and 8 is no tooth. The read-back names only 16, which in
+   * a fast dictation is easily missed, so the other one is said to be missing: a falling tone in the
+   * room, a line to settle at review.
+   */
+  private reportLostTooth(reading: string, said: string): void {
+    const lost = findUnplacedTeeth(reading);
+    if (lost.length === 0 || !findToothMentions(reading).some(mention => mention.valid)) return;
+    if (!affirmedFindings(extractFindings(reading)).some(finding => !SYMPTOM_CODES.has(finding.code))) return;
+    if (this.replay) {
+      const numbers = lost.map(tooth => tooth.said).join(', ');
+      this.replay.unresolved.push({
+        lineId: this.replay.lineId, text: said, partly: true,
+        question: this.language() === 'fr' ? `« ${numbers} » : quelle dent ?` : `“${numbers}”: which tooth?`,
+      });
+      return;
+    }
+    this.policy.deliver('unsure', { full: null });
   }
 
   private lastLanguageWarningAt = 0;

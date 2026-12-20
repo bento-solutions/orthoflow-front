@@ -1,6 +1,7 @@
 import {
   describeFdi,
   findToothMentions,
+  findUnplacedTeeth,
   normalizeUtterance,
   resolveTooth,
   ToothMention,
@@ -23,6 +24,18 @@ export const SEVERAL_TEETH_QUESTION = 'I heard more than one tooth. Please give 
 
 /** Asked when a number was said as a tooth that no tooth has — "dent 58". */
 export const NO_SUCH_TOOTH_QUESTION = 'That tooth number does not exist. Which tooth did you mean?';
+export const WHICH_TOOTH_QUESTION = 'Which tooth is that for?';
+
+/**
+ * What to ask when a number was said as a tooth and names none ("la 8", "dent 410"), null when there
+ * is no such number or the rest of the words place it ("la 6 en bas à gauche"). Without it the finding
+ * would go to whichever tooth is selected, which is the one tooth the dentist did not say.
+ */
+function unplacedToothQuestion(raw: string, dentition: VoiceContextSnapshot['dentition']): string | null {
+  const [unplaced] = findUnplacedTeeth(raw);
+  if (!unplaced || resolveTooth(raw, dentition).kind !== 'none') return null;
+  return unplaced.missingQuadrant ? WHICH_TOOTH_QUESTION : NO_SUCH_TOOTH_QUESTION;
+}
 
 /**
  * The deterministic first stage of the pipeline.
@@ -502,6 +515,8 @@ const reclassifyFinding: GrammarRule = {
     if (mentions.some(mention => !mention.valid)) return ask(NO_SUCH_TOOTH_QUESTION, raw);
     const named = new Set(mentions.map(mention => mention.fdi));
     if (named.size > 1) return ask(SEVERAL_TEETH_QUESTION, raw);
+    const unplaced = named.size === 0 ? unplacedToothQuestion(raw, context.dentition) : null;
+    if (unplaced) return ask(unplaced, raw);
     const fdi = [...named][0] ?? context.selectedFdi ?? context.lastWrite?.fdi ?? null;
     if (!fdi) return ask('Which tooth is that about?', raw);
 
@@ -611,6 +626,9 @@ const removeFinding: GrammarRule = {
           makeIntent('chart.removeFinding', { fdi, findings: toEntities(own) }, CONFIDENCE_STRONG, raw)),
       };
     }
+
+    const unplaced = mentions.length === 0 ? unplacedToothQuestion(raw, context.dentition) : null;
+    if (unplaced) return ask(unplaced, raw);
 
     const tooth = resolveTooth(raw, context.dentition);
     // A tooth the resolver missed but the mention scan found — "sur la 58 et
@@ -1265,6 +1283,9 @@ const toothFindings: GrammarRule = {
       if (described) return described;
     }
 
+    const unplaced = mentions.length === 0 ? unplacedToothQuestion(raw, context.dentition) : null;
+    if (unplaced) return ask(unplaced, raw, [], pendingForTooth(findings, affirmedFindings(findings)));
+
     const tooth = resolveTooth(raw, context.dentition);
     const usesAnaphora = ANAPHORA.test(raw);
     const affirmed = affirmedFindings(findings);
@@ -1282,7 +1303,7 @@ const toothFindings: GrammarRule = {
     }
 
     if (!fdi) {
-      return ask('Which tooth is that for?', raw, [], pendingForTooth(findings, affirmed));
+      return ask(WHICH_TOOTH_QUESTION, raw, [], pendingForTooth(findings, affirmed));
     }
 
     // Whatever the doctor said beyond the recognised findings is kept as the

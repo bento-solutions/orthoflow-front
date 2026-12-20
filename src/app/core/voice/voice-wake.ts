@@ -1,5 +1,5 @@
 import { foldAccents, repairClinicalTerms, similarity } from './voice-fuzzy';
-import { Dentition, findToothMentions, normalizeUtterance, resolveTooth } from './tooth-lexicon';
+import { Dentition, findToothMentions, findUnplacedTeeth, normalizeUtterance, resolveTooth } from './tooth-lexicon';
 import { SYMPTOM_CODES, extractFindings } from './clinical-lexicon';
 
 /**
@@ -357,7 +357,11 @@ export function isSelfEvidentDictation(transcript: string, dentition: Dentition 
   // one and is not: it is the doctor telling the patient, and the chart.
   if (/\?\s*$/u.test(text)) return false;
   if (opensWithQuestion(text) && !BARE_STATEMENT.test(text)) return false;
-  if (resolveTooth(text, dentition).kind !== 'resolved' && !findToothMentions(text).some(mention => mention.valid)) return false;
+  // A number said as a tooth that names none is still dictation — the recogniser lost a digit — and
+  // is asked about rather than dropped.
+  const placed = resolveTooth(text, dentition).kind === 'resolved' || findToothMentions(text).some(mention => mention.valid);
+  const unplaced = placed ? [] : findUnplacedTeeth(text);
+  if (!placed && unplaced.length === 0) return false;
 
   let findings = extractFindings(text);
   if (findings.length === 0) {
@@ -383,9 +387,10 @@ export function isSelfEvidentDictation(transcript: string, dentition: Dentition 
   const seen = findings.filter(finding => !SYMPTOM_CODES.has(finding.code));
   // Only symptoms, in the patient's own words — "la dent 16 me fait mal" — is
   // the patient talking, however it opens.
-  if (seen.length === 0 && FIRST_PERSON.test(text)) return false;
+  if (seen.length === 0 && (FIRST_PERSON.test(text) || unplaced.length > 0)) return false;
 
   if (resolveTooth(words.slice(0, 4).join(' '), dentition).kind === 'resolved') return true;
+  if (unplaced.length > 0 && wordIndex(text, unplaced[0].start) <= 3 && Math.abs(wordIndex(text, unplaced[0].start) - findingAt) <= DICTATION_REACH_WORDS) return true;
   const firstFinding = text.toLowerCase().indexOf(findings[0].matchedText.toLowerCase());
   if (firstFinding >= 0 && firstFinding <= 1) return true;
 

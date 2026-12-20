@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { SpeechVoiceDto, VoiceApiService } from '../../../core/voice/voice-api.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/services/language.service';
 import { InputLanguageService } from '../../../core/voice/input-language.service';
@@ -66,15 +67,22 @@ import { spokenLanguage, synthesisLocale } from '../../../core/voice/voice-vocab
       <div class="field">
         <label class="label" for="voice-settings-voice">{{ 'COCKPIT.SETTINGS.VOICE' | translate }}</label>
         <div class="flex flex-wrap items-center gap-2">
-          <select id="voice-settings-voice" class="input" [value]="prefs.preferences().voiceUri ?? ''"
-                  (change)="prefs.set({ voiceUri: $any($event.target).value || null })">
-            <option value="">{{ 'COCKPIT.SETTINGS.VOICE_BEST' | translate }}</option>
+          <select id="voice-settings-voice" class="input" (change)="choose($any($event.target).value)">
+            <option value="" [selected]="!chosen()">{{ 'COCKPIT.SETTINGS.VOICE_BEST' | translate }}</option>
             @for (v of voices(); track v.voiceURI) {
-              <option [value]="v.voiceURI">{{ v.name }} ({{ v.lang }})</option>
+              <option [value]="v.voiceURI" [selected]="chosen() === v.voiceURI">{{ v.name }} ({{ v.lang }})</option>
+            }
+            @if (serverVoices().length) {
+              <optgroup [label]="'COCKPIT.SETTINGS.VOICE_SERVER' | translate">
+                @for (v of serverVoices(); track v.id) {
+                  <option [value]="serverPrefix + v.id" [selected]="chosen() === serverPrefix + v.id">{{ v.name }}</option>
+                }
+              </optgroup>
             }
           </select>
           <button type="button" class="btn btn-secondary btn-sm" (click)="tryIt()">{{ 'COCKPIT.SETTINGS.TRY' | translate }}</button>
         </div>
+        @if (serverVoices().length) { <p class="text-sm text-ink-500">{{ 'COCKPIT.SETTINGS.VOICE_SERVER_HINT' | translate }}</p> }
       </div>
     </section>
   `,
@@ -93,6 +101,25 @@ export class VoiceSettingsCardComponent {
     this.prefs.preferences();
     return this.speech.voicesFor(this.inputLanguage.language() || this.language.currentLang());
   });
+
+  protected readonly serverPrefix = 'server:';
+  /** The server's voices; none where the clinic has not switched them on, and the list is then as it always was. */
+  protected readonly serverVoices = signal<SpeechVoiceDto[]>([]);
+  protected readonly chosen = computed(() => {
+    const { serverVoice, voiceUri } = this.prefs.preferences();
+    // A voice the server no longer has is not shown as chosen: this computer's is what is heard.
+    if (serverVoice && this.serverVoices().some(v => v.id === serverVoice)) return this.serverPrefix + serverVoice;
+    return voiceUri ?? '';
+  });
+
+  constructor() {
+    inject(VoiceApiService).voices().subscribe({ next: voices => this.serverVoices.set(voices ?? []), error: () => undefined });
+  }
+
+  protected choose(value: string): void {
+    if (value.startsWith(this.serverPrefix)) this.prefs.set({ serverVoice: value.slice(this.serverPrefix.length) });
+    else this.prefs.set({ serverVoice: null, voiceUri: value || null });
+  }
 
   protected tryIt(): void {
     const language = spokenLanguage(this.inputLanguage.locale());

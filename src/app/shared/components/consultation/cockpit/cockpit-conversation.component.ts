@@ -49,7 +49,9 @@ import { ConsultationSuggestionComponent } from '../consultation-suggestion.comp
               }
             </li>
           }
-          @if (voice.userSpeaking()) {
+          @if (liveText(); as words) {
+            <li class="ck-line ck-live" data-live="words">… {{ words }}</li>
+          } @else if (voice.userSpeaking()) {
             <li class="ck-line ck-live" data-live="hearing">● {{ 'COCKPIT.HEARING' | translate }}</li>
           } @else if (voice.pendingTranscriptions() > 0) {
             <li class="ck-line ck-live" data-live="transcribing">… {{ 'COCKPIT.TRANSCRIBING' | translate }}</li>
@@ -104,6 +106,9 @@ export class CockpitConversationComponent {
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   protected readonly lines = computed(() => this.c.lines().slice(-80));
+  /** The sentence being said, until its own line takes its place. */
+  protected readonly liveText = computed(() =>
+    this.voice.userSpeaking() || this.voice.pendingTranscriptions() > 0 ? this.c.liveText() : '');
   /** The doctor scrolled up to read; new lines do not pull them down. */
   private readonly following = signal(true);
   protected readonly unread = signal(false);
@@ -114,6 +119,7 @@ export class CockpitConversationComponent {
       this.lines();
       this.voice.userSpeaking();
       this.voice.pendingTranscriptions();
+      this.liveText();
       const element = this.scroller()?.nativeElement;
       if (!element) return;
       if (untracked(this.following)) {

@@ -157,6 +157,16 @@ export class AudioCaptureService {
     this.onUtterance = handler;
   }
 
+  /**
+   * Given every frame the app acts on, with whether someone is speaking in it: never the app's own
+   * voice, never anything heard while paused. Null when listening pauses or the microphone closes.
+   */
+  private onLiveFrame: ((frame: Float32Array | null, sampleRate: number, speaking: boolean) => void) | null = null;
+
+  setFrameListener(listener: ((frame: Float32Array | null, sampleRate: number, speaking: boolean) => void) | null): void {
+    this.onLiveFrame = listener;
+  }
+
   isSupported(): boolean {
     return typeof window !== 'undefined'
       && window.isSecureContext
@@ -287,7 +297,10 @@ export class AudioCaptureService {
   setPaused(paused: boolean): void {
     this.pausedSignal.set(paused);
     this.segmenter?.discard();
-    if (paused) this.publish(0, false, true);
+    if (paused) {
+      this.publish(0, false, true);
+      this.onLiveFrame?.(null, 0, false);
+    }
   }
 
   stop(): void {
@@ -348,6 +361,7 @@ export class AudioCaptureService {
 
     const clip = segmenter.push(frame);
     this.publish(segmenter.level, segmenter.speaking);
+    this.onLiveFrame?.(frame, this.context.sampleRate, segmenter.speaking);
     if (clip) this.emit(clip, this.context.sampleRate, segmenter.lastClosedByLength);
   }
 
@@ -524,6 +538,7 @@ export class AudioCaptureService {
     this.falseBarges = 0;
     this.pausedSignal.set(false);
     this.publish(0, false, true);
+    this.onLiveFrame?.(null, 0, false);
   }
 
   private fail(message: string): false {

@@ -49,6 +49,9 @@ import { AppDatePipe } from '../../pipes/app-date.pipe';
           <p class="mb-3 rounded-md border border-ink-200 bg-ink-50 p-3 text-sm text-ink-700">{{ 'CONSULTATION.LOG.NOT_KEPT' | translate }}</p>
         }
 
+        @if (l.retranscribed?.length) {
+          <p class="mb-2 text-sm text-ink-500" data-log-from-recording>{{ 'CONSULTATION.LOG.FROM_RECORDING' | translate }}</p>
+        }
         <ol class="space-y-1" aria-label="{{ 'CONSULTATION.LOG.TITLE' | translate }}">
           @for (row of timeline(); track $index) {
             @switch (row.kind) {
@@ -70,6 +73,9 @@ import { AppDatePipe } from '../../pipes/app-date.pipe';
                     <time class="w-16 shrink-0 tabular-nums text-ink-500">{{ row.at ? (row.at | date: 'HH:mm:ss') : '—' }}</time>
                   }
                   <span class="text-ink-900">
+                    @if (row.line.speaker) {
+                      <span class="font-semibold" [class]="row.line.speaker === 'DOCTOR' ? 'text-petrol-700' : 'text-ink-600'" [attr.data-speaker]="row.line.speaker">{{ 'CONSULTATION.LOG.SPEAKER_' + row.line.speaker | translate }} :</span>
+                    }
                     {{ row.line.text }}
                     @if (row.line.typed) {
                       <span class="ms-1 rounded bg-ink-100 px-1.5 text-xs text-ink-600">{{ 'CONSULTATION.LOG.TYPED' | translate }}</span>

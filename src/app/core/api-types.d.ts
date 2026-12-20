@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/consultations/{id}/retranscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retranscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/consultations/{id}/review-state": {
         parameters: {
             query?: never;
@@ -5716,6 +5732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/voice/realtime-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["realtimeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/voice/sessions": {
         parameters: {
             query?: never;
@@ -5812,6 +5844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/voice/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["speak"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/voice/transcribe": {
         parameters: {
             query?: never;
@@ -5822,6 +5870,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["transcribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/voice/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["voices"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6772,10 +6836,13 @@ export interface components {
             defaultMode?: string;
             enabled?: boolean;
             keepAudio?: boolean;
+            liveText?: boolean;
             /** Format: int32 */
             maxAudioMegabytes?: number;
             modelExtraction?: boolean;
             retainTranscript?: boolean;
+            retranscribe?: boolean;
+            secondReading?: boolean;
             tailReading?: boolean;
         };
         ConsultationDocumentRequest: {
@@ -6824,6 +6891,7 @@ export interface components {
             /** Format: date-time */
             patientInformedAt?: string;
             report?: string;
+            retranscribed?: components["schemas"]["Line"][];
             reviewed?: components["schemas"]["JsonNode"];
             /** Format: date-time */
             startedAt?: string;
@@ -6855,6 +6923,7 @@ export interface components {
             /** Format: date-time */
             patientInformedAt?: string;
             report?: string;
+            retranscribed?: components["schemas"]["Line"][];
             reviewState?: components["schemas"]["JsonNode"];
             reviewed?: components["schemas"]["JsonNode"];
             /** Format: date-time */
@@ -8106,6 +8175,9 @@ export interface components {
             phase?: string;
             /** Format: int32 */
             seq?: number;
+            speaker?: string;
+            /** Format: int32 */
+            sttMs?: number;
             text?: string;
             typed?: boolean;
             verdict?: string;
@@ -9473,6 +9545,15 @@ export interface components {
             quote?: string;
             value?: string;
         };
+        RealtimeTokenResponse: {
+            available?: boolean;
+            error?: string;
+            keyterms?: string[];
+            language?: string;
+            model?: string;
+            token?: string;
+            url?: string;
+        };
         RecallRow: {
             /** Format: date */
             dueSince?: string;
@@ -9665,6 +9746,14 @@ export interface components {
         };
         RetireRequest: {
             reason?: string;
+        };
+        RetranscriptionResponse: {
+            error?: string;
+            /** Format: date-time */
+            from?: string;
+            lines?: components["schemas"]["Line"][];
+            /** Format: date-time */
+            until?: string;
         };
         RoomRequest: {
             active?: boolean;
@@ -9881,6 +9970,15 @@ export interface components {
         Source: {
             pageKey?: string;
             title?: string;
+        };
+        SpeakRequest: {
+            language?: string;
+            text: string;
+            voice?: string;
+        };
+        SpeechVoice: {
+            id?: string;
+            name?: string;
         };
         SseEmitter: {
             /** Format: int64 */
@@ -10479,6 +10577,9 @@ export interface components {
             model?: string;
             normalized?: string;
             provider?: string;
+            secondText?: string;
+            /** Format: int32 */
+            sttMs?: number;
             text?: string;
         };
         Transition: {
@@ -12573,6 +12674,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConsultationLogResponse"];
+                };
+            };
+        };
+    };
+    retranscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RetranscriptionResponse"];
                 };
             };
         };
@@ -21968,6 +22091,28 @@ export interface operations {
             };
         };
     };
+    realtimeToken: {
+        parameters: {
+            query?: {
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RealtimeTokenResponse"];
+                };
+            };
+        };
+    };
     listSessions: {
         parameters: {
             query: {
@@ -22136,11 +22281,36 @@ export interface operations {
             };
         };
     };
+    speak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+        };
+    };
     transcribe: {
         parameters: {
             query?: {
                 language?: string;
                 prompt?: string;
+                check?: boolean;
             };
             header?: never;
             path?: never;
@@ -22162,6 +22332,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TranscriptionResponse"];
+                };
+            };
+        };
+    };
+    voices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpeechVoice"][];
                 };
             };
         };

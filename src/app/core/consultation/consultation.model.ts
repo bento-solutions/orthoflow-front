@@ -157,6 +157,18 @@ export interface ConsultationLineDto {
   /** What became of it; absent on a line recorded before verdicts were kept. */
   verdict?: string | null;
   latencyMs?: number | null;
+  /** How long the recogniser took of that, in ms. */
+  sttMs?: number | null;
+  /** Only on a sentence read from the recording: whose voice it was, null when that could not be told. */
+  speaker?: 'DOCTOR' | 'OTHER' | null;
+}
+
+/** The finished recording read again as one piece. `error`: why not, and the live lines are used. */
+export interface RetranscriptionDto {
+  error: string | null;
+  from: string | null;
+  until: string | null;
+  lines: ConsultationLineDto[];
 }
 
 /** What the browser sends of a line: the same, with the time always known. */
@@ -168,6 +180,8 @@ export interface ConsultationLinePayload {
   text: string;
   verdict?: string | null;
   latencyMs?: number | null;
+  /** How long the recogniser took of that, in ms. */
+  sttMs?: number | null;
 }
 
 /** One command the examination understood, as the audit trail kept it. */
@@ -204,6 +218,8 @@ export interface ConsultationLogDto {
   /** False when this deployment erases the conversation on save: `lines` is then empty. */
   transcriptKept: boolean;
   lines: ConsultationLineDto[];
+  /** The same conversation read from the recording, with who spoke; empty when it was not. */
+  retranscribed?: ConsultationLineDto[] | null;
   commands: ConsultationLogCommandDto[];
   reviewed: CommitConsultationDto | null;
   report: string | null;
@@ -225,6 +241,12 @@ export interface ConsultationConfigDto {
   /** The audio of the conversation is recorded and kept with its transcript. */
   keepAudio?: boolean;
   maxAudioMegabytes?: number;
+  /** The finished recording is read again, with who said what, before the analysis. */
+  retranscribe?: boolean;
+  /** The words appear while they are said. */
+  liveText?: boolean;
+  /** A clip with a number in it is read by a second recogniser, and the two are compared at the end. */
+  secondReading?: boolean;
 }
 
 export interface ConsultationDto {
@@ -239,6 +261,8 @@ export interface ConsultationDto {
   transcript: string | null;
   /** The same conversation line by line with the time of each; null in a list, absent from an older server. */
   lines?: ConsultationLineDto[] | null;
+  /** The sentences read from the recording, when it was. */
+  retranscribed?: ConsultationLineDto[] | null;
   draft: ConsultationDraftDto | null;
   /** The doctor's decisions on the panel so far (see `StoredReview`); null in a list and once saved. */
   reviewState?: unknown | null;

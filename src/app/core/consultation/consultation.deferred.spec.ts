@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsultationApiService } from './consultation-api.service';
 import { ConsultationAnalysis, ConsultationService, LINE_SAVE_DEBOUNCE_MS } from './consultation.service';
-import { ConsultationDraftDto, ConsultationDto, ConsultationLinePayload, ConsultationStatus } from './consultation.model';
+import { ConsultationDraftDto, ConsultationDto, ConsultationLinePayload, ConsultationStatus, RetranscriptionDto } from './consultation.model';
 import { ConsultationRecorderService } from './consultation-recorder.service';
 import { VoiceApiService } from '../voice/voice-api.service';
 import { IntakeSink, ReplayLine, ReplayUnresolved, VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
@@ -68,6 +68,8 @@ describe('ConsultationService — the deferred mode', () => {
   let uploads: number;
   let nextDraft: ConsultationDraftDto;
   let recording: boolean;
+  let retranscription: () => Observable<RetranscriptionDto>;
+  let readTranscript: string;
   let stagedRecovered: Array<[string | null, string, string]>;
   let nextMentions: Array<{ teeth: string; finding: string; codes?: string[]; quote: string }>;
 
@@ -90,6 +92,8 @@ describe('ConsultationService — the deferred mode', () => {
     uploads = 0;
     nextDraft = draft();
     recording = false;
+    readTranscript = '';
+    retranscription = () => of({ error: 'retranscribe-off', from: null, until: null, lines: [] });
     stagedRecovered = [];
     nextMentions = [];
 
@@ -104,7 +108,8 @@ describe('ConsultationService — the deferred mode', () => {
               return of(dto('INTAKE', { mode: (mode ?? 'LIVE') as 'LIVE' | 'DEFERRED' }));
             },
             keepLines: (_id: string, _t: string, lines: ConsultationLinePayload[]) => { kept.push(lines); calls.push('api.lines'); return of(undefined); },
-            extract: () => {
+            extract: (_id: string, transcript: string) => {
+              readTranscript = transcript;
               extractions++;
               calls.push('api.extract');
               analyses.push(service.analysis());
@@ -121,6 +126,10 @@ describe('ConsultationService — the deferred mode', () => {
                 return throwError(() => ({ status: 503 }));
               }
               return of(dto('REVIEW', { audio: { fileId: 'f-1', contentType: 'audio/webm', sizeBytes: 10, startedAt: null, durationMs: 60_000 } }));
+            },
+            retranscribe: () => {
+              calls.push('api.retranscribe');
+              return retranscription();
             },
             abandon: () => of(dto('ABANDONED')),
             continue: () => {
@@ -483,5 +492,70 @@ describe('ConsultationService — the deferred mode', () => {
     await recordingDeferred();
     await service.abandon();
     expect(calls).toContain('audio.discard');
+  });
+
+  describe('where recordings are read again', () => {
+    const read = (): RetranscriptionDto => ({
+      error: null, from: new Date(Date.now() - 60_000).toISOString(), until: new Date().toISOString(),
+      lines: [
+        { seq: 0, at: new Date(Date.now() - 50_000).toISOString(), phase: 'EXAMINATION', typed: false, text: 'la 46 avait une couronne', speaker: 'OTHER' },
+        { seq: 1, at: new Date(Date.now() - 40_000).toISOString(), phase: 'EXAMINATION', typed: false, text: 'dent 16 carie', speaker: 'DOCTOR' },
+      ],
+    });
+
+    beforeEach(() => { config['retranscribe'] = true; });
+
+    it('sends the audio first, and analyses the doctor’s sentences from it', async () => {
+      await recordingDeferred();
+      listener?.('dent 18 carie');
+      retranscription = () => of(read());
+      calls = [];
+      await service.end();
+
+      const order = calls.filter(call => ['audio.stop', 'api.audio', 'api.retranscribe', 'replay', 'api.extract', 'api.end'].includes(call));
+      expect(order).toEqual(['audio.stop', 'api.audio', 'api.retranscribe', 'replay', 'api.extract', 'api.end']);
+      expect(uploads).toBe(1);
+      expect(replayed.map(line => line.text)).toEqual(['dent 16 carie']);
+      expect(readTranscript).toBe('Autre : la 46 avait une couronne\nMédecin : dent 16 carie');
+      expect(service.analysedFrom()).toBe('recording');
+      // The live line heard 18 where the recording has 16: shown, not chosen.
+      expect(service.review().chartChecks?.['a-1']).toMatchObject({ reason: 'number', teeth: ['18'] });
+    });
+
+    it.each([
+      ['answers that it could not', () => of({ error: 'stt-http-429', from: null, until: null, lines: [] } as RetranscriptionDto)],
+      ['fails', () => throwError(() => ({ status: 502 }))],
+    ])('analyses the live lines when the server %s, and says so', async (_name, answer) => {
+      await recordingDeferred();
+      listener?.('dent 16 carie');
+      retranscription = answer;
+      await service.end();
+
+      expect(replayed.map(line => line.text)).toEqual(['dent 16 carie']);
+      expect(readTranscript).toBe('dent 16 carie');
+      expect(service.analysedFrom()).toBe('live');
+      expect(service.phase()).toBe('review');
+    });
+
+    it('does not ask for it when the recording could not be sent', async () => {
+      await recordingDeferred();
+      listener?.('dent 16 carie');
+      uploadFails = 99;
+      const ending = service.end();
+      await vi.advanceTimersByTimeAsync(20_000);
+      await ending;
+      expect(calls).not.toContain('api.retranscribe');
+      expect(replayed.map(line => line.text)).toEqual(['dent 16 carie']);
+      expect(service.phase()).toBe('review');
+    });
+
+    it('changes nothing where the clinic has not switched it on', async () => {
+      delete config['retranscribe'];
+      await recordingDeferred();
+      listener?.('dent 16 carie');
+      await service.end();
+      expect(calls).not.toContain('api.retranscribe');
+      expect(service.analysedFrom()).toBeNull();
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   ConsultationLogDto,
   ConsultationMode,
   ExtractionResponseDto,
+  RetranscriptionDto,
 } from './consultation.model';
 import { ConsultationDocumentRequest } from './consultation-documents';
 
@@ -81,6 +82,14 @@ export class ConsultationApiService {
     form.append('startedAt', new Date(startedAt).toISOString());
     form.append('durationMs', String(Math.round(durationMs)));
     return this.http.post<ConsultationDto>(`${this.base}/${id}/audio`, form);
+  }
+
+  /**
+   * Has the kept recording read again as one piece, with who said what. Always answers: `error` says
+   * why there is nothing, and the live lines are then used. Asked twice, it answers the same.
+   */
+  retranscribe(id: string): Observable<RetranscriptionDto> {
+    return this.http.post<RetranscriptionDto>(`${this.base}/${id}/retranscribe`, null);
   }
 
   /** The recording, as bytes: it needs the signed-in user's token, so it cannot be a plain <audio src>. */

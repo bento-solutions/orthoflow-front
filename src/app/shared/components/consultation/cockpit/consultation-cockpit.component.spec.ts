@@ -24,6 +24,7 @@ describe('ConsultationCockpitComponent', () => {
   let undo: ReturnType<typeof signal<{ label: string } | null>>;
   let counts: ReturnType<typeof signal<Record<string, number>>>;
   let deferred: ReturnType<typeof signal<boolean>>;
+  let live: ReturnType<typeof signal<string>>;
   let analysis: ReturnType<typeof signal<{ step: string; done: number; total: number } | null>>;
   let ended = 0;
 
@@ -40,6 +41,7 @@ describe('ConsultationCockpitComponent', () => {
     undo = signal<{ label: string } | null>(null);
     counts = signal<Record<string, number>>({ chart: 2, allergies: 3 });
     deferred = signal(false);
+    live = signal('');
     analysis = signal<{ step: string; done: number; total: number } | null>(null);
     ended = 0;
     TestBed.configureTestingModule({
@@ -50,7 +52,7 @@ describe('ConsultationCockpitComponent', () => {
           useValue: {
             lines, listening: () => true, busy: () => false, consultation: () => ({ startedAt: new Date().toISOString() }),
             end: () => { ended++; }, resumeRecording: () => undefined, addTyped: () => 1,
-            deferred, analysis,
+            deferred, analysis, liveText: () => live(),
           },
         },
         {

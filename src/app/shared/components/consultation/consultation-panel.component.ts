@@ -206,6 +206,9 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
               @if (noteKey(); as key) {
                 <p class="cp-hint note"><app-icon class="mi" name="info" size="1em" />{{ key | translate }}</p>
               }
+              @if (c.analysedFrom(); as from) {
+                <p class="cp-hint" [class.note]="from === 'live'" [attr.data-analysed-from]="from">{{ (from === 'recording' ? 'CONSULTATION.READ_FROM_RECORDING' : 'CONSULTATION.READ_FROM_LIVE') | translate }}</p>
+              }
               <ng-container *ngTemplateOutlet="items; context: { editable: true }" />
 
               <!-- Chart findings dictated during the examination. -->
@@ -235,6 +238,9 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
                           <button type="button" class="cp-btn small" (click)="c.keepChartEntry(row.entry.auditId)">{{ 'CONSULTATION.KEEP' | translate }}</button>
                           @if (check.reason === 'different') {
                             <button type="button" class="cp-btn small" data-take-reading (click)="c.takeReading(row.entry.auditId)">{{ 'CONSULTATION.CHECK.TAKE_READING' | translate }}</button>
+                          }
+                          @if (check.reason === 'number' && check.teeth?.length === 1) {
+                            <button type="button" class="cp-btn small" data-take-tooth (click)="c.takeReading(row.entry.auditId)">{{ 'CONSULTATION.CHECK.TAKE_TOOTH' | translate: { tooth: check.teeth![0] } }}</button>
                           }
                           <span class="cp-check-reason">{{ checkReason(check) }}</span>
                         } @else {
@@ -1012,6 +1018,8 @@ export class ConsultationPanelComponent {
         });
       case 'plan':
         return this.translate.instant('CONSULTATION.CHECK.PLAN', { label: check.label ?? '' });
+      case 'number':
+        return this.translate.instant('CONSULTATION.CHECK.NUMBER', { teeth: (check.teeth ?? []).join(', '), quote: check.quote ?? '' });
       default:
         return this.translate.instant('CONSULTATION.CHECK.UNREAD');
     }

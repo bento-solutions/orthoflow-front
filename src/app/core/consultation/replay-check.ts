@@ -4,12 +4,15 @@ import { affirmedFindings, extractEveryFinding, findingKind, mostSpecificCodes, 
 /**
  * Why a finding the replay staged is to be checked: the reading of the same sentence named other
  * states (`different`), filed the sentence as an act still to do (`plan`), or found no finding in
- * it (`unread`). Nothing is replaced: the doctor sees the reason, and for `different` can take the
- * reading's states in one tap.
+ * it (`unread`). `number`: another hearing of the same sentence has another tooth number
+ * (recording-reading.ts). Nothing is replaced: the doctor sees the reason, and for `different` and
+ * `number` can take the other one in one tap.
  */
 export interface ReplayCheck {
-  reason: 'different' | 'plan' | 'unread';
-  /** The states the reading named on this tooth, for `different`. */
+  reason: 'different' | 'plan' | 'unread' | 'number';
+  /** The teeth the other hearing named, for `number`. */
+  teeth?: string[];
+  /** The states the reading named on this tooth, for `different`; the entry's own, for `number`. */
   codes?: string[];
   /** The plan line the reading made of the sentence, for `plan`. */
   label?: string;

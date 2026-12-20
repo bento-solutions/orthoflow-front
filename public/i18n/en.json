@@ -1712,6 +1712,9 @@
       "ERROR": "The log could not be loaded. Try again.",
       "INFORMED_AT": "patient informed at",
       "NOT_KEPT": "This clinic does not keep the conversation: only the commands understood and what you validated are shown.",
+      "FROM_RECORDING": "Text read again from the whole recording.",
+      "SPEAKER_DOCTOR": "Doctor",
+      "SPEAKER_OTHER": "Other",
       "TYPED": "typed",
       "MILESTONE": {
         "STARTED": "Consultation started",
@@ -1818,6 +1821,9 @@
     "END_DEFERRED": "End and analyse",
     "ANALYSIS_TITLE": "Analysing the consultation",
     "ANALYSIS_FINISHING": "Transcribing the last sentences…",
+    "ANALYSIS_RECORDING": "Reading the recording again, with who spoke…",
+    "READ_FROM_RECORDING": "Analysed from the whole recording, read again.",
+    "READ_FROM_LIVE": "The recording could not be read again: the analysis used the text heard during the consultation.",
     "ANALYSIS_COMMANDS": "Dental chart commands: {{done}} / {{total}} sentences",
     "ANALYSIS_READING": "Reading the whole conversation: profile, clinical record, plan, appointment, finances…",
     "ANALYSIS_REPORT": "Writing the report…",
@@ -1830,6 +1836,8 @@
       "DIFFERENT": "The consultation reading understood: {{states}}.",
       "PLAN": "The reading took it as an act to plan: {{label}}.",
       "UNREAD": "The consultation reading found no finding there.",
+      "NUMBER": "Also heard with another number: tooth {{teeth}} (“{{quote}}”).",
+      "TAKE_TOOTH": "Use tooth {{tooth}}",
       "TAKE_READING": "Use the reading"
     },
     "CHART_DEFERRED_HINT": "Found when the consultation was replayed: check each line, untick what is wrong.",
@@ -4887,6 +4895,8 @@
       "RATE": "Voice speed",
       "VOICE": "Voice",
       "VOICE_BEST": "The best available",
+      "VOICE_SERVER": "Natural voices (online)",
+      "VOICE_SERVER_HINT": "A sentence that names the patient is always read by this computer's own voice.",
       "TRY": "Try it"
     },
     "LEVEL": {

@@ -30,6 +30,8 @@ export interface VoicePreferences {
   speechRate: number;
   /** A `SpeechSynthesisVoice.voiceURI`, or null for the best available. */
   voiceUri: string | null;
+  /** One of the server's voices, or null for this computer's own ({@link voiceUri}), which also reads whatever the server cannot. */
+  serverVoice: string | null;
 }
 
 export const DEFAULT_VOICE_PREFERENCES: VoicePreferences = {
@@ -38,6 +40,7 @@ export const DEFAULT_VOICE_PREFERENCES: VoicePreferences = {
   autoFollow: true,
   speechRate: 1.05,
   voiceUri: null,
+  serverVoice: null,
 };
 
 const STORAGE_KEY = 'orthoflow_voice_prefs';
@@ -53,6 +56,7 @@ export function sanitizeVoicePreferences(value: unknown): VoicePreferences {
     autoFollow: typeof raw.autoFollow === 'boolean' ? raw.autoFollow : DEFAULT_VOICE_PREFERENCES.autoFollow,
     speechRate: Math.min(1.3, Math.max(0.9, rate)),
     voiceUri: typeof raw.voiceUri === 'string' && raw.voiceUri ? raw.voiceUri : null,
+    serverVoice: typeof raw.serverVoice === 'string' && raw.serverVoice ? raw.serverVoice : null,
   };
 }
 

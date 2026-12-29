@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { AssistantPanelService } from '../../../core/assistant/assistant-panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent, IconName } from '../../ui/icon.component';
 import { TranslateModule } from '@ngx-translate/core';
@@ -18,7 +19,7 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [TranslateModule, IconComponent, RouterLink],
   template: `
-    <div class="region" role="status" aria-live="polite">
+    <div class="region" [class.assistant-open]="assistant.open()" role="status" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {
         <div class="toast" [class]="toast.variant">
           <span class="icon-slot"><app-icon [name]="iconFor(toast.variant)" [size]="17" /></span>
@@ -52,6 +53,9 @@ import { RouterLink } from '@angular/router';
       max-width: min(24rem, calc(100vw - 2rem));
       pointer-events: none;
     }
+    /* The assistant's text box is in this corner: above it on a phone, beside the panel otherwise. */
+    .region.assistant-open { bottom: 9rem; }
+    @media (min-width: 900px) { .region.assistant-open { bottom: var(--space-5); inset-inline-end: 28rem; } }
 
     .toast {
       position: relative;
@@ -123,6 +127,7 @@ import { RouterLink } from '@angular/router';
 })
 export class ToastContainerComponent {
   readonly toastService = inject(ToastService);
+  protected readonly assistant = inject(AssistantPanelService);
 
   iconFor(variant: string): IconName {
     switch (variant) {

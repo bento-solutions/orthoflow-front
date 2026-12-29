@@ -179,6 +179,12 @@ export const routes: Routes = [
             loadComponent: () => import('./features/settings/pages/booking-settings.component').then(m => m.BookingSettingsComponent),
           },
           {
+            path: 'assistant',
+            title: 'SET.TABS.ASSISTANT',
+            canActivate: [permissionGuard('SETTINGS_MANAGE')],
+            loadComponent: () => import('./features/settings/pages/assistant-settings.component').then(m => m.AssistantSettingsComponent),
+          },
+          {
             path: 'help-notes',
             title: 'SET.TABS.HELP',
             canActivate: [permissionGuard('SETTINGS_MANAGE')],

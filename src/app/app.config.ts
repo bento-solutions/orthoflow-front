@@ -10,6 +10,7 @@ import localeAr from '@angular/common/locales/ar';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { screenGuardInterceptor } from './core/assistant/screen-guard';
 import { uploadProgressInterceptor } from './core/uploads/upload-progress';
 import { TranslatedTitleStrategy } from './core/services/page-title.strategy';
 import { installVoiceTestHook } from './core/voice/testing/voice-test-hook';
@@ -48,7 +49,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideRouter(routes),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
-    provideHttpClient(withInterceptors([authInterceptor, uploadProgressInterceptor])),
+    provideHttpClient(withInterceptors([screenGuardInterceptor, authInterceptor, uploadProgressInterceptor])),
     { provide: LOCALE_ID, useValue: resolveLocaleId() },
     provideTranslateService({
       defaultLanguage: 'fr'

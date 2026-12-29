@@ -70,6 +70,7 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     nav('nav.settings.hours', 'CMD.OPENING_HOURS', '/settings/hours', 'schedule', ['opening hours', 'horaires', 'heures d\'ouverture', 'ساعات العمل'], ['SETTINGS_MANAGE']),
     nav('nav.settings.team', 'CMD.TEAM', '/settings/team', 'groups', ['practitioners', 'doctors', 'équipe', 'praticiens', 'الفريق'], ['SETTINGS_MANAGE']),
     nav('nav.settings.users', 'CMD.USERS', '/settings/users', 'manage_accounts', ['users', 'permissions', 'roles', 'utilisateurs', 'droits', 'المستخدمون'], ['USERS_MANAGE']),
+    nav('nav.settings.assistant', 'CMD.ASSISTANT_SETTINGS', '/settings/assistant', 'sparkle', ['ai', 'ia', 'chat', 'assistant', 'budget', 'المساعد'], ['SETTINGS_MANAGE']),
     nav('nav.account', 'CMD.ACCOUNT', '/account', 'account_circle', ['profile', 'password', 'mon compte', 'mot de passe', 'حسابي']),
   ];
 

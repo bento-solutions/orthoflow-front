@@ -17,6 +17,7 @@ const TABS: Tab[] = [
   { path: 'users', key: 'SET.TABS.USERS', permission: ['USERS_MANAGE'] },
   { path: 'agenda', key: 'SET.TABS.AGENDA', permission: ['SETTINGS_MANAGE'] },
   { path: 'booking', key: 'SET.TABS.BOOKING', permission: ['SETTINGS_MANAGE'] },
+  { path: 'assistant', key: 'SET.TABS.ASSISTANT', permission: ['SETTINGS_MANAGE'] },
   { path: 'help-notes', key: 'SET.TABS.HELP', permission: ['SETTINGS_MANAGE'] },
   { path: 'insurers', key: 'SET.TABS.INSURERS', permission: ['SETTINGS_MANAGE'] },
 ];

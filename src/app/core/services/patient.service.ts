@@ -52,18 +52,19 @@ export class PatientService {
     this.refreshPatients();
   }
 
-  refreshPatients(): void {
+  /** Settles once the list is in, or could not be read. */
+  refreshPatients(): Promise<void> {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    this.api.getPatients()
-      .pipe(finalize(() => this.loadingSignal.set(false)))
+    return new Promise(resolve => this.api.getPatients()
+      .pipe(finalize(() => { this.loadingSignal.set(false); resolve(); }))
       .subscribe({
         next: (patients) => this.patientsSignal.set(patients),
         error: (err) => {
           console.error('Failed to load patients', err);
           this.errorSignal.set('Failed to load patients.');
         }
-      });
+      }));
   }
 
   /**

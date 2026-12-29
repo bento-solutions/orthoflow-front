@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { CommandRegistryService } from '../../core/services/command-registry.service';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
+import { AssistantPanelService } from '../../core/assistant/assistant-panel.service';
 import { HelpPanelService } from '../../core/services/help-panel.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationBellComponent } from './notification-bell.component';
@@ -40,8 +41,8 @@ import { NavModel } from '../../core/services/nav-model.service';
         <app-icon name="menu" [size]="17" />
       </button>
 
-      <!-- The practice's mark: home. -->
-      <a routerLink="/" class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white"
+      <!-- The practice's mark: home. The narrowest phones have no room for it; their menu starts with Overview. -->
+      <a routerLink="/" class="hidden min-[420px]:grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white"
          [class.bg-petrol-900]="!!cabinet.cabinetInfo()?.logoUrl"
          [attr.aria-label]="cabinet.cabinetInfo()?.name || 'OrthoFlow'" [title]="cabinet.cabinetInfo()?.name || 'OrthoFlow'">
         @if (cabinet.cabinetInfo()?.logoUrl) {
@@ -102,8 +103,9 @@ import { NavModel } from '../../core/services/nav-model.service';
           <button type="button" class="nav-pill" (click)="toggleQuick($event)" aria-haspopup="menu"
                   [attr.aria-expanded]="quickOpen()" aria-controls="quick-actions-menu">
             <app-icon name="zap" [size]="14" />
-            <span>{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</span>
-            <app-icon [name]="quickOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" />
+            <!-- On a phone, and between these widths where the navigation's labels need the room: read out, not shown. -->
+            <span class="sr-only sm:not-sr-only min-[1360px]:sr-only min-[1480px]:not-sr-only">{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</span>
+            <span class="hidden sm:inline-flex"><app-icon [name]="quickOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" /></span>
           </button>
           @if (quickOpen()) {
             <div id="quick-actions-menu" role="menu" class="animate-scale-in absolute end-0 top-11 z-40 w-[17rem] max-w-[calc(100vw-2rem)] space-y-1.5 rounded-card bg-card p-2 shadow-lg"
@@ -126,7 +128,7 @@ import { NavModel } from '../../core/services/nav-model.service';
           type="button"
           (click)="commandRegistry.open()"
           data-tour="search"
-          class="nav-pill hidden w-[15rem] justify-start font-normal text-ink-500 min-[1620px]:flex"
+          class="nav-pill hidden w-[15rem] justify-start font-normal text-ink-500 min-[1680px]:flex"
           aria-keyshortcuts="Meta+K Control+K"
         >
           <app-icon name="search" [size]="14" class="text-ink-900" />
@@ -137,11 +139,17 @@ import { NavModel } from '../../core/services/nav-model.service';
         <button
           type="button"
           (click)="commandRegistry.open()"
-          class="btn btn-ghost btn-icon min-[1620px]:hidden"
+          class="btn btn-ghost btn-icon min-[1680px]:hidden"
           [attr.aria-label]="'COMMON.OPEN_SEARCH' | translate"
         >
           <app-icon name="search" [size]="16" />
         </button>
+
+        @if (assistant.offered()) {
+          <button type="button" class="btn btn-ghost btn-icon" (click)="assistant.toggle()" [attr.aria-expanded]="assistant.open()" [attr.aria-label]="'ASSISTANT.TITLE' | translate" [title]="'ASSISTANT.TITLE' | translate">
+            <app-icon name="sparkle" [size]="16" />
+          </button>
+        }
 
         <button type="button" class="btn btn-ghost btn-icon hidden sm:inline-flex" data-tour="theme" (click)="theme.toggle()" [attr.aria-label]="'COMMON.TOGGLE_THEME' | translate" [title]="'COMMON.TOGGLE_THEME' | translate">
           <app-icon [name]="theme.effective() === 'dark' ? 'sun' : 'moon'" [size]="16" />
@@ -161,7 +169,7 @@ import { NavModel } from '../../core/services/nav-model.service';
           >
             {{ initials() }}
           </div>
-          <div class="hidden min-w-0 leading-tight min-[1700px]:block">
+          <div class="hidden min-w-0 leading-tight min-[1760px]:block">
             <p class="truncate text-sm font-semibold text-ink-900">{{ displayName() }}</p>
             @if (roleLabel(); as role) {
               <!-- The role in the person's language, not the server's code (UI V2 audit M5). -->
@@ -193,6 +201,7 @@ export class HeaderComponent {
   readonly commandRegistry = inject(CommandRegistryService);
   readonly theme = inject(ThemeService);
   readonly help = inject(HelpPanelService);
+  readonly assistant = inject(AssistantPanelService);
   readonly nav = inject(NavModel);
   readonly cabinet = inject(CabinetService);
   /** The More menu is out. */

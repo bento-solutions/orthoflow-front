@@ -9,13 +9,15 @@ import { HeaderComponent } from '../header/header.component';
 import { BreadcrumbsComponent } from '../breadcrumbs/breadcrumbs.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { HelpPanelComponent } from '../help-panel/help-panel.component';
+import { AssistantPanelComponent } from '../assistant-panel/assistant-panel.component';
+import { AssistantPanelService } from '../../core/assistant/assistant-panel.service';
 import { FirstRunService } from '../../core/help/first-run';
 import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, FirstRunDialogComponent, TranslateModule],
+  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, AssistantPanelComponent, FirstRunDialogComponent, TranslateModule],
   template: `
     <!-- A real link would leave the app: the address has a <base>, so #main-content would resolve against it. -->
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
@@ -53,6 +55,10 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
       </div>
     </div>
     <app-help-panel class="no-print" />
+    <!-- The assistant: fetched the first time someone opens it, then kept, so its conversation stays. -->
+    @defer (when assistant.open()) {
+      <app-assistant-panel class="no-print" />
+    }
     <!-- The first-login guide's welcome card: its code is only fetched for someone it is offered to. -->
     @defer (when firstRun.offer()) {
       <app-first-run-dialog class="no-print" />
@@ -97,6 +103,7 @@ export class MainLayoutComponent {
   private readonly announcer = inject(AnnouncerService);
   protected readonly counts = inject(NavCounts);
   protected readonly firstRun = inject(FirstRunService);
+  protected readonly assistant = inject(AssistantPanelService);
   private currentPath = '';
 
   constructor() {

@@ -6,7 +6,12 @@ name: Frontend CI
 on:
   pull_request:
     branches: [main, feature/denteam-parity]
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      # Set by the deploy workflows, which build the real image beside this one.
+      deploying:
+        type: boolean
+        default: false
   workflow_dispatch: {}
 
 permissions:
@@ -37,18 +42,36 @@ jobs:
         run: npm audit --audit-level=high
         continue-on-error: true
 
-      - name: Build (production configuration)
-        run: npx ng build --configuration production
-
-      - name: Build (parity configuration)
-        run: npx ng build --configuration parity
-
       - name: Unit tests
         run: npx ng test --watch=false
 
-      # Also runs `nginx -t` on the rendered config, CSP included.
-      - name: Build image (no push) to catch Dockerfile and nginx regressions
-        run: docker build -t orthoflow-frontend:ci .
+  # Each configuration on a runner of its own, beside the tests.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        configuration: [production, parity]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng build --configuration ${{ matrix.configuration }}
+
+  # Catches Dockerfile and nginx regressions on a pull request (it runs `nginx -t` on the
+  # rendered config, CSP included). A deploy builds the real image instead.
+  image:
+    if: ${{ !inputs.deploying }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          cache-from: type=gha
 
   # Blocking on pull requests: a new dependency with a known high-severity
   # advisory is not merged. Needs the repository's dependency graph

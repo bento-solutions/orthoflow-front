@@ -3,5 +3,7 @@ dist
 .angular
 .git
 tools/*
-# The image build renders its nginx config with this one.
+# The image build renders its nginx config and completes index.html with these.
 !tools/render-nginx-conf.mjs
+!tools/finish-index.mjs
+!tools/api-origin.mjs

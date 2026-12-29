@@ -642,7 +642,7 @@ export class DashboardComponent implements OnInit {
       this.loadTopTreatments(),
       this.loadRevenueVs(),
     ]);
-    if (this.permissions.can('BILLING_READ')) this.invoiceService.refreshInvoices();
+    if (this.permissions.can('BILLING_READ')) this.invoiceService.refreshInvoices({ joinRunning: true });
     await Promise.race([all, new Promise((resolve) => setTimeout(resolve, DashboardComponent.FIRST_LOAD_CAP_MS))]);
     this.ready.set(true);
   }

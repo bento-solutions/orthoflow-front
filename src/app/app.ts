@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -16,10 +16,8 @@ import { HelpPanelService } from './core/services/help-panel.service';
 import { ThemeService } from './core/services/theme.service';
 import { ScrollRegionsService } from './core/services/scroll-regions.service';
 import { FocusRecoveryService } from './core/services/focus-recovery.service';
-import { VoiceCommandsService } from './core/voice/register-voice-commands';
-import { VoiceOrchestratorService } from './core/voice/voice-orchestrator.service';
-import { VoiceApiService } from './core/voice/voice-api.service';
-import { assertLexiconMatches } from './core/voice/clinical-lexicon';
+import { AuthService } from './core/services/auth.service';
+import type { VoiceOrchestratorService } from './core/voice/voice-orchestrator.service';
 
 @Component({
   selector: 'app-root',
@@ -52,9 +50,11 @@ import { assertLexiconMatches } from './core/voice/clinical-lexicon';
     }`,
 })
 export class App {
-  private voiceCommands = inject(VoiceCommandsService);
-  private voice = inject(VoiceOrchestratorService);
-  private voiceApi = inject(VoiceApiService);
+  private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
+  /** The voice engine, once {@link loadVoice} has fetched it. Nothing can be listening before that. */
+  private voice: VoiceOrchestratorService | null = null;
+  private voiceLoad: Promise<VoiceOrchestratorService> | null = null;
   private readonly currentUrl = signal('');
   // PublicShellComponent already renders <app-emergency-button /> for /book and /public/*;
   // this mounts it on the other public entry pages (/landing, /login, password recovery).
@@ -74,30 +74,22 @@ export class App {
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       takeUntilDestroyed(),
-    ).subscribe(e => this.currentUrl.set(e.urlAfterRedirects));
+    ).subscribe(e => {
+      this.currentUrl.set(e.urlAfterRedirects);
+      // The first screen is up: fetch the voice engine now, before anyone can start a consultation.
+      if (this.auth.isAuthenticated()) this.loadVoice().catch(err => console.error('Voice engine not loaded', err));
+    });
     registerAppCommands(this.commandRegistry, this.router, help, theme);
     inject(ScrollRegionsService).start();
     inject(FocusRecoveryService).start();
-    this.voiceCommands.registerAll();
-    this.verifyLexicon();
   }
 
-  /**
-   * The browser's spoken-finding vocabulary and the server's finding catalog
-   * have to agree, or a doctor dictates a finding that fails validation
-   * mid-examination. Checking at boot turns that into a console warning a
-   * developer sees, rather than a failure a clinician does.
-   */
-  private verifyLexicon(): void {
-    this.voiceApi.lexicon().subscribe({
-      next: response => {
-        const result = assertLexiconMatches(response.codes ?? []);
-        if (!result.ok) console.warn(result.message);
-      },
-      // Pre-auth or offline: not worth surfacing, the server still validates
-      // every code it is sent.
-      error: () => undefined,
-    });
+  /** Fetched once. After a failure (offline), the next screen opened tries again. */
+  private loadVoice(): Promise<VoiceOrchestratorService> {
+    return this.voiceLoad ??= import('./core/voice/start-voice').then(
+      m => (this.voice = m.startVoice(this.injector)),
+      err => { this.voiceLoad = null; throw err; },
+    );
   }
 
   /**
@@ -113,7 +105,7 @@ export class App {
 
     if (mod && event.shiftKey && event.key.toLowerCase() === 'v') {
       event.preventDefault();
-      this.voice.toggleListening();
+      void this.loadVoice().then(voice => voice.toggleListening(), () => undefined);
       return;
     }
 
@@ -123,7 +115,7 @@ export class App {
       return;
     }
 
-    if (this.voice.confirmation()) {
+    if (this.voice?.confirmation()) {
       // Only when focus isn't in a text field, so typing a note that happens
       // to end with Enter cannot confirm a clinical write by accident.
       const target = event.target as HTMLElement | null;

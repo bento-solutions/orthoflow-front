@@ -76,6 +76,7 @@ export const routes: Routes = [
         children: [
           {
             path: '',
+            data: { preload: true },
             loadComponent: () => import('./features/patients/patient-list/patient-list.component').then(m => m.PatientListComponent),
           },
           {
@@ -100,7 +101,12 @@ export const routes: Routes = [
           {
             path: ':id',
             title: 'PATIENTS.DOSSIER.TITLE',
-            loadComponent: () => import('./features/patients/patient-dossier/patient-dossier.component').then(m => m.PatientDossierComponent),
+            data: { preload: true },
+            // With the voice engine, which the app root starts: a consultation can only begin with it here.
+            loadComponent: () => Promise.all([
+              import('./features/patients/patient-dossier/patient-dossier.component'),
+              import('./core/voice/start-voice'),
+            ]).then(([m]) => m.PatientDossierComponent),
           },
           {
             path: ':id/edit',
@@ -128,11 +134,13 @@ export const routes: Routes = [
         path: 'front-desk',
         title: 'FD.TITLE',
         canActivate: [permissionGuard('AGENDA_VIEW', 'WAITING_ROOM_MANAGE')],
+        data: { preload: true },
         loadComponent: () => import('./features/front-desk/front-desk.component').then(m => m.FrontDeskComponent),
       },
       {
         path: 'schedule',
         title: 'SCHEDULE.TITLE',
+        data: { preload: true },
         loadComponent: () => import('./features/schedule/schedule.component').then(m => m.ScheduleComponent),
       },
       {

@@ -7,13 +7,19 @@ FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 
 ARG CONFIG=production
 RUN npm run build -- --configuration=$CONFIG \
+ && node tools/finish-index.mjs $CONFIG \
  && node tools/render-nginx-conf.mjs $CONFIG > /app/nginx.default.conf
+# Compressed once here at the highest level, served as they are (gzip_static in nginx.conf): smaller
+# files, and no work for the server's one core. Not the HTML: nginx rewrites it as it serves it.
+RUN find dist/orthoflow-front/browser -type f -size +1k \
+      \( -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' -o -name '*.webmanifest' -o -name '*.glb' \) \
+      -exec gzip -9 -k {} +
 
 # Production stage
 FROM nginx:alpine

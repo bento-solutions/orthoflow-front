@@ -27,6 +27,8 @@ export class InvoiceService {
   private loadingSignal = signal<boolean>(false);
   private quotesSignal = signal<Quote[]>([]);
   private errorSignal = signal<string | null>(null);
+  /** How many list refreshes are on their way. */
+  private refreshing = 0;
 
   // Computed selectors for components
   invoices = computed(() => this.invoicesSignal());
@@ -55,8 +57,13 @@ export class InvoiceService {
 
   /**
    * Refreshes the list of invoices and the global billing summary.
+   *
+   * `joinRunning` settles for a refresh already on its way: a screen opening wants the list, and the
+   * service's own first load may be bringing it. After a write, never: that answer may predate it.
    */
-  refreshInvoices(): void {
+  refreshInvoices(options?: { joinRunning?: boolean }): void {
+    if (options?.joinRunning && this.refreshing > 0) return;
+    this.refreshing++;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
     this.http.get<SpringPage<Invoice>>(this.apiUrl)
@@ -68,7 +75,7 @@ export class InvoiceService {
         switchMap(() => from(this.permissions.ready())),
         switchMap(() => this.permissions.can('FINANCE_VIEW') ? this.getBillingSummary() : of(null)),
         tap(summary => this.summarySignal.set(summary)),
-        finalize(() => this.loadingSignal.set(false))
+        finalize(() => { this.refreshing--; this.loadingSignal.set(false); })
       )
       .subscribe({
         error: (err) => {

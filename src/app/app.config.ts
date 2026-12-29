@@ -1,5 +1,5 @@
 import { ApplicationConfig, Injector, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { TitleStrategy, provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -13,7 +13,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { screenGuardInterceptor } from './core/assistant/screen-guard';
 import { uploadProgressInterceptor } from './core/uploads/upload-progress';
 import { TranslatedTitleStrategy } from './core/services/page-title.strategy';
-import { installVoiceTestHook } from './core/voice/testing/voice-test-hook';
+import { IdlePreloadStrategy } from './core/services/idle-preload.strategy';
 import { LanguageService } from './core/services/language.service';
 import { environment } from '../environments/environment';
 
@@ -37,7 +37,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Development builds only: drives the voice pipeline without a microphone.
     // The condition is a build-time constant, so a production bundle drops it.
-    ...(environment.production ? [] : [provideAppInitializer(() => { installVoiceTestHook(inject(Injector)); })]),
+    // Imported on demand: a static import kept the whole voice engine in the first download.
+    ...(environment.production ? [] : [provideAppInitializer(() => {
+      const injector = inject(Injector);
+      return import('./core/voice/testing/voice-test-hook').then(m => { m.installVoiceTestHook(injector); });
+    })]),
     // The app starts once the chosen language's file has arrived. ngx-translate sets the current
     // language before its file is loaded, so anything translated with instant() during the first
     // render got the raw key (the dashboard greeting showed DASH.GREETING_EVENING), and the later
@@ -47,7 +51,7 @@ export const appConfig: ApplicationConfig = {
       const lang = inject(LanguageService).currentLang();
       return firstValueFrom(inject(TranslateService).use(lang).pipe(timeout(6000))).then(() => undefined, () => undefined);
     }),
-    provideRouter(routes),
+    provideRouter(routes, withPreloading(IdlePreloadStrategy)),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withInterceptors([screenGuardInterceptor, authInterceptor, uploadProgressInterceptor])),
     { provide: LOCALE_ID, useValue: resolveLocaleId() },

@@ -9,16 +9,6 @@
 //
 //   node tools/render-nginx-conf.mjs <configuration> > default.conf
 import { readFileSync } from 'node:fs';
+import { apiOrigin } from './api-origin.mjs';
 
-const configuration = process.argv[2] ?? 'production';
-const angular = JSON.parse(readFileSync('angular.json', 'utf8'));
-const project = Object.values(angular.projects)[0];
-const replacements = project.architect.build.configurations[configuration]?.fileReplacements ?? [];
-const environmentFile = replacements.find(r => r.replace.endsWith('environment.ts'))?.with ?? 'src/environments/environment.ts';
-const apiUrl = readFileSync(environmentFile, 'utf8').match(/apiUrl:\s*'([^']+)'/)?.[1];
-if (!apiUrl) {
-  console.error(`No apiUrl in ${environmentFile}`);
-  process.exit(1);
-}
-const origin = new URL(apiUrl).origin;
-process.stdout.write(readFileSync('nginx.conf', 'utf8').replaceAll('__API_ORIGIN__', origin));
+process.stdout.write(readFileSync('nginx.conf', 'utf8').replaceAll('__API_ORIGIN__', apiOrigin(process.argv[2])));

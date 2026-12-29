@@ -58,4 +58,12 @@ describe('InvoiceService', () => {
     invoices().flush('', { status: 401, statusText: 'Unauthorized' });
     expect(error).not.toHaveBeenCalled();
   });
+
+  it('answers a screen that opens during a load with that load, but always refetches after a write', () => {
+    const service = setUp([]);
+    service.refreshInvoices({ joinRunning: true });
+    invoices(); // one request, not two
+    service.refreshInvoices();
+    invoices();
+  });
 });

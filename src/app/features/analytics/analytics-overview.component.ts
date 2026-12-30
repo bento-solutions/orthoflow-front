@@ -15,6 +15,7 @@ import { RadarAxis, RadarChartComponent } from '../../shared/charts/radar-chart.
 import { BarcodeStripComponent } from '../../shared/ui/barcode-strip.component';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { DirectoryKpis, PatientDirectoryApi } from '../patients/patient-directory-api.service';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 type Range = 'today' | 'week' | 'month';
 
@@ -234,7 +235,9 @@ export class AnalyticsOverviewComponent {
   private readonly patientKpis = signal<DirectoryKpis | null>(null);
   readonly financeReady = signal(false);
   readonly chairsReady = signal(false);
-  private readonly clock = signal(new Date());
+  private readonly tick = signal(0);
+  /** Now on the clinic's clock, worked out again every minute and when the clock arrives. */
+  private readonly clock = computed(() => { this.tick(); return clinicNow(); });
   /** Bumped when a navigation under /analytics ends: the title service forgets the label on each one. */
   private readonly navTick = signal(0);
 
@@ -243,7 +246,7 @@ export class AnalyticsOverviewComponent {
 
   constructor() {
     const destroy = inject(DestroyRef);
-    const timer = setInterval(() => this.clock.set(new Date()), 60_000);
+    const timer = setInterval(() => this.tick.update((n) => n + 1), 60_000);
     const nav = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.navTick.update((n) => n + 1));
     destroy.onDestroy(() => {
       clearInterval(timer);
@@ -288,7 +291,7 @@ export class AnalyticsOverviewComponent {
   private async load(): Promise<void> {
     await this.permissions.ready();
     const range = this.range();
-    const now = new Date();
+    const now = clinicNow();
     const { from, to } = this.period(now);
     // An answer is kept only while its period is still the chosen one.
     const keep = <T>(set: (v: T) => void) => (v: T) => { if (this.range() === range) set(v); };
@@ -356,7 +359,7 @@ export class AnalyticsOverviewComponent {
 
   /** What the practice planned to produce over the period, from its saved goals (Goals tab). */
   readonly productionPlan = computed(() => {
-    const month = new Date().getMonth() + 1;
+    const month = clinicNow().getMonth() + 1;
     const target = this.goals()?.months?.find((m) => m.month === month)?.target ?? 0;
     if (target <= 0) return null;
     if (this.range() === 'month') return target;

@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import type { Wire } from '../api/wire';
 import { Permission } from '../models/permission';
 import { AuthService } from './auth.service';
+import { setClinicClock } from '../utils/clinic-clock';
 
 type Me = Wire<'Me'>;
 
@@ -73,7 +74,11 @@ export class PermissionService {
       return this.inflight;
     }
     this.inflight = firstValueFrom(this.http.get<Me>(`${environment.apiUrl}/api/v1/me`))
-      .then(me => this.meSignal.set(me))
+      .then(me => {
+        // Before the permissions, which let the screens through. A server not yet updated sends none.
+        if (me.clinicClock) setClinicClock(me.clinicClock);
+        this.meSignal.set(me);
+      })
       // A failed read leaves no permissions rather than stale ones: the interface
       // shows less, never more than the person may do.
       .catch(() => this.meSignal.set(null))

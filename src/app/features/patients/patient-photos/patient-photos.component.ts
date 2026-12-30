@@ -11,6 +11,7 @@ import { PatientFile, PatientFilesApi } from '../../../core/services/patient-fil
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { DialogDirective } from '../../../shared/ui/dialog.directive';
+import { clinicNow } from '../../../core/utils/clinic-clock';
 
 interface ViewSlot {
   view: PhotoView;
@@ -770,6 +771,6 @@ export class PatientPhotosComponent implements OnDestroy {
 }
 
 function today(): string {
-  const d = new Date();
+  const d = clinicNow();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

@@ -14,6 +14,7 @@ import { CockpitConversationComponent } from './cockpit-conversation.component';
 import { CockpitLastActionComponent } from './cockpit-last-action.component';
 import { CockpitRailComponent } from './cockpit-rail.component';
 import { CockpitStageComponent } from './cockpit-stage.component';
+import { clinicDate } from '../../../../core/utils/clinic-clock';
 
 /**
  * One screen while a consultation is recording (docs/VOICE-COCKPIT-PLAN.md part I
@@ -147,7 +148,7 @@ export class ConsultationCockpitComponent {
 
   protected time(at: number): string {
     if (!at) return '';
-    const d = new Date(at);
+    const d = clinicDate(at);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 }

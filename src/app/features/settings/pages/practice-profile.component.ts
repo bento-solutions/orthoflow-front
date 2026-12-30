@@ -4,6 +4,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../../core/services/api-error.service';
 import { PracticeProfileInput, PracticeProfileService } from '../../../core/services/practice-profile.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { PermissionService } from '../../../core/services/permission.service';
 import { formState } from '../../../core/utils/form-state';
 import { missingForDocuments, profileFieldLabels } from '../../../core/utils/profile-fields';
 import { IconComponent } from '../../../shared/ui/icon.component';
@@ -134,6 +135,7 @@ export class PracticeProfileComponent {
   protected readonly profile = inject(PracticeProfileService);
   private readonly errors = inject(ApiErrors);
   private readonly toast = inject(ToastService);
+  private readonly permissions = inject(PermissionService);
 
   protected readonly currencies = CURRENCIES;
   protected readonly timezones = TIMEZONES;
@@ -170,6 +172,8 @@ export class PracticeProfileComponent {
     this.saving.set(true);
     try {
       await this.profile.save(input);
+      // The clinic may have moved to another time zone: `/me` carries its clock.
+      await this.permissions.load();
       this.toast.success(this.translate.instant('COMMON.SAVED'));
     } catch (error) {
       this.errors.report(error);

@@ -14,6 +14,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 /**
  * Money advanced to a doctor against what they will be owed. An advance is deducted from the next
@@ -88,7 +89,7 @@ export class RetroAdvancesComponent {
   protected readonly advances = loadable<RetroAdvance[]>([]);
   protected readonly busy = signal(false);
   protected readonly adding = signal(false);
-  protected readonly form = formState({ practitionerId: '', amount: 0, advanceDate: isoDate(new Date()), method: '', notes: '' });
+  protected readonly form = formState({ practitionerId: '', amount: 0, advanceDate: isoDate(clinicNow()), method: '', notes: '' });
 
   constructor() {
     effect(() => {
@@ -97,7 +98,7 @@ export class RetroAdvancesComponent {
   }
 
   protected openNew(): void {
-    this.form.reset({ practitionerId: '', amount: 0, advanceDate: isoDate(new Date()), method: '', notes: '' });
+    this.form.reset({ practitionerId: '', amount: 0, advanceDate: isoDate(clinicNow()), method: '', notes: '' });
     this.adding.set(true);
   }
 

@@ -2,6 +2,7 @@ import { Injectable, signal, computed, inject } from '@angular/core';
 import { Appointment, Chair } from '../models/patient.model';
 import { ScheduleApiService } from './schedule-api.service';
 import { finalize, tap, Observable } from 'rxjs';
+import { clinicNow } from '../utils/clinic-clock';
 
 @Injectable({
   providedIn: 'root'
@@ -71,7 +72,7 @@ export class ScheduleService {
   }
 
   private defaultRange(): { from: Date; to: Date } {
-    const now = new Date();
+    const now = clinicNow();
     const from = new Date(now.getFullYear(), now.getMonth() - 3, 1);
     const to = new Date(now.getFullYear(), now.getMonth() + 7, 0);
     return { from, to };

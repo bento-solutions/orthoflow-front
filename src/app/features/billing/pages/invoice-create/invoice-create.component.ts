@@ -21,6 +21,7 @@ import { StockService } from '../../../../core/services/stock.service';
 import { Treatment } from '../../../../core/models/stock.model';
 import { PermissionService } from '../../../../core/services/permission.service';
 import { PractitionerService } from '../../../../core/services/practitioner.service';
+import { clinicNow } from '../../../../core/utils/clinic-clock';
 
 @Component({
   selector: 'app-invoice-create',
@@ -538,7 +539,7 @@ export class InvoiceCreateComponent implements OnInit {
   // ── Payment terms ──
   readonly choices: PaymentChoice[] = ['IMMEDIATE', 'ONE_PAYMENT', 'INSTALMENTS'];
   readonly frequencies: PaymentFrequency[] = ['MONTHLY', 'BIWEEKLY', 'WEEKLY', 'QUARTERLY'];
-  readonly today = isoDay(new Date());
+  readonly today = isoDay(clinicNow());
   readonly paymentChoice = signal<PaymentChoice>('IMMEDIATE');
   readonly singleDeadline = signal(after(this.today, 'MONTHLY', 1));
   readonly instalmentCount = signal(3);

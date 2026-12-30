@@ -32,7 +32,7 @@ import { spokenLanguage } from '../../../core/voice/voice-vocabulary';
 import { InputLanguageService } from '../../../core/voice/input-language.service';
 import { PracticeProfileService } from '../../../core/services/practice-profile.service';
 import { LanguageService } from '../../../core/services/language.service';
-import { formatDate, formatMoney } from '../../../core/utils/format';
+import { formatDate, formatMoney, isoDate } from '../../../core/utils/format';
 import { VoiceContextService } from '../../../core/voice/voice-context.service';
 import { BufferedEntry } from '../../../core/voice/voice-orchestrator.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -48,6 +48,7 @@ import { ConsultationSuggestionComponent } from './consultation-suggestion.compo
 import { canChart, suggestFromSentence } from '../../../core/consultation/consultation-suggestion';
 import { ReplayCheck } from '../../../core/consultation/replay-check';
 import { findingLabel } from '../../../core/clinical/finding-options';
+import { clinicNow } from '../../../core/utils/clinic-clock';
 
 type Mode = 'recording' | 'review' | 'saved';
 
@@ -891,7 +892,7 @@ export class ConsultationPanelComponent {
   readonly historyCategories = HISTORY_CATEGORIES;
   readonly treatmentTypes = TREATMENT_TYPES;
   readonly durations = [15, 30, 45, 60, 90];
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = isoDate(clinicNow());
 
   readonly lists: Array<{ name: ListName; titleKey: string; emptyKey: string; addKey: string }> = [
     { name: 'allergies', titleKey: 'CONSULTATION.SEC_ALLERGIES', emptyKey: 'CONSULTATION.EMPTY_ALLERGIES', addKey: 'CONSULTATION.ADD_ALLERGY' },
@@ -1351,9 +1352,9 @@ export class ConsultationPanelComponent {
   }
 
   private addDays(days: number): string {
-    const d = new Date();
+    const d = clinicNow();
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return isoDate(d);
   }
 
   regenerate(): void {

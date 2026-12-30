@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Appointment, Chair } from '../models/patient.model';
 import { environment } from '../../../environments/environment';
+import { clinicIso } from '../utils/clinic-clock';
 
 @Injectable({
   providedIn: 'root'
@@ -18,12 +19,13 @@ export class ScheduleApiService {
 
   /**
    * Pass a range to load only the window a screen needs — omitting one
-   * falls back to the full history (see audit II.8/VI.4).
+   * falls back to the full history (see audit II.8/VI.4). Both ends are on
+   * the clinic's clock.
    */
   getAppointments(range?: { from: Date; to: Date }): Observable<Appointment[]> {
     let params = new HttpParams();
     if (range) {
-      params = params.set('from', range.from.toISOString()).set('to', range.to.toISOString());
+      params = params.set('from', clinicIso(range.from)).set('to', clinicIso(range.to));
     }
     return this.http.get<Appointment[]>(this.apiUrl, { params });
   }

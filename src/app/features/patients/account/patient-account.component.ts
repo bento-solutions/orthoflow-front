@@ -23,13 +23,14 @@ import { ModalComponent } from '../../../shared/ui/modal.component';
 import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 import { ReceiptForm, SettleMode, openInvoices, planRequest, planSchedule, receiptRequest, settle } from './account-logic';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../../core/utils/clinic-clock';
 
 const emptyReceipt = (): ReceiptForm => ({
-  amount: 0, method: 'CASH', date: isoDate(new Date()), practitionerId: '', reference: '', notes: '', mode: 'AUTO',
+  amount: 0, method: 'CASH', date: isoDate(clinicNow()), practitionerId: '', reference: '', notes: '', mode: 'AUTO',
   chequeNumber: '', chequeBank: '', chequeDrawer: '', chequeDue: '',
 });
 
-const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as (typeof PLAN_FREQUENCIES)[number], start: isoDate(new Date()), invoiceId: '', notes: '' });
+const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as (typeof PLAN_FREQUENCIES)[number], start: isoDate(clinicNow()), invoiceId: '', notes: '' });
 
 /**
  * What a patient owes and has paid: the invoices with their balances, the payments received (and
@@ -361,7 +362,7 @@ export class PatientAccountComponent {
   protected readonly methods = PAYMENT_METHODS;
   protected readonly modes: SettleMode[] = ['AUTO', 'CHOOSE', 'ADVANCE'];
   protected readonly frequencies = PLAN_FREQUENCIES;
-  protected readonly today = isoDate(new Date());
+  protected readonly today = isoDate(clinicNow());
 
   protected readonly account = loadable<Account | null>(null);
   protected readonly plans = loadable<PaymentPlan[]>([]);

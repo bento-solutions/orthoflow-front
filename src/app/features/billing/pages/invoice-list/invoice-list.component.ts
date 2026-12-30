@@ -14,6 +14,7 @@ import { IconComponent } from '../../../../shared/ui/icon.component';
 import { StatusPillComponent } from '../../../../shared/ui/status-pill.component';
 import { PatientService } from '../../../../core/services/patient.service';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../../../core/utils/clinic-clock';
 
 /**
  * Invoice register.
@@ -228,7 +229,7 @@ export class InvoiceListComponent {
   readonly visible = computed(() => {
     const q = this.query().trim().toLowerCase();
     const status = this.statusFilter();
-    const todayStart = new Date().setHours(0, 0, 0, 0);
+    const todayStart = clinicNow().setHours(0, 0, 0, 0);
 
     return this.invoiceService
       .invoices()

@@ -31,6 +31,7 @@ import {
   entityString,
   stagedFindingCodes,
 } from './voice-intent.model';
+import { clinicDate, clinicNow } from '../utils/clinic-clock';
 
 /**
  * The command set. This is the whole vocabulary of things voice can do —
@@ -1071,7 +1072,7 @@ export class VoiceCommandsService {
           return `Task${who}${day}${urgent}: "${entities['title']}"`;
         },
         toServerEntities: (entities) => {
-          const due = new Date();
+          const due = clinicNow();
           if (entities['dueDay'] === 'tomorrow') due.setDate(due.getDate() + 1);
           return {
             title: String(entities['title'] ?? '').trim(),
@@ -1156,7 +1157,7 @@ export class VoiceCommandsService {
               spokenFr: 'Aucun rendez-vous dans les six prochains mois.',
             };
           }
-          const when = new Date(next.dateTime);
+          const when = clinicDate(next.dateTime);
           return {
             ok: true,
             message: `Next appointment: ${when.toLocaleString()}.`,

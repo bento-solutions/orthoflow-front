@@ -8,6 +8,7 @@ import { PageLabelService } from '../../core/services/page-label.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { CabinetService } from '../../core/services/cabinet.service';
 import { TranslateService } from '@ngx-translate/core';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 interface Crumb {
   /** Translation key of the route's own title. */
@@ -99,10 +100,12 @@ export class BreadcrumbsComponent {
 
   private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
     { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
-  private readonly now = signal(new Date());
+  private readonly tick = signal(0);
+  /** Now on the clinic's clock, whatever this computer's says. */
+  private readonly now = computed(() => { this.tick(); return clinicNow(); });
 
   constructor() {
-    const timer = setInterval(() => this.now.set(new Date()), 30_000);
+    const timer = setInterval(() => this.tick.update(n => n + 1), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 

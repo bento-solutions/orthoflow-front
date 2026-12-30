@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { formState } from '../../core/utils/form-state';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, PctPipe } from '../../shared/pipes/money.pipe';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 export const BLANK_INPUTS: GoalInputs = { fixedCosts: 0, personalNeeds: 0, variableCostPercent: 0, workingDaysPerMonth: 22 };
 
@@ -110,8 +111,8 @@ export class GoalsComponent {
   private readonly moneyPipe = new MoneyPipe();
 
   protected readonly bar = barWidth;
-  protected readonly years = [new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1];
-  protected readonly year = signal(new Date().getFullYear());
+  protected readonly years = [clinicNow().getFullYear() - 1, clinicNow().getFullYear(), clinicNow().getFullYear() + 1];
+  protected readonly year = signal(clinicNow().getFullYear());
   protected readonly inputs = formState<GoalInputs>({ ...BLANK_INPUTS });
   protected readonly plan = signal<GoalPlan | null>(null);
   protected readonly planBusy = signal(false);

@@ -14,6 +14,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 export interface RuleForm {
   practitionerId: string;
@@ -28,7 +29,7 @@ export interface RuleForm {
 }
 
 export const blankRule = (): RuleForm => ({
-  practitionerId: '', basis: 'COLLECTED', ratePercent: 0, deductLabFees: false, fixedMonthlyAmount: 0, effectiveFrom: isoDate(new Date()), effectiveTo: '', notes: '', overrides: [],
+  practitionerId: '', basis: 'COLLECTED', ratePercent: 0, deductLabFees: false, fixedMonthlyAmount: 0, effectiveFrom: isoDate(clinicNow()), effectiveTo: '', notes: '', overrides: [],
 });
 
 /** The category overrides as the server wants them (a map), dropping blank rows and keeping the last rate for a category typed twice. */

@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsultationApiService } from './consultation-api.service';
 import {
   EXTRACT_DEBOUNCE_MS, EXTRACT_MAX_INTERVAL_MS, EXTRACT_MIN_INTERVAL_MS, ConsultationService, extractionInterval, REVIEW_SAVE_DEBOUNCE_MS,
-  toOffsetIso,
 } from './consultation.service';
+import { setClinicClock } from '../utils/clinic-clock';
 import { addManualItem, emptyReview, mergeDraft, ReviewState, setItem, toStoredReview } from './consultation-draft';
 import {
   ConsultationDraftDto, ConsultationDto, ConsultationLineDto, ConsultationLinePayload, ConsultationStatus,
@@ -772,7 +772,8 @@ describe('ConsultationService', () => {
       expect(service.report()).toBe('');
     });
 
-    it('books an appointment only when the doctor chose one', async () => {
+    it('books an appointment only when the doctor chose one, at that time on the clinic\'s clock', async () => {
+      setClinicClock({ timeZone: 'Asia/Kathmandu', offsets: [{ from: null as never, minutes: 345 }] });
       await inReview();
       service.validateEverything();
       service.setAppointment({ date: '2026-10-16', time: '10:00', durationMinutes: 45, type: 'Contrôle', notes: '' });
@@ -780,7 +781,8 @@ describe('ConsultationService', () => {
       await service.commit();
 
       const body = committed as { nextAppointment: { dateTime: string; durationMinutes: number } };
-      expect(body.nextAppointment.dateTime).toMatch(/^2026-10-16T10:00:00[+-]\d\d:\d\d$/);
+      setClinicClock(null);
+      expect(body.nextAppointment.dateTime).toBe('2026-10-16T04:15:00.000Z');
       expect(body.nextAppointment.durationMinutes).toBe(45);
     });
   });
@@ -951,12 +953,6 @@ describe('ConsultationService', () => {
       expect(routing).toBeNull();
       expect(calls).not.toContain('api.abandon');
     });
-  });
-});
-
-describe('toOffsetIso', () => {
-  it('keeps the date and time the doctor chose and adds the offset of the zone they are in', () => {
-    expect(toOffsetIso('2026-10-16', '10:00')).toMatch(/^2026-10-16T10:00:00[+-]\d\d:\d\d$/);
   });
 });
 

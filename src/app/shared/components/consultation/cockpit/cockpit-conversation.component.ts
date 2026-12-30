@@ -7,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ConsultationService } from '../../../../core/consultation/consultation.service';
 import { VoiceOrchestratorService } from '../../../../core/voice/voice-orchestrator.service';
 import { ConsultationSuggestionComponent } from '../consultation-suggestion.component';
+import { clinicDate } from '../../../../core/utils/clinic-clock';
 
 /**
  * The conversation as it is heard, each sentence with the time it was said and
@@ -159,7 +160,7 @@ export class CockpitConversationComponent {
 
   protected time(at: number): string {
     if (!at) return '';
-    const d = new Date(at);
+    const d = clinicDate(at);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
   }
 

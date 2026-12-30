@@ -10,6 +10,7 @@ import { LanguageService } from '../../../core/services/language.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { clinicDate } from '../../../core/utils/clinic-clock';
 
 /** One saved consultation or dictated examination, as the patient file keeps it. */
 export interface ReportVisit {
@@ -182,7 +183,7 @@ export class ConsultationReportComponent {
         kind: 'REPORT',
         lang,
         title: this.t('CONSULTATION.DOC.REPORT_TITLE'),
-        dateText: v.date ? new Date(v.date).toLocaleDateString(lang) : null,
+        dateText: v.date ? clinicDate(v.date).toLocaleDateString(lang) : null,
         doctorName: null,
         patient: [{ label: this.t('COMMON.PATIENT'), value: `${p.firstName} ${p.lastName}` }],
         sections,

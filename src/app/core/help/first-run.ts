@@ -12,6 +12,7 @@ import { PermissionService } from '../services/permission.service';
 import { ScheduleService } from '../services/schedule.service';
 import { VoiceSessionService } from '../voice/voice-session.service';
 import { Tour, TourService, tourSelector, waitForElement } from './tours';
+import { clinicDate, clinicNow } from '../utils/clinic-clock';
 
 /*
  * The first-login guide ("first run"): three short chapters a doctor is walked through the first
@@ -293,9 +294,9 @@ export class FirstRunService {
 
   /** The first patient of today's agenda, else the most recently updated file: opened to look, nothing is changed. */
   private async patientToShow(): Promise<string | null> {
-    const today = new Date().toDateString();
+    const today = clinicNow().toDateString();
     const next = this.schedule.appointments()
-      .filter(a => a.status !== 'CANCELLED' && new Date(a.dateTime).toDateString() === today)
+      .filter(a => a.status !== 'CANCELLED' && clinicDate(a.dateTime).toDateString() === today)
       .sort((a, b) => +new Date(a.dateTime) - +new Date(b.dateTime))[0];
     if (next?.patientId) {
       return next.patientId;

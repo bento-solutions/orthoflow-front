@@ -38,6 +38,7 @@ import { formatMoney, formatNumber } from '../../core/utils/format';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { CacheOptions, QueryCache } from '../../core/services/query-cache.service';
 import { Permission } from '../../core/models/permission';
+import { clinicDate, clinicNow } from '../../core/utils/clinic-clock';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -56,7 +57,7 @@ type VisitFilter = 'all' | 'expected' | 'clinic' | 'finished';
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Minutes from midnight, in the clinic's own (local) time. */
 const minutesOf = (iso: string | undefined) => {
-  const d = iso ? new Date(iso) : new Date();
+  const d = iso ? clinicDate(iso) : clinicNow();
   return d.getHours() * 60 + d.getMinutes();
 };
 const timeOf = (iso: string | undefined) => {
@@ -740,11 +741,13 @@ export class DashboardComponent implements OnInit {
   /** Quote acceptance and visit rates over the chosen period. Null without ANALYTICS_VIEW. */
   readonly clinical = signal<ClinicalKpis | null>(null);
   private readonly goals = signal<GoalTracking | null>(null);
-  private readonly clock = signal(new Date());
+  private readonly tick = signal(0);
+  /** Now on the clinic's clock, worked out again every minute and when the clock arrives. */
+  private readonly clock = computed(() => { this.tick(); return clinicNow(); });
 
   private setUpSteel(): void {
     const destroy = inject(DestroyRef);
-    const timer = setInterval(() => this.clock.set(new Date()), 60_000);
+    const timer = setInterval(() => this.tick.update((n) => n + 1), 60_000);
     destroy.onDestroy(() => {
       clearInterval(timer);
       this.pageLabel.clear(this);
@@ -795,7 +798,7 @@ export class DashboardComponent implements OnInit {
   }
 
   /** The whole chosen period: today, Monday to Sunday, or the first to the last of the month. */
-  private period(now = new Date()): { from: Date; to: Date } {
+  private period(now = clinicNow()): { from: Date; to: Date } {
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const to = new Date(from);
     if (this.range() === 'week') {
@@ -812,7 +815,7 @@ export class DashboardComponent implements OnInit {
 
   private loadFinance(): Promise<unknown> {
     const range = this.range();
-    const now = new Date();
+    const now = clinicNow();
     const { from, to } = this.period(now);
     // Each answer is kept only while its range is still the chosen one.
     const keep = <T>(set: (v: T | null) => void) => (v: T | null) => { if (this.range() === range) set(v); };
@@ -994,7 +997,7 @@ export class DashboardComponent implements OnInit {
   }
 
   clockOf(appt: Appointment): string {
-    const d = new Date(appt.dateTime);
+    const d = clinicDate(appt.dateTime);
     const day = new Intl.DateTimeFormat(this.locale(), { day: '2-digit', month: 'short' }).format(d);
     return `${day} · ${timeOf(appt.dateTime)}`;
   }
@@ -1028,7 +1031,7 @@ export class DashboardComponent implements OnInit {
     const mine = !!me && held.some((a) => a.practitionerId === me);
     const visits = mine ? held.filter((a) => a.practitionerId === me) : held;
     const on = (day: Date) => visits
-      .filter((a) => new Date(a.dateTime).toDateString() === day.toDateString())
+      .filter((a) => clinicDate(a.dateTime).toDateString() === day.toDateString())
       .sort((a, b) => +new Date(a.dateTime) - +new Date(b.dateTime));
     const clockAt = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
     const now = this.clock();
@@ -1060,7 +1063,7 @@ export class DashboardComponent implements OnInit {
 
   private loadRevenueVs(): Promise<void> {
     if (!this.permissions.can('FINANCE_VIEW')) return Promise.resolve();
-    const now = new Date();
+    const now = clinicNow();
     const first = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const prevLast = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
@@ -1094,7 +1097,7 @@ export class DashboardComponent implements OnInit {
    */
   private async loadTopTreatments(): Promise<void> {
     if (!this.permissions.can('ANALYTICS_VIEW')) return;
-    const now = new Date();
+    const now = clinicNow();
     const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
     type Top = { name: string | null; sessions: number; revenue: number };
     const none: Top = { name: null, sessions: 0, revenue: 0 };
@@ -1172,7 +1175,7 @@ export class DashboardComponent implements OnInit {
 
   /** This month's target, when the practice has saved goals for the year. */
   private readonly monthTarget = computed(() => {
-    const month = new Date().getMonth() + 1;
+    const month = clinicNow().getMonth() + 1;
     const target = this.goals()?.months?.find((m) => m.month === month)?.target ?? 0;
     return target > 0 ? target : null;
   });
@@ -1371,10 +1374,10 @@ export class DashboardComponent implements OnInit {
   private readonly newThisMonth = computed(() => this.patientKpis()?.newThisMonth ?? 0);
 
   readonly todaysAppointments = computed(() => {
-    const today = new Date().toDateString();
+    const today = this.clock().toDateString();
     return this.scheduleService
       .appointments()
-      .filter((a) => new Date(a.dateTime).toDateString() === today)
+      .filter((a) => clinicDate(a.dateTime).toDateString() === today)
       .sort((a, b) => +new Date(a.dateTime) - +new Date(b.dateTime));
   });
 
@@ -1458,7 +1461,7 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly todayLabel = computed(() =>
-    new Intl.DateTimeFormat(this.locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()),
+    new Intl.DateTimeFormat(this.locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(this.clock()),
   );
 
   /** The appointment names its patient; the loaded patient list is only the first 200. */

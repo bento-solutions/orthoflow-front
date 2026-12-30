@@ -139,6 +139,8 @@ export const routes: Routes = [
       },
       {
         path: 'schedule',
+        // Waits for `/me`, which brings the clinic's clock: an hour written before it could be off.
+        canActivate: [permissionGuard()],
         title: 'SCHEDULE.TITLE',
         data: { preload: true },
         loadComponent: () => import('./features/schedule/schedule.component').then(m => m.ScheduleComponent),

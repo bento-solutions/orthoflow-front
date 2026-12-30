@@ -5,6 +5,7 @@
  * clinics print and read prices that way, and a patient's invoice must not change
  * its digits with the interface language.
  */
+import { clinicFigures, clinicNow } from './clinic-clock';
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
@@ -85,7 +86,7 @@ export interface Period {
 }
 
 /** The dates a preset stands for, relative to {@code today}. Weeks run Monday to Sunday. */
-export function periodFor(preset: PeriodPreset, today: Date = new Date()): Period {
+export function periodFor(preset: PeriodPreset, today: Date = clinicNow()): Period {
   const y = today.getFullYear();
   const m = today.getMonth();
   const at = (year: number, month: number, day: number) => new Date(year, month, day);
@@ -130,26 +131,37 @@ function dateFormat(lang: string, options: Intl.DateTimeFormatOptions): Intl.Dat
   const key = `${locale}|${JSON.stringify(options)}`;
   let format = dateFormats.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(locale, options);
+    format = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
     dateFormats.set(key, format);
   }
   return format;
 }
 
-function toDate(value: Date | string | number | null | undefined): Date | null {
+/** A day, or a time with no offset, is what the clinic's clock shows: only a moment is converted to it. */
+const NO_OFFSET = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$/;
+
+/** What to write, as a UTC date to format in UTC, so the computer's own time zone has no say. */
+function shownDate(value: Date | string | number | null | undefined): Date | null {
   if (value === null || value === undefined || value === '') return null;
-  // A bare yyyy-MM-dd is a calendar day, not midnight UTC: read it as local so it never shifts a day.
-  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  let figures: number;
+  if (value instanceof Date) {
+    figures = Date.UTC(value.getFullYear(), value.getMonth(), value.getDate(), value.getHours(), value.getMinutes(), value.getSeconds());
+  } else if (typeof value === 'string' && NO_OFFSET.test(value)) {
+    figures = Date.parse(value.length > 10 ? `${value}Z` : value);
+  } else {
+    figures = clinicFigures(typeof value === 'number' ? value : Date.parse(value));
+  }
+  return Number.isNaN(figures) ? null : new Date(figures);
 }
 
 /**
  * `19 nov. 2026` (date), `19 nov. 2026, 09:00` (datetime), `09:00` (time), `jeudi 19 novembre 2026`
  * (long), or how long ago for recent items (relative). Always the 24-hour clock and Latin digits.
- * A missing date shows a dash.
+ * A missing date shows a dash. A moment (a string with its offset, or a number) is written on the
+ * clinic's clock; a `Date` is taken to be on it already (`clinicDate`, or a calendar day).
  */
-export function formatDate(value: Date | string | number | null | undefined, form: DateForm, lang: string, now: Date = new Date()): string {
-  const date = toDate(value);
+export function formatDate(value: Date | string | number | null | undefined, form: DateForm, lang: string, now: Date = clinicNow()): string {
+  const date = shownDate(value);
   if (!date) return '—';
   const day: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
   const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
@@ -163,10 +175,10 @@ export function formatDate(value: Date | string | number | null | undefined, for
     case 'long':
       return tidy(dateFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date));
     case 'relative': {
-      const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+      const seconds = Math.round((date.getTime() - shownDate(now)!.getTime()) / 1000);
       const abs = Math.abs(seconds);
       // Past a week, "il y a 23 jours" is harder to place than the date itself.
-      if (abs >= 7 * 86_400) return formatDate(date, 'date', lang, now);
+      if (abs >= 7 * 86_400) return formatDate(value, 'date', lang, now);
       const rtf = new Intl.RelativeTimeFormat(`${DATE_LOCALE[lang] ?? lang}-u-nu-latn`, { numeric: 'auto' });
       if (abs < 60) return rtf.format(0, 'second');
       if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');

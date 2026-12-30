@@ -42,6 +42,18 @@ describe('one design language', () => {
     expect(offending(/hour12:\s*true/)).toEqual([]);
   });
 
+  it('reads and writes the clinic\'s time through clinic-clock, never the computer\'s time zone', () => {
+    // An older computer still puts Morocco an hour ahead: `new Date(typed).toISOString()` saved 10:00 as 09:00.
+    // Skipped: the module itself, the moments a recording keeps (already epoch times), and the visitor's own pages.
+    const skip = (path: string) => /clinic-clock\.ts|consultation\/consultation(-api)?\.service\.ts|features\/public\//.test(path);
+    expect(offending(/getTimezoneOffset/, skip)).toEqual([]);
+    expect(offending(/new Date\([^()]+(\(\))?[^()]*\)\.toISOString\(\)/, skip)).toEqual([]);
+    expect(offending(/new Date\([^()]*\)\.(getHours|getMinutes|setHours|toDateString|toTimeString)\(/, skip)).toEqual([]);
+    expect(offending(/(isoDate|isoDay|dayKey|signal)\(new Date\(/, skip)).toEqual([]);
+    const typed = files.filter(f => f.text.includes('type="datetime-local"') && !f.text.includes('fromClinicInput(')).map(f => f.path);
+    expect(typed).toEqual([]);
+  });
+
   it('lets the tokens do dark mode: no Tailwind dark: variants (UI V2 audit M3)', () => {
     // The tokens already re-theme every colour; a dark: variant on top inverts it a second time.
     expect(offending(/(^|[\s"'`])dark:[a-z]/)).toEqual([]);

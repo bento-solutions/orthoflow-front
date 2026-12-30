@@ -17,6 +17,7 @@ import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { Invoice, PaymentMethod } from '../billing/models/billing.model';
 import { InvoiceService } from '../billing/services/invoice.service';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 /** How the reference reads an invoice: money in, money still to come, money late. */
 type MoneyState = 'paid' | 'pending' | 'overdue' | 'draft' | 'cancelled';
@@ -33,7 +34,7 @@ const PILL: Record<MoneyState, string> = {
 const METHODS: PaymentMethod[] = ['CASH', 'CARD', 'BANK_TRANSFER', 'CHEQUE', 'INSURANCE'];
 
 const todayIso = () => {
-  const d = new Date();
+  const d = clinicNow();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 

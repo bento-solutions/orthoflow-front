@@ -9,6 +9,7 @@ import { isoDate } from '../../core/utils/format';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicIso, clinicNow } from '../../core/utils/clinic-clock';
 
 /** Tone of an item's state: sterile is settled, used and waiting for cleaning need attention, in a cycle waits for its control. */
 export function stateTone(state: SterilItem['state']): string {
@@ -120,10 +121,11 @@ export class ItemActionsComponent {
       return;
     }
     try {
-      const start = new Date();
+      const start = clinicNow();
       start.setHours(0, 0, 0, 0);
-      const end = new Date(start.getTime() + 86_400_000);
-      const today = await this.operations.upcomingAppointments(start.toISOString(), end.toISOString());
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      const today = await this.operations.upcomingAppointments(clinicIso(start), clinicIso(end));
       if (this.patient()?.id === patient.id) {
         const candidates = candidateAppointments(today, patient.id) as Appointment[];
         this.appointments.set(candidates);

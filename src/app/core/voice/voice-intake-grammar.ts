@@ -2,6 +2,7 @@ import { parseSpokenDateTime } from '../consultation/spoken-datetime';
 import { spokenSpelling } from '../consultation/spoken-spelling';
 import { findToothMentions, parseNumber } from './tooth-lexicon';
 import { VoiceContextSnapshot, VoiceResolution } from './voice-intent.model';
+import { clinicNow } from '../utils/clinic-clock';
 
 /**
  * What a doctor dictates into a consultation after the wake word that is not a
@@ -81,7 +82,7 @@ const setAppointment: IntakeRule = {
     const start = APPOINTMENT_START.exec(raw) ?? RECALL_START.exec(raw);
     if (!start) return null;
     // Only when a date is said: "revoir dans 15 jours" without one is the follow-up note it always was.
-    const when = parseSpokenDateTime(start[1], new Date());
+    const when = parseSpokenDateTime(start[1], clinicNow());
     if (!when) return null;
     return resolution('consultation.setAppointment', { date: when.date, time: when.time }, raw);
   },

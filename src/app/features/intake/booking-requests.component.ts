@@ -15,19 +15,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientDirectoryApi, DirectoryRow } from '../patients/patient-directory-api.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
-
-/** A moment as the `datetime-local` input wants it (`yyyy-MM-ddTHH:mm`, the viewer's own clock). */
-export function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) {
-    return '';
-  }
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) {
-    return '';
-  }
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+import { clinicDate, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
 
 /** What to search the register by to find a patient this request might be: the phone first, since names are spelled many ways. */
 export function matchTerm(request: Pick<BookingRequest, 'phone' | 'lastName'>): string[] {
@@ -179,7 +167,7 @@ export class BookingRequestsComponent {
     this.patientChoice.set('');
     this.practitionerId.set(r.practitionerId ?? this.permissions?.practitionerId() ?? '');
     this.chairId.set('');
-    this.startsAt.set(toLocalInput(r.startsAt));
+    this.startsAt.set(r.startsAt ? toClinicInput(clinicDate(r.startsAt)) : '');
     this.ignoreBlocks.set(false);
     this.matches.set([]);
     this.confirming.set(r);
@@ -209,7 +197,7 @@ export class BookingRequestsComponent {
         patientId: this.patientChoice() || undefined,
         practitionerId: this.practitionerId() || undefined,
         chairId: this.chairId() || undefined,
-        startsAt: new Date(this.startsAt()).toISOString(),
+        startsAt: fromClinicInput(this.startsAt()),
         ignoreBlocks: this.ignoreBlocks(),
       });
       this.confirming.set(null);

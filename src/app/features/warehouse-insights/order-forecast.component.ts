@@ -6,6 +6,7 @@ import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { OrderForecast, OrderSuggestion, WarehouseInsightsApi } from './warehouse-insights-api.service';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 /**
  * What to order next month, with the argument for each number attached.
@@ -145,7 +146,7 @@ export class OrderForecastComponent {
 }
 
 function nextMonth(): string {
-  const d = new Date();
+  const d = clinicNow();
   d.setDate(1);
   d.setMonth(d.getMonth() + 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

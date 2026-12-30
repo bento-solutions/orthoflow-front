@@ -12,7 +12,7 @@ import { NavCounts } from '../../core/services/nav-counts.service';
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
 import { screenMocks } from '../../testing/screen-mocks';
 import { PatientDirectoryApi } from '../patients/patient-directory-api.service';
-import { BookingRequestsComponent, matchTerm, toLocalInput } from './booking-requests.component';
+import { BookingRequestsComponent, matchTerm } from './booking-requests.component';
 import { RegistrationsComponent } from './registrations.component';
 import { SurveysComponent, shares, stars } from './surveys.component';
 
@@ -23,13 +23,6 @@ const request = (over: Partial<BookingRequest> = {}): BookingRequest => ({
 });
 
 describe('intake helpers', () => {
-  it('writes a moment for the datetime-local input on the viewer\'s own clock', () => {
-    const local = new Date(2026, 9, 7, 9, 5);
-    expect(toLocalInput(local.toISOString())).toBe('2026-10-07T09:05');
-    expect(toLocalInput('')).toBe('');
-    expect(toLocalInput('garbage')).toBe('');
-  });
-
   it('searches the register by phone and surname, skipping what is too short to mean anything', () => {
     expect(matchTerm({ phone: '0655443322', lastName: 'Zniber' })).toEqual(['0655443322', 'Zniber']);
     expect(matchTerm({ phone: '', lastName: 'Al' })).toEqual([]);

@@ -6988,6 +6988,16 @@ export interface components {
             /** @enum {string} */
             status?: "PENDING" | "DEPOSITED" | "CASHED" | "REJECTED";
         };
+        ClinicClock: {
+            offsets?: components["schemas"]["ClinicOffset"][];
+            timeZone?: string;
+        };
+        ClinicOffset: {
+            /** Format: date-time */
+            from?: string;
+            /** Format: int32 */
+            minutes?: number;
+        };
         ClinicalKpis: {
             /** Format: int32 */
             acceptancePercent?: number;
@@ -8611,6 +8621,7 @@ export interface components {
             paidDate?: string;
         };
         Me: {
+            clinicClock?: components["schemas"]["ClinicClock"];
             email?: string;
             /** Format: uuid */
             id?: string;

@@ -18,6 +18,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../../core/utils/clinic-clock';
 
 const STATUS_PILL: Record<InsuranceFormStatus, string> = {
   TO_PRINT: 'pill-attention', PRINTED: 'pill-idle', HANDED_OVER: 'pill-ok', VOID: 'pill-critical',
@@ -403,6 +404,6 @@ export class PatientDocumentsComponent {
 }
 
 function today(): string {
-  const d = new Date();
+  const d = clinicNow();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

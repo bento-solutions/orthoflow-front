@@ -10,9 +10,10 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { ABSENCE_REASONS, Absence, ClinicEvent, FrontDeskApi } from './front-desk-api.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicNow, fromClinicInput } from '../../core/utils/clinic-clock';
 
 /** The next three months from the start of last month, which is the window both lists show. */
-export function absenceWindow(today: Date = new Date()): { from: Date; to: Date } {
+export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date } {
   return { from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth() + 3, 1) };
 }
 
@@ -142,7 +143,7 @@ export class AbsencesComponent {
     const f = this.abs.value();
     await this.run(async () => {
       await this.api.addAbsence({
-        practitionerId: f.practitionerId, startsAt: new Date(f.from).toISOString(), endsAt: new Date(f.to).toISOString(),
+        practitionerId: f.practitionerId, startsAt: fromClinicInput(f.from), endsAt: fromClinicInput(f.to),
         reason: f.reason as Absence['reason'], notes: f.notes.trim() || undefined,
       });
       this.absenceOpen.set(false);
@@ -152,7 +153,7 @@ export class AbsencesComponent {
   protected async saveEvent(): Promise<void> {
     const f = this.evt.value();
     await this.run(async () => {
-      await this.api.addEvent({ title: f.title.trim(), startsAt: new Date(f.from).toISOString(), endsAt: new Date(f.to).toISOString(), color: f.color, notes: f.notes.trim() || undefined });
+      await this.api.addEvent({ title: f.title.trim(), startsAt: fromClinicInput(f.from), endsAt: fromClinicInput(f.to), color: f.color, notes: f.notes.trim() || undefined });
       this.eventOpen.set(false);
     });
   }

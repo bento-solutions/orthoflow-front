@@ -6,6 +6,7 @@ import { signal } from '@angular/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PERMISSIONS } from '../models/permission';
 import { permissionGuard } from '../guards/permission.guard';
+import { fromClinicInput, setClinicClock } from '../utils/clinic-clock';
 import { AuthService } from './auth.service';
 import { PermissionService } from './permission.service';
 
@@ -64,6 +65,16 @@ describe('PermissionService', () => {
     expect(service.can('FINANCE_MANAGE', 'PATIENT_READ')).toBe(true);
     expect(service.can('FINANCE_MANAGE', 'USERS_MANAGE')).toBe(false);
     expect(service.can()).toBe(true);
+  });
+
+  it('sets the clinic\'s clock before it lets a screen through, and keeps it when a later answer fails', async () => {
+    const service = await signIn({ ...ME, clinicClock: { timeZone: 'Asia/Kathmandu', offsets: [{ from: null, minutes: 345 }] } });
+    expect(fromClinicInput('2027-01-12T10:00')).toBe('2027-01-12T04:15:00.000Z');
+    const again = service.load();
+    http.expectOne(r => r.url.endsWith('/api/v1/me')).flush('boom', { status: 500, statusText: 'Server Error' });
+    await again;
+    expect(fromClinicInput('2027-01-12T10:00')).toBe('2027-01-12T04:15:00.000Z');
+    setClinicClock(null);
   });
 
   it('shows less, not more, when the answer cannot be read', async () => {

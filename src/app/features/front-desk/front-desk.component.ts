@@ -33,6 +33,7 @@ import { VisitChipComponent } from '../../shared/ui/visit-chip.component';
 import { VisitState, visitState } from '../../shared/ui/visit-state';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
+import { clinicDate, clinicIso, clinicNow } from '../../core/utils/clinic-clock';
 
 type Tab = 'today' | 'week' | 'room' | 'list' | 'absences';
 
@@ -42,8 +43,12 @@ const DAY_END = 18 * 60;
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const minutesOf = (iso: string) => {
-  const d = new Date(iso);
+  const d = clinicDate(iso);
   return d.getHours() * 60 + d.getMinutes();
+};
+const minutesNow = () => {
+  const now = clinicNow();
+  return now.getHours() * 60 + now.getMinutes();
 };
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
@@ -526,7 +531,7 @@ export class FrontDeskComponent {
   private readonly scheduleApi = inject(ScheduleApiService);
   private readonly router = inject(Router);
   /** The Monday the week calendar starts on. */
-  protected readonly weekStart = signal(mondayOf(new Date()));
+  protected readonly weekStart = signal(mondayOf(clinicNow()));
   protected readonly week = loadable<Appointment[]>([]);
   protected readonly waiting = loadable<WaitingEntry[]>([]);
   protected readonly weekPractitionerChoice = signal<string | null>(null);
@@ -557,8 +562,8 @@ export class FrontDeskComponent {
 
   /** One row per day; Sunday only when something is booked on it. */
   protected readonly weekRows = computed<TimelineRow[]>(() => {
-    const today = dayKey(new Date());
-    const busy = new Set(this.weekMine().map(a => dayKey(new Date(a.dateTime))));
+    const today = dayKey(clinicNow());
+    const busy = new Set(this.weekMine().map(a => dayKey(clinicDate(a.dateTime))));
     return this.weekDays()
       .filter(d => d.getDay() !== 0 || busy.has(dayKey(d)))
       .map(d => ({
@@ -581,12 +586,12 @@ export class FrontDeskComponent {
     const out: TimelineVisit[] = this.weekMine().map(a => {
       const start = minutesOf(a.dateTime);
       return {
-        id: a.id, row: dayKey(new Date(a.dateTime)), start, end: start + (a.durationMinutes || 30),
+        id: a.id, row: dayKey(clinicDate(a.dateTime)), start, end: start + (a.durationMinutes || 30),
         state: visitState(a.status), name: a.patientName ?? '', detail: this.config.labelOf(a), clickable: !!a.patientId,
       };
     });
-    const today = dayKey(new Date());
-    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const today = dayKey(clinicNow());
+    const now = minutesNow();
     const open = `+ ${this.translate.instant('VISIT.OPEN_SLOT')}`;
     for (const row of this.weekRows()) {
       if (row.id < today) continue;
@@ -631,7 +636,7 @@ export class FrontDeskComponent {
   /** The first gap left today that is long enough, with the practitioner the entry asks for or whoever is free first. */
   protected slotFor(w: WaitingEntry): { start: number; practitionerId: string; label: string } | null {
     const need = w.durationMinutes || 30;
-    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const now = minutesNow();
     const from = Math.max(DAY_START, Math.ceil(now / 15) * 15);
     const candidates = w.practitionerId ? [w.practitionerId] : this.practitioners.active().map(p => p.id);
     let best: { start: number; practitionerId: string; label: string } | null = null;
@@ -649,9 +654,9 @@ export class FrontDeskComponent {
   protected fillSlot(w: WaitingEntry): Promise<void> {
     const slot = this.slotFor(w);
     if (!slot) return Promise.resolve();
-    const at = new Date();
+    const at = clinicNow();
     at.setHours(Math.floor(slot.start / 60), slot.start % 60, 0, 0);
-    return this.act(() => this.api.scheduleFromWaitingList(w.id, { dateTime: at.toISOString(), practitionerId: slot.practitionerId }));
+    return this.act(() => this.api.scheduleFromWaitingList(w.id, { dateTime: clinicIso(at), practitionerId: slot.practitionerId }));
   }
 
   // ── Day flow as the reference draws it ───────────────────────────────
@@ -667,7 +672,7 @@ export class FrontDeskComponent {
   protected readonly visitsToday = computed(() => this.today.data().filter(a => a.status !== 'CANCELLED').length);
   /** Gaps of half an hour or more still free today, over everyone working. */
   protected readonly openToday = computed(() => {
-    const now = new Date().getHours() * 60 + new Date().getMinutes();
+    const now = minutesNow();
     const from = Math.max(DAY_START, Math.ceil(now / 15) * 15);
     const ids = new Set(this.today.data().map(a => a.practitionerId).filter((id): id is string => !!id));
     let open = 0;
@@ -739,7 +744,7 @@ export class FrontDeskComponent {
   }
 
   protected async reload(options?: { silent?: boolean }): Promise<void> {
-    const start = new Date();
+    const start = clinicNow();
     start.setHours(0, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { api } from '../../core/api/url';
 import type { Req, Wire } from '../../core/api/wire';
+import { clinicIso } from '../../core/utils/clinic-clock';
 
 export type FrontDesk = Wire<'FrontDesk'>;
 export type WaitingCard = Wire<'WaitingCard'>;
@@ -34,9 +35,11 @@ export class FrontDeskApi {
     return firstValueFrom(this.http.get<FrontDesk>(api('/front-desk')));
   }
 
+  // Every range below is on the clinic's clock (`clinicNow`).
+
   /** Today's visits, to find who is expected. */
   appointmentsBetween(from: Date, to: Date): Promise<Appointment[]> {
-    return firstValueFrom(this.http.get<Appointment[]>(api('/appointments'), { params: { from: from.toISOString(), to: to.toISOString() } }));
+    return firstValueFrom(this.http.get<Appointment[]>(api('/appointments'), { params: { from: clinicIso(from), to: clinicIso(to) } }));
   }
 
   checkIn(id: string, waitingRoomId?: string): Promise<Appointment> {
@@ -82,7 +85,7 @@ export class FrontDeskApi {
 
   // ── Absences and closures ──
   absences(from: Date, to: Date): Promise<Absence[]> {
-    return firstValueFrom(this.http.get<Absence[]>(api('/scheduling/absences'), { params: { from: from.toISOString(), to: to.toISOString() } }));
+    return firstValueFrom(this.http.get<Absence[]>(api('/scheduling/absences'), { params: { from: clinicIso(from), to: clinicIso(to) } }));
   }
 
   addAbsence(input: AbsenceInput): Promise<Absence> {
@@ -94,7 +97,7 @@ export class FrontDeskApi {
   }
 
   events(from: Date, to: Date): Promise<ClinicEvent[]> {
-    return firstValueFrom(this.http.get<ClinicEvent[]>(api('/scheduling/events'), { params: { from: from.toISOString(), to: to.toISOString() } }));
+    return firstValueFrom(this.http.get<ClinicEvent[]>(api('/scheduling/events'), { params: { from: clinicIso(from), to: clinicIso(to) } }));
   }
 
   addEvent(input: ClinicEventInput): Promise<ClinicEvent> {

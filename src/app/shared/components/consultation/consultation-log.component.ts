@@ -11,6 +11,7 @@ import { ConsultationAudioPlayerComponent } from './consultation-audio-player.co
 import { ConsultationSuggestionComponent } from './consultation-suggestion.component';
 import { environment } from '../../../../environments/environment';
 import { AppDatePipe } from '../../pipes/app-date.pipe';
+import { clinicDate } from '../../../core/utils/clinic-clock';
 
 /**
  * The consultation log: what was said and when, the commands the examination
@@ -34,7 +35,7 @@ import { AppDatePipe } from '../../pipes/app-date.pipe';
       } @else if (log(); as l) {
         <p class="mb-3 text-sm text-ink-500">
           {{ l.startedAt | appDate:'datetime' }}
-          · {{ 'CONSULTATION.LOG.INFORMED_AT' | translate }} {{ l.patientInformedAt | date: 'HH:mm:ss' }}
+          · {{ 'CONSULTATION.LOG.INFORMED_AT' | translate }} {{ onClinicClock(l.patientInformedAt) | date: 'HH:mm:ss' }}
           @if (l.mode) { · {{ (l.mode === 'DEFERRED' ? 'CONSULTATION.MODE_LABEL_DEFERRED' : 'CONSULTATION.MODE_LABEL_LIVE') | translate }} }
         </p>
         <!-- The recording beside its transcript: each line can be heard where it was said. -->
@@ -57,7 +58,7 @@ import { AppDatePipe } from '../../pipes/app-date.pipe';
             @switch (row.kind) {
               @case ('milestone') {
                 <li class="flex items-center gap-3 border-t border-ink-100 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-500">
-                  <time class="w-16 shrink-0 tabular-nums">{{ row.at | date: 'HH:mm:ss' }}</time>
+                  <time class="w-16 shrink-0 tabular-nums">{{ onClinicClock(row.at) | date: 'HH:mm:ss' }}</time>
                   <span>{{ 'CONSULTATION.LOG.MILESTONE.' + row.key | translate }}</span>
                 </li>
               }
@@ -66,11 +67,11 @@ import { AppDatePipe } from '../../pipes/app-date.pipe';
                   @if (l.audio && row.at && inRecording(row.at)) {
                     <button type="button" class="w-16 shrink-0 text-start tabular-nums text-petrol-700 underline decoration-dotted"
                             (click)="playFrom(row.at)" data-log-seek
-                            [attr.aria-label]="'CONSULTATION.LOG_PLAY_FROM' | translate: { time: (row.at | date: 'HH:mm:ss') }">
-                      <time>{{ row.at | date: 'HH:mm:ss' }}</time>
+                            [attr.aria-label]="'CONSULTATION.LOG_PLAY_FROM' | translate: { time: (onClinicClock(row.at) | date: 'HH:mm:ss') }">
+                      <time>{{ onClinicClock(row.at) | date: 'HH:mm:ss' }}</time>
                     </button>
                   } @else {
-                    <time class="w-16 shrink-0 tabular-nums text-ink-500">{{ row.at ? (row.at | date: 'HH:mm:ss') : '—' }}</time>
+                    <time class="w-16 shrink-0 tabular-nums text-ink-500">{{ row.at ? (onClinicClock(row.at) | date: 'HH:mm:ss') : '—' }}</time>
                   }
                   <span class="text-ink-900">
                     @if (row.line.speaker) {
@@ -237,6 +238,9 @@ export class ConsultationLogComponent {
     return verdict.replace('-', '_').toUpperCase();
   }
 
+  /** Angular's own date pipe reads the computer's clock; this hands it the clinic's. */
+  protected readonly onClinicClock = clinicDate;
+
   verdictClass(verdict: string): string {
     switch (verdict) {
       case 'acted': return 'bg-positive-100 text-positive-800';
@@ -251,7 +255,7 @@ export class ConsultationLogComponent {
     const l = this.log();
     if (!l) return;
     const rows = l.lines.filter(line => line.text).map(line => {
-      const time = line.at ? new Date(line.at).toTimeString().slice(0, 8) : '00:00:00';
+      const time = line.at ? clinicDate(line.at).toTimeString().slice(0, 8) : '00:00:00';
       return `  { time: '${time}', text: ${JSON.stringify(line.text)} },`;
     });
     const body = [

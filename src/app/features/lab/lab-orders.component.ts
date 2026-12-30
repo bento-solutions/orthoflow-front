@@ -22,6 +22,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
+import { clinicDate, clinicNow } from '../../core/utils/clinic-clock';
 
 /** Where an order can go from each status; the server enforces the same graph and refuses anything else. */
 const NEXT: Record<LabStatus, LabStatus[]> = {
@@ -106,7 +107,7 @@ interface OrderForm {
   notes: string;
 }
 
-const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 'ALIGNER', description: '', sentDate: isoDate(new Date()), dueDate: '', urgent: false, cost: 0, fittingAppointmentId: '', notes: '' });
+const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 'ALIGNER', description: '', sentDate: isoDate(clinicNow()), dueDate: '', urgent: false, cost: 0, fittingAppointmentId: '', notes: '' });
 
 /**
  * Work sent to a dental laboratory: aligners, retainers, expanders, crowns. Each order is followed
@@ -266,7 +267,7 @@ export class LabOrdersComponent {
 
   protected readonly statuses = LAB_STATUSES;
   protected readonly itemTypes = LAB_ITEM_TYPES;
-  protected readonly today = isoDate(new Date());
+  protected readonly today = isoDate(clinicNow());
   protected readonly next = (o: LabOrder) => nextStatuses(o.status);
   protected readonly tone = labTone;
   private readonly route = inject(ActivatedRoute);
@@ -286,7 +287,7 @@ export class LabOrdersComponent {
   protected readonly fittingWarning = computed(() => {
     const appointment = this.appointments().find(a => a.id === this.form.value().fittingAppointmentId);
     const due = this.form.value().dueDate;
-    return !!appointment && !!due && isoDate(new Date(appointment.dateTime)) < due;
+    return !!appointment && !!due && isoDate(clinicDate(appointment.dateTime)) < due;
   });
 
   protected readonly moving = signal<{ order: LabOrder; to: LabStatus } | null>(null);

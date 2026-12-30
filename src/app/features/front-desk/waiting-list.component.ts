@@ -17,6 +17,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { FrontDeskApi, URGENCIES, WaitingEntry } from './front-desk-api.service';
+import { fromClinicInput } from '../../core/utils/clinic-clock';
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const URGENCY_PILL: Record<string, string> = { URGENT: 'pill-critical', HIGH: 'pill-attention', NORMAL: 'pill-idle', LOW: 'pill-idle' };
@@ -246,7 +247,7 @@ export class WaitingListComponent {
     if (!entry || !s.when) {
       return;
     }
-    const body = { dateTime: new Date(s.when).toISOString(), chairId: s.chairId || undefined, practitionerId: s.practitionerId || undefined };
+    const body = { dateTime: fromClinicInput(s.when), chairId: s.chairId || undefined, practitionerId: s.practitionerId || undefined };
     this.saving.set(true);
     try {
       await this.send(entry.id, body);

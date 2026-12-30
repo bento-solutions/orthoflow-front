@@ -22,6 +22,7 @@ import { map } from 'rxjs/operators';
 import { DialogDirective } from '../../shared/ui/dialog.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
+import { clinicDate, clinicIso, clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
 
@@ -930,7 +931,7 @@ export class ScheduleComponent {
   fb = inject(FormBuilder);
 
   view = signal<CalendarView>('month');
-  currentDate = signal(new Date());
+  currentDate = signal(clinicNow());
   showModal = signal(false);
   editingAppointment = signal<Appointment | null>(null);
   draggingId = signal<string | null>(null);
@@ -993,8 +994,8 @@ export class ScheduleComponent {
   }
 
   yearMonths = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(new Date().getFullYear(), i, 1);
-    const lastDay = new Date(new Date().getFullYear(), i + 1, 0).getDate();
+    const d = new Date(clinicNow().getFullYear(), i, 1);
+    const lastDay = new Date(clinicNow().getFullYear(), i + 1, 0).getDate();
     return {
       date: d,
       index: i,
@@ -1031,7 +1032,7 @@ export class ScheduleComponent {
     }
 
     // Current month days
-    const today = new Date();
+    const today = clinicNow();
     for (let i = 1; i <= end.getDate(); i++) {
       const d = new Date(date.getFullYear(), date.getMonth(), i);
       days.push({
@@ -1039,7 +1040,7 @@ export class ScheduleComponent {
         isCurrentMonth: true,
         isToday: d.toDateString() === today.toDateString(),
         events: appointments.filter(app =>
-          new Date(app.dateTime).toDateString() === d.toDateString()
+          clinicDate(app.dateTime).toDateString() === d.toDateString()
         )
       });
     }
@@ -1049,14 +1050,14 @@ export class ScheduleComponent {
 
   dayEvents = computed(() => {
     return this.filteredAppointments().filter(app =>
-      new Date(app.dateTime).toDateString() === this.currentDate().toDateString()
+      clinicDate(app.dateTime).toDateString() === this.currentDate().toDateString()
     );
   });
 
   /** The Monday-to-Sunday week containing currentDate, each day pre-loaded with its events. */
   weekDays = computed(() => {
     const date = this.currentDate();
-    const today = new Date();
+    const today = clinicNow();
     const appointments = this.filteredAppointments();
     const startOfWeek = new Date(date);
     startOfWeek.setDate(date.getDate() - ((date.getDay() + 6) % 7));
@@ -1067,7 +1068,7 @@ export class ScheduleComponent {
       return {
         date: d,
         isToday: d.toDateString() === today.toDateString(),
-        events: appointments.filter(app => new Date(app.dateTime).toDateString() === d.toDateString())
+        events: appointments.filter(app => clinicDate(app.dateTime).toDateString() === d.toDateString())
       };
     });
   });
@@ -1105,7 +1106,7 @@ export class ScheduleComponent {
   }
 
   goToToday() {
-    this.currentDate.set(new Date());
+    this.currentDate.set(clinicNow());
   }
 
   /** A bar on the leading edge in the practitioner's colour, so a column of mixed doctors reads at a glance. */
@@ -1212,7 +1213,7 @@ export class ScheduleComponent {
   }
 
   getEventTop(event: Appointment) {
-    const date = new Date(event.dateTime);
+    const date = clinicDate(event.dateTime);
     const hours = date.getHours() + date.getMinutes() / 60;
     return (hours - this.practiceSettings.settings().workingHoursStart) * 60; // 60px per hour
   }
@@ -1230,7 +1231,7 @@ export class ScheduleComponent {
     const out = new Map<string, { start: number; width: number }>();
     const byDay = new Map<string, Appointment[]>();
     for (const a of this.filteredAppointments()) {
-      const key = new Date(a.dateTime).toDateString();
+      const key = clinicDate(a.dateTime).toDateString();
       byDay.set(key, [...(byDay.get(key) ?? []), a]);
     }
     const span = (a: Appointment) => {
@@ -1267,7 +1268,7 @@ export class ScheduleComponent {
   monthHasEvent(monthIndex: number, day: number) {
     const year = this.currentDate().getFullYear();
     return this.scheduleService.appointments().some(app => {
-      const d = new Date(app.dateTime);
+      const d = clinicDate(app.dateTime);
       return d.getFullYear() === year && d.getMonth() === monthIndex && d.getDate() === day;
     });
   }
@@ -1282,7 +1283,7 @@ export class ScheduleComponent {
     this.pickedPatient.set(null);
     this.appointmentForm.reset({
       patientId: '',
-      dateTime: this.formatDateForInput(date || new Date()),
+      dateTime: toClinicInput(date || clinicNow()),
       chairId: '',
       practitionerId: this.practitionerFilter() || this.permissions.practitionerId() || '',
       appointmentTypeId: '',
@@ -1329,7 +1330,7 @@ export class ScheduleComponent {
     const appointment = this.scheduleService.appointments().find(a => a.id === id);
     if (!appointment) return;
 
-    const original = new Date(appointment.dateTime);
+    const original = clinicDate(appointment.dateTime);
     const newDate = new Date(day);
     if (hour !== null) {
       newDate.setHours(hour, 0, 0, 0);
@@ -1338,7 +1339,8 @@ export class ScheduleComponent {
     }
     if (newDate.getTime() === original.getTime()) return;
 
-    const conflict = this.findConflict(appointment.patientId, newDate, appointment.id);
+    const dateTime = clinicIso(newDate);
+    const conflict = this.findConflict(appointment.patientId, dateTime, appointment.id);
     if (conflict) {
       const proceed = await this.confirmDialog.confirm(
         this.translate.instant('SCHEDULE.UI.CONFLICT_RESCHEDULE', { patient: this.getPatientName(appointment.patientId), time: this.formatTime(conflict.dateTime) }),
@@ -1347,7 +1349,7 @@ export class ScheduleComponent {
       if (!proceed) return;
     }
 
-    this.scheduleService.updateAppointment(appointment.id, { dateTime: newDate.toISOString() }).subscribe({
+    this.scheduleService.updateAppointment(appointment.id, { dateTime }).subscribe({
       next: () => this.toast.success(this.translate.instant('SCHEDULE.UI.RESCHEDULED')),
       error: (err) => {
         console.error('Error rescheduling appointment', err);
@@ -1366,11 +1368,11 @@ export class ScheduleComponent {
    * Flags any other non-cancelled appointment for the same patient within
    * 30 minutes of the target time.
    */
-  private findConflict(patientId: string, dateTime: Date, excludeId?: string): Appointment | null {
+  private findConflict(patientId: string, dateTime: string, excludeId?: string): Appointment | null {
     const THIRTY_MIN = 30 * 60 * 1000;
     return this.scheduleService.appointments().find(a => {
       if (a.id === excludeId || a.patientId !== patientId || a.status === 'CANCELLED') return false;
-      return Math.abs(new Date(a.dateTime).getTime() - dateTime.getTime()) < THIRTY_MIN;
+      return Math.abs(new Date(a.dateTime).getTime() - Date.parse(dateTime)) < THIRTY_MIN;
     }) || null;
   }
 
@@ -1379,7 +1381,7 @@ export class ScheduleComponent {
     this.pickedPatient.set({ id: appointment.patientId, name: this.getPatientName(appointment.patientId), phone: appointment.patientPhone || undefined });
     this.appointmentForm.patchValue({
       patientId: appointment.patientId,
-      dateTime: this.formatDateForInput(new Date(appointment.dateTime)),
+      dateTime: toClinicInput(clinicDate(appointment.dateTime)),
       chairId: appointment.chairId || '',
       practitionerId: appointment.practitionerId || '',
       appointmentTypeId: appointment.appointmentTypeId || '',
@@ -1406,14 +1408,14 @@ export class ScheduleComponent {
     // the drag-to-reschedule path below, never on this direct-save path).
     const data = {
       ...this.appointmentForm.value,
-      dateTime: new Date(this.appointmentForm.value.dateTime).toISOString(),
+      dateTime: fromClinicInput(this.appointmentForm.value.dateTime),
       chairId: this.appointmentForm.value.chairId || null,
       practitionerId: this.appointmentForm.value.practitionerId || null,
       appointmentTypeId: this.appointmentForm.value.appointmentTypeId || null
     };
     const editing = this.editingAppointment();
 
-    const conflict = this.findConflict(data.patientId, new Date(data.dateTime), editing?.id);
+    const conflict = this.findConflict(data.patientId, data.dateTime, editing?.id);
     if (conflict) {
       const proceed = await this.confirmDialog.confirm(
         this.translate.instant('SCHEDULE.UI.CONFLICT_SCHEDULE', { patient: this.getPatientName(data.patientId), time: this.formatTime(conflict.dateTime) }),
@@ -1472,10 +1474,5 @@ export class ScheduleComponent {
         }
       });
     }
-  }
-
-  private formatDateForInput(date: Date): string {
-    const tzoffset = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - tzoffset).toISOString().slice(0, 16);
   }
 }

@@ -17,6 +17,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 export function statementTone(status: Statement['status']): string {
   return { UNPAID: 'pill-attention', PARTIAL: 'pill-active', PAID: 'pill-done', VOID: 'pill-idle' }[status];
@@ -160,7 +161,7 @@ export class RetroStatementsComponent {
   protected readonly left = remaining;
   protected readonly methods = PAYOUT_METHODS;
   protected readonly methodLabel = payoutMethodLabel;
-  protected readonly today = isoDate(new Date());
+  protected readonly today = isoDate(clinicNow());
   protected readonly practitionerId = signal('');
   protected readonly includeVoided = signal(false);
   protected readonly list = loadable<StatementSummary[]>([]);

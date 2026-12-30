@@ -65,6 +65,7 @@ import {
   RecordingReading, checkNumbers, conversationText, linesToReplay, lostSentences, readingOf, toRecordingReading,
 } from './recording-reading';
 import { Patient } from '../models/patient.model';
+import { clinicNow, fromClinicInput } from '../utils/clinic-clock';
 
 /**
  * A recorded consultation, from the first word to the printed paper.
@@ -400,7 +401,7 @@ export class ConsultationService {
    * How many items still wait for the doctor — including a chart finding the
    * reader recovered ("à confirmer"), which is undecided until kept or dropped.
    */
-  pending = computed(() => pendingCount(this.reviewSignal(), this.record(), new Date())
+  pending = computed(() => pendingCount(this.reviewSignal(), this.record(), clinicNow())
     + this.voice.buffered().filter(entry => entry.needsConfirmation && !this.decidedSignal().has(entry.auditId)).length);
 
   /** The chart findings dictated in the examination, with the doctor's ticks applied. */
@@ -1773,10 +1774,10 @@ export class ConsultationService {
     if (!consultation || !patient || !this.canSave()) return false;
 
     const review = this.reviewSignal();
-    const body = toCommitRequest(review, this.record(), new Date(), {
+    const body = toCommitRequest(review, this.record(), clinicNow(), {
       report: this.reportSignal(),
       appointment: review.appointment
-        ? { dateTime: toOffsetIso(review.appointment.date, review.appointment.time) }
+        ? { dateTime: fromClinicInput(`${review.appointment.date}T${review.appointment.time}`) }
         : null,
     });
     body.approvedAuditIds = this.chartEntries().filter(row => row.included).map(row => row.entry.auditId);
@@ -1809,7 +1810,7 @@ export class ConsultationService {
         record: body,
         patient: fresh,
         chartLines,
-        date: new Date(),
+        date: clinicNow(),
         appointmentText: this.appointmentText(review.appointment),
         consultationId: consultation.id,
         insuranceForms: result.insuranceForms ?? [],
@@ -1930,19 +1931,10 @@ export class ConsultationService {
   }
 }
 
-/** `YYYY-MM-DD` and `HH:mm` in the browser's zone, as an ISO instant with its offset. */
-export function toOffsetIso(date: string, time: string): string {
-  const local = new Date(`${date}T${time}:00`);
-  const offset = -local.getTimezoneOffset();
-  const sign = offset >= 0 ? '+' : '-';
-  const pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, '0');
-  return `${date}T${time}:00${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
-}
-
 function ageFrom(dateOfBirth: string): number | null {
   const born = new Date(dateOfBirth);
   if (Number.isNaN(born.getTime())) return null;
-  const now = new Date();
+  const now = clinicNow();
   let years = now.getFullYear() - born.getFullYear();
   const passed = now.getMonth() > born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() >= born.getDate());
   if (!passed) years--;

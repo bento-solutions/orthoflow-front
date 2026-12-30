@@ -5,6 +5,7 @@ import { Notification, NotificationService, notificationLink } from '../../core/
 import { pollEvery } from '../../core/services/live-refresh';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { clinicIso, clinicNow } from '../../core/utils/clinic-clock';
 
 type Tone = 'critical' | 'calendar' | 'money' | 'neutral';
 
@@ -139,9 +140,9 @@ export class NotificationBellComponent {
 
   /** Today, yesterday and the rest, newest first; empty groups are left out. */
   protected readonly groups = computed<Group[]>(() => {
-    const start = new Date();
+    const start = clinicNow();
     start.setHours(0, 0, 0, 0);
-    const today = start.getTime();
+    const today = Date.parse(clinicIso(start));
     const yesterday = today - 86_400_000;
     const groups: Group[] = [{ key: 'TODAY', items: [] }, { key: 'YESTERDAY', items: [] }, { key: 'EARLIER', items: [] }];
     for (const n of this.notifications.items()) {

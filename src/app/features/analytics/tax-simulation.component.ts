@@ -8,6 +8,7 @@ import { PermissionService } from '../../core/services/permission.service';
 import { ToastService } from '../../core/services/toast.service';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, PctPipe } from '../../shared/pipes/money.pipe';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 /** One band as typed: the open-ended top band has no upper limit. */
 export interface BandRow {
@@ -171,8 +172,8 @@ export class TaxSimulationComponent {
   private readonly permissions = inject(PermissionService);
   private readonly moneyPipe = new MoneyPipe();
 
-  protected readonly years = [new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1];
-  protected readonly year = signal(new Date().getFullYear());
+  protected readonly years = [clinicNow().getFullYear() - 1, clinicNow().getFullYear(), clinicNow().getFullYear() + 1];
+  protected readonly year = signal(clinicNow().getFullYear());
   protected readonly schedule = loadable<TaxSchedule | null>(null);
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);

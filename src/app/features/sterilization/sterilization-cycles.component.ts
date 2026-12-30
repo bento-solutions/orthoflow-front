@@ -17,17 +17,12 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
 import { SterilizationHandoff } from './sterilization-handoff.service';
+import { clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
 
 export const PROGRAMS = ['134°C 18 min', '134°C 4 min (instruments emballés)', '121°C 30 min', 'Prion 134°C 18 min'];
 
 export function resultTone(result: ControlResult): string {
   return { PENDING: 'pill-attention', PASSED: 'pill-done', FAILED: 'pill-critical' }[result];
-}
-
-/** `yyyy-MM-ddTHH:mm` for a datetime-local input, from a date in the viewer's own clock. */
-export function nowLocal(date: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 /**
@@ -230,7 +225,7 @@ export class SterilizationCyclesComponent {
   protected readonly candidates = signal<SterilItem[]>([]);
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
   protected readonly form = formState<{ autoclaveId: string; program: string; controlType: ControlType; startedAt: string; finishedAt: string; notes: string }>({
-    autoclaveId: '', program: PROGRAMS[0], controlType: 'CHEMICAL', startedAt: nowLocal(), finishedAt: '', notes: '',
+    autoclaveId: '', program: PROGRAMS[0], controlType: 'CHEMICAL', startedAt: toClinicInput(clinicNow()), finishedAt: '', notes: '',
   });
 
   protected readonly autoclavesOpen = signal(false);
@@ -304,7 +299,7 @@ export class SterilizationCyclesComponent {
   // ── new cycle ─────────────────────────────────────────────────────
   protected async openNew(preselected: readonly string[] = []): Promise<void> {
     this.chosen.set(new Set(preselected));
-    this.form.reset({ autoclaveId: this.activeAutoclaves().length === 1 ? this.activeAutoclaves()[0].id : '', program: PROGRAMS[0], controlType: 'CHEMICAL', startedAt: nowLocal(), finishedAt: '', notes: '' });
+    this.form.reset({ autoclaveId: this.activeAutoclaves().length === 1 ? this.activeAutoclaves()[0].id : '', program: PROGRAMS[0], controlType: 'CHEMICAL', startedAt: toClinicInput(clinicNow()), finishedAt: '', notes: '' });
     this.creating.set(true);
     try {
       this.candidates.set(eligible(await this.api.items({ state: 'DIRTY' })));
@@ -340,7 +335,7 @@ export class SterilizationCyclesComponent {
     try {
       const cycle = await this.api.createCycle({
         autoclaveId: f.autoclaveId, program: f.program.trim(), controlType: f.controlType, itemIds: [...this.chosen()],
-        startedAt: f.startedAt ? new Date(f.startedAt).toISOString() : undefined, finishedAt: f.finishedAt ? new Date(f.finishedAt).toISOString() : undefined, notes: f.notes.trim() || undefined,
+        startedAt: f.startedAt ? fromClinicInput(f.startedAt) : undefined, finishedAt: f.finishedAt ? fromClinicInput(f.finishedAt) : undefined, notes: f.notes.trim() || undefined,
       });
       this.creating.set(false);
       this.toast.success(this.translate.instant('STER.CYCLES.CREATED', { number: cycle.summary.number }));

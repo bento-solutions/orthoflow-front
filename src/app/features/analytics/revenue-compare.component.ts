@@ -3,6 +3,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FinanceApi } from '../../core/services/finance-api.service';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 interface MonthFigure {
   key: 'THIS_MONTH' | 'LAST_MONTH' | 'LAST_YEAR';
@@ -65,7 +66,7 @@ export class RevenueCompareComponent implements OnInit {
   private readonly max = computed(() => Math.max(1, ...(this.figures() ?? []).map(m => m.production)));
 
   async ngOnInit(): Promise<void> {
-    const now = new Date();
+    const now = clinicNow();
     const months: [MonthFigure['key'], Date][] = [
       ['THIS_MONTH', new Date(now.getFullYear(), now.getMonth(), 1)],
       ['LAST_MONTH', new Date(now.getFullYear(), now.getMonth() - 1, 1)],

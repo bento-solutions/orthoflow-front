@@ -13,7 +13,7 @@ import { SCAN_STARTER, QrScannerComponent, ScanSession, ScanStarter, denied } fr
 import { screenMocks } from '../../testing/screen-mocks';
 import { candidateAppointments, stateTone } from './item-actions.component';
 import { ScanComponent, addToBasket, loadableItems } from './scan.component';
-import { SterilizationCyclesComponent, eligible, nowLocal, resultTone, warningKey } from './sterilization-cycles.component';
+import { SterilizationCyclesComponent, eligible, resultTone, warningKey } from './sterilization-cycles.component';
 import { SterilizationDashboardComponent, needsAttention } from './sterilization-dashboard.component';
 import { SterilizationEndoComponent, wear } from './sterilization-endo.component';
 import { SterilizationHandoff } from './sterilization-handoff.service';
@@ -73,10 +73,6 @@ describe('sterilization helpers', () => {
   it('recognises the one server warning it can translate and passes the rest through', () => {
     expect(warningKey('Handpiece HP-3 has not been lubricated since it was last used')).toEqual({ key: 'STER.WARNINGS.NOT_LUBRICATED', params: { code: 'HP-3' } });
     expect(warningKey('Something else')).toBeNull();
-  });
-
-  it('writes the time for a datetime-local field', () => {
-    expect(nowLocal(new Date(2026, 9, 6, 9, 5))).toBe('2026-10-06T09:05');
   });
 
   it('names a file\'s wear', () => {

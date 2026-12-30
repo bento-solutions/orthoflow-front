@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/{id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remindAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/ask": {
         parameters: {
             query?: never;
@@ -1725,7 +1741,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send"];
+        post: operations["send_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1854,6 +1870,38 @@ export interface paths {
         get?: never;
         put: operations["assignPractitioner"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remindInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/send-whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendWhatsApp_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2884,6 +2932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patientId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{patientId}/payment-plans": {
         parameters: {
             query?: never;
@@ -3678,6 +3742,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quotes/{id}/send-whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendWhatsApp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6462,6 +6542,7 @@ export interface components {
             /** Format: uuid */
             conversationId?: string;
             fileIds?: string[];
+            handsFree?: boolean;
             lang?: string;
             pages?: components["schemas"]["AssistantPageRef"][];
             screen?: string;
@@ -6503,11 +6584,15 @@ export interface components {
             result?: string;
         };
         AssistantSettingsUpdate: {
+            /** @enum {string} */
+            autonomy?: "ASK" | "STANDARD" | "FULL";
             enabled: boolean;
             monthlyBudgetUsd: number;
             userIds: string[];
         };
         AssistantSettingsView: {
+            /** @enum {string} */
+            autonomy?: "ASK" | "STANDARD" | "FULL";
             configured?: boolean;
             enabled?: boolean;
             members?: components["schemas"]["AssistantMember"][];
@@ -9025,6 +9110,15 @@ export interface components {
             /** Format: uuid */
             targetId?: string;
         };
+        PatientMessageQueued: {
+            /** Format: uuid */
+            messageId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            patientName?: string;
+            phone?: string;
+            status?: string;
+        };
         PatientResponse: {
             address?: string;
             cin?: string;
@@ -9076,6 +9170,9 @@ export interface components {
             lastName?: string;
             phone?: string;
             preferredLanguage?: string;
+        };
+        PatientText: {
+            text: string;
         };
         PatientTreatment: {
             consumables?: components["schemas"]["PatientTreatmentConsumable"][];
@@ -9914,6 +10011,13 @@ export interface components {
             clinicName?: string;
             defaultLanguage?: string;
             phone?: string;
+        };
+        ReminderQueued: {
+            channel?: string;
+            /** Format: uuid */
+            messageId?: string;
+            patientName?: string;
+            recipient?: string;
         };
         Reply: {
             body: string;
@@ -12065,6 +12169,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    remindAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderQueued"];
+                };
             };
         };
     };
@@ -14429,7 +14555,7 @@ export interface operations {
             };
         };
     };
-    send: {
+    send_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -14659,6 +14785,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvoiceResponse"];
+                };
+            };
+        };
+    };
+    remindInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReminderQueued"];
+                };
+            };
+        };
+    };
+    sendWhatsApp_1: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientMessageQueued"];
                 };
             };
         };
@@ -16565,6 +16737,32 @@ export interface operations {
             };
         };
     };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientText"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientMessageQueued"];
+                };
+            };
+        };
+    };
     forPatient: {
         parameters: {
             query?: never;
@@ -18124,6 +18322,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuoteView"];
+                };
+            };
+        };
+    };
+    sendWhatsApp: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PatientMessageQueued"];
                 };
             };
         };

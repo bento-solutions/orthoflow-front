@@ -636,6 +636,7 @@ export class VoiceOrchestratorService {
 
   private transcriptListener: ((text: string, meta?: HeardMeta) => number | null | void) | null = null;
   private handledElsewhere: ((text: string) => boolean) | null = null;
+  private assistantListener: ((text: string, live: boolean) => boolean) | null = null;
   private utteranceListener: ((event: UtteranceEvent) => void) | null = null;
 
   private intakeSink: IntakeSink | null = null;
@@ -793,6 +794,14 @@ export class VoiceOrchestratorService {
    */
   setHandledElsewhere(predicate: ((text: string) => boolean) | null): void {
     this.handledElsewhere = predicate;
+  }
+
+  /**
+   * "Calypso, assistant, …": a request for the clinic's assistant, said during a consultation. True
+   * when it was one. Not `live` when a recorded consultation is replayed: it was answered then.
+   */
+  setAssistantListener(listener: ((text: string, live: boolean) => boolean) | null): void {
+    this.assistantListener = listener;
   }
 
   // ── Microphone control ──────────────────────────────────────────────
@@ -1496,6 +1505,13 @@ export class VoiceOrchestratorService {
       if (mine && [addressed.primary, addressed.alternate].some(text => !!text && mine(text))) {
         this.mark('control');
         this.touchWakeWindow();
+        this.settle();
+        return;
+      }
+      const assistant = this.assistantListener;
+      if (assistant && addressed.via === 'wake-word'
+        && [addressed.primary, addressed.alternate].some(text => !!text && assistant(text, !this.replay))) {
+        this.mark('control');
         this.settle();
         return;
       }

@@ -978,6 +978,24 @@ describe('VoiceOrchestratorService — staging what was dictated', () => {
       expect(api.recorded.map(entry => entry.intent)).toEqual(['clinical.addFindings']);
     });
 
+    it('passes a request for the assistant on, and dictates everything else as before', async () => {
+      const asked: [string, boolean][] = [];
+      orchestrator.setAssistantListener((text, live) => {
+        if (!/^assistant/i.test(text)) return false;
+        asked.push([text, live]);
+        return true;
+      });
+
+      await spoken('Calypso, assistant, envoie le devis');
+      expect(asked).toEqual([['assistant, envoie le devis', true]]);
+      expect(api.recorded).toEqual([]);
+      expect(api.interpreted).toBe(0);
+      expect(feedback.spoken).toEqual([]);
+
+      await spoken('Calypso, dent 16 carie');
+      expect(api.recorded.map(entry => entry.intent)).toEqual(['clinical.addFindings']);
+    });
+
     it('answers "pas compris" as before for anything else it does not handle', async () => {
       orchestrator.setHandledElsewhere(text => /^consultation$/i.test(text));
 

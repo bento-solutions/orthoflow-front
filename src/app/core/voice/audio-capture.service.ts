@@ -132,6 +132,7 @@ export class AudioCaptureService {
   private sink: GainNode | null = null;
   private segmenter: UtteranceSegmenter | null = null;
   private wakeLock: WakeLockSentinel | null = null;
+  private keepAwake = true;
   private starting: Promise<boolean> | null = null;
   private lastLevelAt = 0;
 
@@ -189,9 +190,12 @@ export class AudioCaptureService {
    * @param options.paused open the microphone without acting on speech yet —
    *   for a tap that must open it immediately, while the session it belongs
    *   to is still being created.
+   * @param options.keepAwake false when the microphone may stay open for hours: the screen
+   *   then still dims and locks as the clinic set it to.
    * @returns false when capture could not start; {@link lastError} says why.
    */
-  start(options: { paused?: boolean } = {}): Promise<boolean> {
+  start(options: { paused?: boolean; keepAwake?: boolean } = {}): Promise<boolean> {
+    this.keepAwake = options.keepAwake ?? true;
     if (this.starting) return this.starting;
     const status = this.statusSignal();
     if (status === 'capturing' || status === 'suspended') {
@@ -489,7 +493,7 @@ export class AudioCaptureService {
   };
 
   private async acquireWakeLock(): Promise<void> {
-    if (this.wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if (!this.keepAwake || this.wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
     try {
       const sentinel = await navigator.wakeLock.request('screen');
       // Released by the browser whenever the page is hidden.

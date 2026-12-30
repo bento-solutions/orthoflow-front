@@ -2195,7 +2195,19 @@
       "PEOPLE": "Who may use it",
       "PEOPLE_HINT": "Only the people ticked see the assistant.",
       "ACCESS": "Access",
-      "USED": "Cost this month"
+      "USED": "Cost this month",
+      "AUTONOMY": "Hands-free, without asking",
+      "AUTONOMY_HINT": "What the assistant does at once when spoken to. In the panel, every change is still confirmed. Payments, patient records, messages in its own words and messages to several patients always need a yes.",
+      "LEVEL": {
+        "ASK": "Always ask",
+        "STANDARD": "Work inside the clinic",
+        "FULL": "Work inside the clinic and messages to patients"
+      },
+      "LEVEL_HINT": {
+        "ASK": "Every change waits for a yes.",
+        "STANDARD": "Appointments, tasks, waiting list, arrivals, draft quotes and invoices, lab orders, messages to the team.",
+        "FULL": "Also a quote, an invoice or a reminder sent to the WhatsApp number on file, two per request at most, and only if the patient agreed."
+      }
     }
   },
   "FD": {
@@ -5529,7 +5541,15 @@
       "STOCK_ADJUST": "Stock correction",
       "STAFF_MESSAGE_SEND": "Message to colleagues",
       "STAFF_MESSAGE_REPLY": "Reply to colleagues",
-      "RECALL_REMINDERS_SEND": "Recall messages to patients"
+      "RECALL_REMINDERS_SEND": "Recall messages to patients",
+      "PATIENT_CONSENT": "Patient's agreement",
+      "WHATSAPP_STATUS": "WhatsApp status",
+      "QUOTE_SEND_WHATSAPP": "Send the quote on WhatsApp",
+      "INVOICE_SEND_WHATSAPP": "Send the invoice on WhatsApp",
+      "APPOINTMENT_REMIND": "Appointment reminder",
+      "INVOICE_REMIND": "Payment reminder",
+      "PATIENT_MESSAGE_SEND": "WhatsApp message to the patient",
+      "PATIENT_CONSENT_SET": "Patient's agreement to messages"
     },
     "FIELD": {
       "ACT_CODE": "Act code",
@@ -5629,7 +5649,11 @@
       "URGENCY": "Urgency",
       "URGENT": "Urgent",
       "VALID_UNTIL": "Valid until",
-      "WAITING_ROOM_ID": "Waiting room"
+      "WAITING_ROOM_ID": "Waiting room",
+      "TEXT": "Message",
+      "LANG": "Language",
+      "CHANNEL": "Channel",
+      "OPTED_IN": "Agreed"
     },
     "VALUE": {
       "CHIEF_COMPLAINT": "Chief complaint",
@@ -5696,7 +5720,78 @@
       "EXPANDER": "Expander",
       "MODEL": "Model",
       "NIGHTGUARD": "Night guard",
-      "RETAINER": "Retainer"
+      "RETAINER": "Retainer",
+      "WHATSAPP": "WhatsApp",
+      "EMAIL": "Email"
+    },
+    "RAN": "Done without asking"
+  },
+  "HANDS_FREE": {
+    "TITLE": "Hands-free assistant",
+    "HINT": "Say “{{name}}” or press a hotkey, then speak: the assistant answers aloud and works in the same conversation as the panel.",
+    "ENABLED": "Turn on at this computer",
+    "ENABLED_HINT": "The microphone only opens on computers where you turn it on, and never during a consultation: there, say “Calypso, assistant…”.",
+    "NAME": "Its name",
+    "NAME_HINT": "One word of at least 4 letters that nobody says by chance. During a consultation it is always “Calypso”.",
+    "NAME_ERROR": {
+      "SHORT": "Choose a word of at least 4 letters.",
+      "ONE_WORD": "Choose a single word."
+    },
+    "HEAR": "What listens for the name",
+    "HEAR_DEVICE": "This computer only",
+    "HEAR_DEVICE_HINT": "Nothing is sent until the name is heard. Needs a recent browser, such as Chrome.",
+    "HEAR_SERVER": "The clinic's transcription service",
+    "HEAR_SERVER_HINT": "Works in every browser, but everything said near the microphone is sent to be transcribed, conversations included, and each sentence is charged.",
+    "LOCAL": {
+      "READY": "Ready: speech recognition is installed on this computer.",
+      "DOWNLOADABLE": "The browser's speech recognition has to be installed first (tens of megabytes, once).",
+      "DOWNLOADING": "Installing…",
+      "UNAVAILABLE": "This browser cannot listen without sending the sound elsewhere. The hotkeys still work."
+    },
+    "INSTALL": "Install",
+    "SPEAK": "Read the answers aloud",
+    "SPEAK_HINT": "With this computer's own voice: patients' names do not leave it.",
+    "HOTKEYS": "Hotkeys",
+    "HOTKEYS_HINT": "Click a hotkey, then press the keys you want. A foot pedal that sends F13 to F24 works too. They work while Vocaldent is the active window.",
+    "KEY": {
+      "TALK": "Speak now",
+      "LISTEN": "Listen for the name, or stop",
+      "CONFIRM": "Confirm",
+      "CANCEL": "Cancel or stop"
+    },
+    "KEYS": {
+      "CTRL": "Ctrl",
+      "SHIFT": "Shift",
+      "SPACE": "Space",
+      "ENTER": "Enter",
+      "BACKSPACE": "Backspace"
+    },
+    "KEY_ERROR": {
+      "NO_MODIFIER": "Add Ctrl, Alt or Cmd, or use a function key.",
+      "RESERVED": "The browser or Vocaldent already uses these keys.",
+      "TAKEN": "These keys already do something else here."
+    },
+    "PRESS": "Press the keys…",
+    "RESET": "Restore the original hotkeys",
+    "SAY_IT": "I'm listening…",
+    "OPEN_CHAT": "Open the conversation",
+    "TURN_OFF": "Turn hands-free off",
+    "STATE": {
+      "OFF": "Hands-free is off",
+      "KEYS": "Microphone closed: use the hotkey",
+      "STANDBY": "Say “Calypso, assistant…”",
+      "ELSEWHERE": "Another tab is already listening",
+      "WAITING": "Say “{{name}}”",
+      "LISTENING": "I'm listening…",
+      "THINKING": "Working on it…",
+      "SPEAKING": "Answering…"
+    },
+    "PROBLEM": {
+      "MIC": "No microphone: allow it in the browser",
+      "NO_LOCAL": "The name cannot be listened for here: use the hotkey",
+      "NOT_HEARD": "I did not catch that. Say it again.",
+      "TAP": "Click the page to turn the microphone on",
+      "CONSULTATION": "Say “Calypso, assistant…”"
     }
   }
 }

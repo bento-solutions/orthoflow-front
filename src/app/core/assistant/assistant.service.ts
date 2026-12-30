@@ -43,6 +43,8 @@ export interface ChatEntry {
   used?: string[];
   proposal?: { id: string; steps: ProposalStep[] };
   decision?: 'pending' | 'confirmed' | 'cancelled';
+  /** Changes a hands-free request made at once, as the clinic allows. */
+  ran?: { steps: ProposalStep[] };
   results?: StepResult[];
   /** The end of an `ASSISTANT.ERROR.` key. */
   error?: string;
@@ -114,7 +116,7 @@ export class AssistantService {
   // ── Requests ──
 
   /** Sends a request. A change still waiting is dropped: asking something else replaces it. */
-  async ask(text: string): Promise<void> {
+  async ask(text: string, options: { handsFree?: boolean } = {}): Promise<void> {
     const said = text.trim();
     const files = this.attachments().filter(a => a.state === 'ready');
     if ((!said && !files.length) || this.busy() || this.uploading()) return;
@@ -124,6 +126,7 @@ export class AssistantService {
     const body: Schema<'AssistantAsk'> = {
       text: said, lang: this.language.currentLang(), conversationId: this.conversationId ?? undefined,
       fileIds: files.map(f => f.fileId!), context: pageContext(this.router.url), pages: this.pages(), screen: readScreen(),
+      handsFree: options.handsFree ?? false,
     };
     await this.stream('/assistant/ask', body, 'thinking');
   }
@@ -271,9 +274,12 @@ export class AssistantService {
       case 'reply': {
         const proposal = isJson(payload['proposal']) ? payload['proposal'] as unknown as ChatEntry['proposal'] : undefined;
         const results = Array.isArray(payload['results']) ? payload['results'] as StepResult[] : undefined;
+        // Only what was really done: a step that failed or was not reached is told by its result.
+        const steps = isJson(payload['ran']) ? (payload['ran'] as unknown as { steps: ProposalStep[] }).steps.filter((_, i) => results?.[i]?.ok) : [];
+        const ran = steps.length ? { steps } : undefined;
         // The confirmed changes show as results: naming them again as steps would say it twice.
         const used = this.progress().filter(t => !results?.some(r => r.tool === t));
-        this.push({ role: 'assistant', text: String(payload['text'] ?? ''), used, results, proposal, decision: proposal ? 'pending' : undefined });
+        this.push({ role: 'assistant', text: String(payload['text'] ?? ''), used, results, ran, proposal, decision: proposal ? 'pending' : undefined });
         return false;
       }
       case 'done':

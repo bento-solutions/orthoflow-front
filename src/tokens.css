@@ -314,6 +314,8 @@
 
   --z-sticky: 20;
   --z-drawer: 30;
+  /* Set by the consultation drawer while it shows, so that what floats above it can clear it. */
+  --consultation-drawer-height: 0px;
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;

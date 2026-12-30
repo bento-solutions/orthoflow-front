@@ -78,6 +78,18 @@ describe('AssistantService', () => {
 
   const PROPOSAL = { id: 'p1', steps: [{ tool: 'tasks_create', arguments: { title: 'x' }, names: {} }] };
 
+  it('says when a request is spoken, and shows what was done without a confirmation', async () => {
+    const steps = [{ tool: 'tasks_create', arguments: { title: 'x' }, names: {} }];
+    answers(['start', { conversationId: 'c1' }], ['reply', { text: 'Noté.', ran: { id: 'r', steps }, results: [{ tool: 'tasks_create', ok: true }] }], ['done', { changed: [] }]);
+    await chat.ask('note ça', { handsFree: true });
+    expect(sent().handsFree).toBe(true);
+    expect(last()).toMatchObject({ text: 'Noté.', ran: { steps }, decision: undefined });
+    answers(['start', { conversationId: 'c1' }], ['reply', { text: 'Non.', ran: { id: 'r', steps }, results: [{ tool: 'tasks_create', ok: false }] }], ['done', { changed: [] }]);
+    await chat.ask('et ça');
+    expect(last().ran).toBeUndefined();
+    expect(sent(1).handsFree).toBe(false);
+  });
+
   it('sends the request with the patient open, the pages it may open and the screen', async () => {
     answers(['start', { conversationId: 'c1' }], ['progress', { tool: 'patients_get' }], ['reply', { text: 'Bonjour' }], ['done', { changed: [] }]);
     await chat.ask('  résume  ');

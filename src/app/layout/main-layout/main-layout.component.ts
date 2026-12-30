@@ -11,13 +11,15 @@ import { TranslateModule } from '@ngx-translate/core';
 import { HelpPanelComponent } from '../help-panel/help-panel.component';
 import { AssistantPanelComponent } from '../assistant-panel/assistant-panel.component';
 import { AssistantPanelService } from '../../core/assistant/assistant-panel.service';
+import { HandsFreeBarComponent } from '../hands-free-bar/hands-free-bar.component';
+import { HandsFreePreferencesService } from '../../core/hands-free/hands-free-preferences.service';
 import { FirstRunService } from '../../core/help/first-run';
 import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, AssistantPanelComponent, FirstRunDialogComponent, TranslateModule],
+  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, AssistantPanelComponent, HandsFreeBarComponent, FirstRunDialogComponent, TranslateModule],
   template: `
     <!-- A real link would leave the app: the address has a <base>, so #main-content would resolve against it. -->
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
@@ -58,6 +60,10 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
     <!-- The assistant: fetched the first time someone opens it, then kept, so its conversation stays. -->
     @defer (when assistant.open()) {
       <app-assistant-panel class="no-print" />
+    }
+    <!-- The same assistant without hands, for someone who turned it on at this computer. -->
+    @defer (when handsFree.enabled() && assistant.offered()) {
+      @if (handsFree.enabled() && assistant.offered()) { <app-hands-free-bar class="no-print" /> }
     }
     <!-- The first-login guide's welcome card: its code is only fetched for someone it is offered to. -->
     @defer (when firstRun.offer()) {
@@ -104,6 +110,7 @@ export class MainLayoutComponent {
   protected readonly counts = inject(NavCounts);
   protected readonly firstRun = inject(FirstRunService);
   protected readonly assistant = inject(AssistantPanelService);
+  protected readonly handsFree = inject(HandsFreePreferencesService);
   private currentPath = '';
 
   constructor() {

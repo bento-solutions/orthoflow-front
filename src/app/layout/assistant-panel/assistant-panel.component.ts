@@ -1,12 +1,12 @@
 import { Component, ElementRef, HostListener, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssistantPanelService } from '../../core/assistant/assistant-panel.service';
-import { AssistantService, ChatEntry, ProposalStep } from '../../core/assistant/assistant.service';
+import { AssistantService, ChatEntry } from '../../core/assistant/assistant.service';
 import { DictationService } from '../../core/assistant/dictation.service';
-import { ProposalLine, proposalLines } from '../../core/assistant/proposal-lines';
 import { ConsultationService } from '../../core/consultation/consultation.service';
-import { LanguageService } from '../../core/services/language.service';
+import { HandsFreePreferencesService } from '../../core/hands-free/hands-free-preferences.service';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
+import { AssistantStepsComponent } from './assistant-steps.component';
 
 /** Codes with a sentence of their own under `ASSISTANT.ERROR`; any other reads as FAILED. */
 export const ERROR_CODES = ['NOT_SET_UP', 'OFF', 'NOT_ALLOWED', 'BUDGET_REACHED', 'BUSY', 'PROPOSAL_EXPIRED', 'UNKNOWN_FILE', 'STOPPED', 'MODEL_FAILED',
@@ -36,7 +36,7 @@ export function blocks(text: string): Block[] {
 @Component({
   selector: 'app-assistant-panel',
   standalone: true,
-  imports: [TranslateModule, IconComponent],
+  imports: [TranslateModule, IconComponent, AssistantStepsComponent],
   template: `
     @if (panel.open()) {
       <aside class="assistant-panel animate-scale-in fixed z-[var(--z-drawer)] flex flex-col rounded-card bg-card shadow-xl outline-none"
@@ -53,6 +53,8 @@ export function blocks(text: string): Block[] {
             <h2 id="assistant-title" class="text-md font-medium text-ink-900">{{ 'ASSISTANT.TITLE' | translate }}</h2>
             <p class="caption mt-0.5">{{ 'ASSISTANT.SUBTITLE' | translate }}</p>
           </div>
+          <button type="button" class="btn btn-ghost btn-icon" [class.is-on]="handsFree.enabled()" [attr.aria-pressed]="handsFree.enabled()" (click)="handsFree.setHere({ enabled: !handsFree.enabled(), listening: true })"
+            [attr.aria-label]="'HANDS_FREE.TITLE' | translate" [title]="'HANDS_FREE.TITLE' | translate"><app-icon name="wave" [size]="16" /></button>
           @if (chat.log().length) {
             <button type="button" class="btn btn-ghost btn-icon" [disabled]="chat.busy()" (click)="newChat()" [attr.aria-label]="'ASSISTANT.NEW' | translate" [title]="'ASSISTANT.NEW' | translate"><app-icon name="edit" [size]="16" /></button>
           }
@@ -106,31 +108,17 @@ export function blocks(text: string): Block[] {
                   @if (b.kind === 'p') { <p class="text-base leading-relaxed text-ink-900" dir="auto">{{ b.lines[0] }}</p> }
                   @else { <ul class="list-disc space-y-1 ps-5 text-base text-ink-900" dir="auto">@for (l of b.lines; track $index) { <li>{{ l }}</li> }</ul> }
                 }
+                @if (e.ran; as r) { <app-assistant-steps [steps]="r.steps" heading="ASSISTANT.RAN" /> }
                 @if (e.proposal; as p) {
                   <!-- The exact changes Confirm makes, in order. -->
-                  <section class="rounded-chip bg-card p-3" [attr.aria-label]="'ASSISTANT.WILL_WRITE' | translate">
-                    <p class="caption">{{ (e.decision === 'pending' ? 'ASSISTANT.WILL_WRITE' : e.decision === 'confirmed' ? 'ASSISTANT.CONFIRMED' : 'ASSISTANT.DECLINED') | translate }}</p>
-                    <ol class="mt-2 space-y-3">
-                      @for (step of p.steps; track $index) {
-                        <li>
-                          <p class="flex items-center gap-2 text-base font-medium text-ink-900">
-                            @if (p.steps.length > 1) { <span class="step-number" aria-hidden="true">{{ $index + 1 }}</span> }{{ toolName(step.tool) }}
-                          </p>
-                          <dl class="mt-1 space-y-0.5 text-sm">
-                            @for (l of linesOf(step); track $index) {
-                              <div class="flex gap-2"><dt class="w-[7rem] shrink-0 text-ink-500">{{ l.label }}</dt><dd class="min-w-0 whitespace-pre-line break-words text-ink-900" dir="auto">{{ l.value }}</dd></div>
-                            }
-                          </dl>
-                        </li>
-                      }
-                    </ol>
+                  <app-assistant-steps [steps]="p.steps" [heading]="e.decision === 'pending' ? 'ASSISTANT.WILL_WRITE' : e.decision === 'confirmed' ? 'ASSISTANT.CONFIRMED' : 'ASSISTANT.DECLINED'">
                     @if (e.decision === 'pending') {
                       <div class="mt-3 flex gap-2">
                         <button type="button" class="btn btn-primary btn-sm flex-1" [disabled]="chat.busy()" (click)="confirm()"><app-icon name="check" [size]="13" /> {{ 'COMMON.CONFIRM' | translate }}</button>
                         <button type="button" class="btn btn-secondary btn-sm flex-1" [disabled]="chat.busy()" (click)="decline()">{{ 'COMMON.CANCEL' | translate }}</button>
                       </div>
                     }
-                  </section>
+                  </app-assistant-steps>
                 }
                 @if (e.stale) {
                   <button type="button" class="btn btn-ghost btn-sm -ms-2" (click)="chat.redraw()"><app-icon name="refresh" [size]="13" /> {{ 'ASSISTANT.REDRAW' | translate }}</button>
@@ -196,8 +184,8 @@ export function blocks(text: string): Block[] {
     .drop-target { background: var(--surface-raised); border: 2px dashed var(--action); }
     .mine { max-width: 85%; align-self: flex-end; padding: 0.625rem 0.875rem; border-radius: var(--radius-tab); border-end-end-radius: var(--radius-xs); background: var(--surface-inverse); color: var(--text-inverse); overflow-wrap: anywhere; }
     .mine-file { display: flex; align-items: center; gap: 0.375rem; opacity: 0.85; }
-    .step-number { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: var(--radius-full); background: var(--surface-inverse); color: var(--text-inverse); font-size: var(--text-2xs); flex: none; }
     .attachment { display: inline-flex; align-items: center; gap: 0.375rem; max-width: 100%; padding-inline: 0.625rem 0.25rem; min-height: 1.875rem; border-radius: var(--radius-full); background: rgb(var(--ink-900) / 0.05); }
+    .is-on { background: rgb(var(--petrol-500) / 0.14); color: var(--action); }
     .is-listening { background: rgb(var(--critical-500) / 0.12); color: var(--status-critical-text); }
     .ask-box { border-radius: var(--radius-tab); background: var(--surface-raised); box-shadow: var(--shadow-xs); border: 1px solid transparent; transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
     .ask-box:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px rgb(var(--petrol-500) / 0.15); }
@@ -220,7 +208,7 @@ export class AssistantPanelComponent implements OnDestroy {
   protected readonly dictation = inject(DictationService);
   protected readonly consultation = inject(ConsultationService);
   private readonly translate = inject(TranslateService);
-  private readonly language = inject(LanguageService);
+  protected readonly handsFree = inject(HandsFreePreferencesService);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   private opener: HTMLElement | null = null;
@@ -402,10 +390,6 @@ export class AssistantPanelComponent implements OnDestroy {
 
   protected blocksOf(entry: ChatEntry): Block[] {
     return blocks(entry.text);
-  }
-
-  protected linesOf(step: ProposalStep): ProposalLine[] {
-    return proposalLines(step.arguments, step.names, this.language.currentLang(), (key, params) => this.lookup(key, params));
   }
 
   private lookup(key: string, params?: Record<string, unknown>): string | null {

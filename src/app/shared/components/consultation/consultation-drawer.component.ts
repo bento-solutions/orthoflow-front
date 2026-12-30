@@ -36,7 +36,7 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as s) {
-      <div class="cd no-print" role="region" [attr.data-drawer]="s" [attr.aria-label]="'CONSULTATION.TITLE' | translate">
+      <div #bar class="cd no-print" role="region" [attr.data-drawer]="s" [attr.aria-label]="'CONSULTATION.TITLE' | translate">
         @switch (s) {
           <!-- ── Before the start ─────────────────────────────────────── -->
           @case ('ready') {
@@ -303,6 +303,7 @@ export class ConsultationDrawerComponent {
   readonly dontAskAgain = signal(false);
   readonly infoOpen = signal(false);
 
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly ack = viewChild<ElementRef<HTMLInputElement>>('ack');
   private readonly now = signal(Date.now());
 
@@ -316,6 +317,16 @@ export class ConsultationDrawerComponent {
   constructor() {
     const timer = setInterval(() => { if (this.c.isRecording()) this.now.set(Date.now()); }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+
+    // What else floats at the bottom of the screen (the hands-free bar) sits above this one, however many rows it takes.
+    effect(onCleanup => {
+      const bar = this.bar()?.nativeElement;
+      if (!bar || typeof ResizeObserver === 'undefined') return;
+      const root = document.documentElement.style;
+      const observer = new ResizeObserver(() => root.setProperty('--consultation-drawer-height', `${bar.offsetHeight}px`));
+      observer.observe(bar);
+      onCleanup(() => { observer.disconnect(); root.removeProperty('--consultation-drawer-height'); });
+    });
 
     // Each consultation is attested afresh: the boxes are blank whenever the bar opens.
     effect(() => {

@@ -12,6 +12,9 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../shared/ui/icon.component';
 
 type Settings = Wire<'AssistantSettingsView'>;
+type Autonomy = Settings['autonomy'];
+/** From asking about everything to asking least. */
+export const AUTONOMY_LEVELS: readonly Autonomy[] = ['ASK', 'STANDARD', 'FULL'];
 
 /** Whether the clinic uses the assistant, who may, and how much it may cost in a month. Off until someone turns it on. */
 @Component({
@@ -41,6 +44,19 @@ type Settings = Wire<'AssistantSettingsView'>;
               <p class="text-xl font-light text-ink-900" data-testid="assistant-spent">{{ s.spentThisMonthUsd | money:'USD' }}</p>
             </div>
           </div>
+        </section>
+
+        <section class="card card-pad">
+          <fieldset class="space-y-3">
+            <legend class="text-lg font-bold text-ink-900">{{ 'SET.ASSISTANT.AUTONOMY' | translate }}</legend>
+            <p class="text-sm text-ink-500">{{ 'SET.ASSISTANT.AUTONOMY_HINT' | translate }}</p>
+            @for (level of levels; track level) {
+              <label class="flex items-start gap-2 text-sm">
+                <input type="radio" class="mt-1" name="autonomy" [value]="level" [checked]="autonomy() === level" (change)="autonomy.set(level)" />
+                <span><span class="font-semibold">{{ 'SET.ASSISTANT.LEVEL.' + level | translate }}</span><span class="hint block">{{ 'SET.ASSISTANT.LEVEL_HINT.' + level | translate }}</span></span>
+              </label>
+            }
+          </fieldset>
         </section>
 
         <section class="card">
@@ -86,6 +102,8 @@ export class AssistantSettingsComponent {
   /** Null while the field is empty. */
   protected readonly budget = signal<number | null>(0);
   protected readonly allowed = signal<ReadonlySet<string>>(new Set());
+  protected readonly autonomy = signal<Autonomy>('STANDARD');
+  protected readonly levels = AUTONOMY_LEVELS;
   protected readonly saving = signal(false);
 
   constructor() {
@@ -96,6 +114,7 @@ export class AssistantSettingsComponent {
     this.settings.set(s);
     this.enabled.set(s.enabled);
     this.budget.set(s.monthlyBudgetUsd);
+    this.autonomy.set(s.autonomy);
     this.allowed.set(new Set(s.members.filter(m => m.allowed).map(m => m.id)));
   }
 
@@ -113,7 +132,7 @@ export class AssistantSettingsComponent {
     if (budget === null || this.saving()) return;
     this.saving.set(true);
     try {
-      const body: Req<'AssistantSettingsUpdate'> = { enabled: this.enabled(), monthlyBudgetUsd: budget, userIds: [...this.allowed()] };
+      const body: Req<'AssistantSettingsUpdate'> = { enabled: this.enabled(), monthlyBudgetUsd: budget, userIds: [...this.allowed()], autonomy: this.autonomy() };
       this.show(await firstValueFrom(this.http.put<Settings>(api('/assistant/settings'), body)));
       this.toast.success(this.translate.instant('COMMON.SAVED'));
       // The button in the header appears, or goes, at once for the person saving.

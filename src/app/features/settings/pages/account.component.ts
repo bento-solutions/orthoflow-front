@@ -12,6 +12,8 @@ import { SessionRow, UserAdminService } from '../../../core/services/user-admin.
 import { formState } from '../../../core/utils/form-state';
 import { loadable } from '../../../core/utils/loadable';
 import { VoiceSettingsCardComponent } from '../components/voice-settings-card.component';
+import { HandsFreeSettingsCardComponent } from '../components/hands-free-settings-card.component';
+import { AssistantPanelService } from '../../../core/assistant/assistant-panel.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 
 /** Passwords the server will accept: at least ten characters, and not the one it replaces. */
@@ -41,7 +43,7 @@ export function describeDevice(userAgent: string | null | undefined): string {
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, VoiceSettingsCardComponent],
+  imports: [AppDatePipe, FormsModule, TranslateModule, VoiceSettingsCardComponent, HandsFreeSettingsCardComponent],
   template: `
     <div class="grid gap-6 lg:grid-cols-2">
       <section class="card card-pad space-y-5">
@@ -89,6 +91,7 @@ export function describeDevice(userAgent: string | null | undefined): string {
       </section>
 
       <app-voice-settings-card />
+      @if (assistant.offered()) { <app-hands-free-settings-card /> }
     </div>
 
     <section class="card mt-6">
@@ -121,6 +124,7 @@ export function describeDevice(userAgent: string | null | undefined): string {
   `,
 })
 export class AccountComponent {
+  protected readonly assistant = inject(AssistantPanelService);
   private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthService);
   private readonly admin = inject(UserAdminService);

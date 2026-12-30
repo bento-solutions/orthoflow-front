@@ -2195,7 +2195,19 @@
       "PEOPLE": "Qui peut l'utiliser",
       "PEOPLE_HINT": "Seules les personnes cochées voient l'assistant.",
       "ACCESS": "Accès",
-      "USED": "Coût ce mois-ci"
+      "USED": "Coût ce mois-ci",
+      "AUTONOMY": "En mode mains libres, sans demander",
+      "AUTONOMY_HINT": "Ce que l'assistant fait tout de suite quand on lui parle. Dans le panneau, tout changement reste à confirmer. Les paiements, les fiches patients, les messages rédigés et les envois groupés demandent toujours un oui.",
+      "LEVEL": {
+        "ASK": "Toujours demander",
+        "STANDARD": "Le travail interne",
+        "FULL": "Le travail interne et les envois aux patients"
+      },
+      "LEVEL_HINT": {
+        "ASK": "Chaque changement attend un oui.",
+        "STANDARD": "Rendez-vous, tâches, liste d'attente, arrivées, brouillons de devis et de facture, travaux de labo, messages à l'équipe.",
+        "FULL": "En plus : devis, facture ou rappel envoyé au numéro WhatsApp du dossier, deux envois au plus par demande, et seulement si le patient a donné son accord."
+      }
     }
   },
   "FD": {
@@ -5529,7 +5541,15 @@
       "STOCK_ADJUST": "Correction de stock",
       "STAFF_MESSAGE_SEND": "Message à l'équipe",
       "STAFF_MESSAGE_REPLY": "Réponse interne",
-      "RECALL_REMINDERS_SEND": "Envoi de rappels aux patients"
+      "RECALL_REMINDERS_SEND": "Envoi de rappels aux patients",
+      "PATIENT_CONSENT": "Accord du patient",
+      "WHATSAPP_STATUS": "État de WhatsApp",
+      "QUOTE_SEND_WHATSAPP": "Envoi du devis par WhatsApp",
+      "INVOICE_SEND_WHATSAPP": "Envoi de la facture par WhatsApp",
+      "APPOINTMENT_REMIND": "Rappel de rendez-vous",
+      "INVOICE_REMIND": "Rappel de paiement",
+      "PATIENT_MESSAGE_SEND": "Message WhatsApp au patient",
+      "PATIENT_CONSENT_SET": "Accord du patient pour les messages"
     },
     "FIELD": {
       "ACT_CODE": "Code acte",
@@ -5629,7 +5649,11 @@
       "URGENCY": "Urgence",
       "URGENT": "Urgent",
       "VALID_UNTIL": "Valable jusqu'au",
-      "WAITING_ROOM_ID": "Salle d'attente"
+      "WAITING_ROOM_ID": "Salle d'attente",
+      "TEXT": "Message",
+      "LANG": "Langue",
+      "CHANNEL": "Canal",
+      "OPTED_IN": "Accord donné"
     },
     "VALUE": {
       "CHIEF_COMPLAINT": "Motif de consultation",
@@ -5696,7 +5720,78 @@
       "EXPANDER": "Disjoncteur",
       "MODEL": "Modèle",
       "NIGHTGUARD": "Gouttière de nuit",
-      "RETAINER": "Contention"
+      "RETAINER": "Contention",
+      "WHATSAPP": "WhatsApp",
+      "EMAIL": "E-mail"
+    },
+    "RAN": "Fait sans confirmation"
+  },
+  "HANDS_FREE": {
+    "TITLE": "Assistant mains libres",
+    "HINT": "Dites « {{name}} » ou appuyez sur un raccourci, puis parlez : l'assistant répond à voix haute et agit dans la même conversation que le panneau.",
+    "ENABLED": "Activer sur cet ordinateur",
+    "ENABLED_HINT": "Le micro ne s'ouvre que sur les ordinateurs où vous l'activez, jamais pendant une consultation : là, dites « Calypso, assistant… ».",
+    "NAME": "Son nom",
+    "NAME_HINT": "Un seul mot d'au moins 4 lettres, qu'on ne dit pas par hasard. Pendant une consultation, c'est toujours « Calypso ».",
+    "NAME_ERROR": {
+      "SHORT": "Choisissez un mot d'au moins 4 lettres.",
+      "ONE_WORD": "Choisissez un seul mot."
+    },
+    "HEAR": "Qui écoute le nom",
+    "HEAR_DEVICE": "Cet ordinateur seulement",
+    "HEAR_DEVICE_HINT": "Rien n'est envoyé tant que le nom n'a pas été entendu. Demande un navigateur récent, comme Chrome.",
+    "HEAR_SERVER": "Le service de transcription du cabinet",
+    "HEAR_SERVER_HINT": "Fonctionne sur tous les navigateurs, mais tout ce qui se dit près du micro est envoyé pour être transcrit, conversations comprises, et chaque phrase est facturée.",
+    "LOCAL": {
+      "READY": "Prêt : la reconnaissance vocale est installée sur cet ordinateur.",
+      "DOWNLOADABLE": "Il faut d'abord installer la reconnaissance vocale du navigateur (plusieurs dizaines de Mo, une seule fois).",
+      "DOWNLOADING": "Installation en cours…",
+      "UNAVAILABLE": "Ce navigateur ne sait pas écouter sans envoyer le son ailleurs. Les raccourcis fonctionnent quand même."
+    },
+    "INSTALL": "Installer",
+    "SPEAK": "Lire les réponses à voix haute",
+    "SPEAK_HINT": "Avec la voix de cet ordinateur : les noms des patients n'en sortent pas.",
+    "HOTKEYS": "Raccourcis clavier",
+    "HOTKEYS_HINT": "Cliquez sur un raccourci, puis appuyez sur les touches voulues. Une pédale qui envoie F13 à F24 convient aussi. Ils fonctionnent quand Vocaldent est la fenêtre active.",
+    "KEY": {
+      "TALK": "Parler maintenant",
+      "LISTEN": "Écouter le nom, ou arrêter",
+      "CONFIRM": "Confirmer",
+      "CANCEL": "Annuler ou arrêter"
+    },
+    "KEYS": {
+      "CTRL": "Ctrl",
+      "SHIFT": "Maj",
+      "SPACE": "Espace",
+      "ENTER": "Entrée",
+      "BACKSPACE": "Retour arrière"
+    },
+    "KEY_ERROR": {
+      "NO_MODIFIER": "Ajoutez Ctrl, Alt ou Cmd, ou utilisez une touche de fonction.",
+      "RESERVED": "Le navigateur ou Vocaldent utilise déjà ces touches.",
+      "TAKEN": "Ces touches servent déjà à une autre action."
+    },
+    "PRESS": "Appuyez sur les touches…",
+    "RESET": "Rétablir les raccourcis d'origine",
+    "SAY_IT": "Je vous écoute…",
+    "OPEN_CHAT": "Ouvrir la conversation",
+    "TURN_OFF": "Désactiver le mode mains libres",
+    "STATE": {
+      "OFF": "Mains libres désactivé",
+      "KEYS": "Micro fermé : utilisez le raccourci",
+      "STANDBY": "Dites « Calypso, assistant… »",
+      "ELSEWHERE": "Un autre onglet écoute déjà",
+      "WAITING": "Dites « {{name}} »",
+      "LISTENING": "Je vous écoute…",
+      "THINKING": "Je m'en occupe…",
+      "SPEAKING": "Je réponds…"
+    },
+    "PROBLEM": {
+      "MIC": "Micro inaccessible : autorisez-le dans le navigateur",
+      "NO_LOCAL": "Le nom ne peut pas être écouté ici : utilisez le raccourci",
+      "NOT_HEARD": "Je n'ai pas compris. Répétez.",
+      "TAP": "Cliquez sur la page pour activer le micro",
+      "CONSULTATION": "Dites « Calypso, assistant… »"
     }
   }
 }

@@ -56,6 +56,19 @@ describe('translation files', () => {
     }
     expect(mismatched).toEqual([]);
   });
+
+  it('call the insurance number by the name the care form gives it, wherever it is asked for', () => {
+    const places = ['PATIENTS.DOSSIER.POLICY_NUMBER', 'COCKPIT.FIELD.INSURANCENUMBER', 'ASSISTANT.FIELD.INSURANCE_NUMBER', 'INSURANCE.MISSING.INSURANCE_NUMBER', 'PUB.REG.INSURANCE_NUMBER'];
+    for (const lang of LANGS) {
+      expect(new Set(places.map(key => flat[lang].get(key))).size, lang).toBe(1);
+    }
+    expect(flat['fr'].get(places[0])).toBe("N° d'immatriculation");
+  });
+
+  it('never call the clinic\'s website a landing page', () => {
+    const jargon = LANGS.flatMap(lang => [...flat[lang]].filter(([, value]) => /landing page|صفحة الهبوط/i.test(value)).map(([key]) => `${key} (${lang})`));
+    expect(jargon).toEqual([]);
+  });
 });
 
 describe('the appointment reminder hint', () => {

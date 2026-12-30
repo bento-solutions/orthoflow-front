@@ -1117,6 +1117,7 @@
       "COUNT_CANCELLED": "Inventaire annulé.",
       "ITEM_DELETE_CONFIRM": "Retirer « {{name}} » du catalogue ?",
       "ITEM_DELETED": "Article retiré du catalogue.",
+      "DELETE_FAILED": "Suppression impossible. Réessayez.",
       "SUPPLIER_DELETE_CONFIRM": "Supprimer le fournisseur « {{name}} » ?",
       "SUPPLIER_DELETED": "Fournisseur supprimé.",
       "EDIT_ITEM": "Modifier l'article",
@@ -1133,6 +1134,38 @@
     },
     "ITEMS": "Articles",
     "ALL_CATEGORIES": "Toutes les catégories",
+    "ALL_TYPES": "Tous les types",
+    "SOURCE_TYPES": {
+      "DELIVERY_NOTE": "Livraison",
+      "TREATMENT_INVOICE": "Acte",
+      "SALES_ORDER": "Vente",
+      "MANUAL_ADJUSTMENT": "Correction manuelle",
+      "PATIENT_TREATMENT": "Soin du patient",
+      "INVENTORY_COUNT": "Inventaire physique"
+    },
+    "UNIT_NAMES": {
+      "PIECE": "Unité(s)",
+      "PAIR": "Paire",
+      "BOX": "Boîte",
+      "PACK": "Paquet",
+      "CARTRIDGE": "Cartouche",
+      "GRAM": "Gramme (g)",
+      "MILLIGRAM": "Milligramme (mg)",
+      "MILLILITRE": "Millilitre (ml)",
+      "LITRE": "Litre (L)",
+      "MILLIMETRE": "Millimètre (mm)",
+      "CENTIMETRE": "Centimètre (cm)",
+      "METRE": "Mètre (m)",
+      "USE": "Utilisation"
+    },
+    "UNIT_SYMBOLS": {
+      "PIECE": "pc",
+      "PAIR": "paire(s)",
+      "BOX": "boîte(s)",
+      "PACK": "paquet(s)",
+      "CARTRIDGE": "cart.",
+      "USE": "util."
+    },
     "MOVEMENT_TYPES": {
       "IN": "Entrée — réception",
       "OUT": "Sortie — consommation",

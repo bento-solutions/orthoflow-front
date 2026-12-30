@@ -14,7 +14,7 @@ import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { StockService, StockItemRequestPayload } from '../../../../core/services/stock.service';
 import {
   StockItem, StockCategory, Supplier, StockMovement, MovementType,
-  STOCK_CATEGORIES, MOVEMENT_TYPES
+  STOCK_CATEGORIES, MOVEMENT_TYPES, SOURCE_TYPE_LABELS, UNIT_OPTIONS, UNIT_SYMBOL_LABELS, stockDelta
 } from '../../../../core/models/stock.model';
 import { RouterLinkActive } from '@angular/router';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
@@ -129,10 +129,10 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                           <!-- Nobody counts a shelf in millilitres: lead with the bottles. -->
                           <span class="block">{{ item.packCount }} × {{ item.unitLabel }}</span>
                           <span class="caption block font-normal">
-                            {{ item.currentStock }} {{ item.unitSymbol || item.unit || 'units' }}@if (item.packRemainder > 0) { · {{ 'STOCK.PACK_OPEN' | translate: { qty: item.packRemainder, unit: item.unitSymbol } }} }
+                            {{ item.currentStock }} {{ unitOf(item) }}@if (item.packRemainder > 0) { · {{ 'STOCK.PACK_OPEN' | translate: { qty: item.packRemainder, unit: unitOf(item) } }} }
                           </span>
                         } @else {
-                          {{ item.currentStock }} <span class="font-normal opacity-70">{{ item.unitSymbol || item.unit || 'units' }}</span>
+                          {{ item.currentStock }} <span class="font-normal opacity-70">{{ unitOf(item) }}</span>
                         }
                         @if (item.usesPerUnit > 1) {
                           <span class="pill pill-active ms-1" [title]="'STOCK.UI.USES_IN_SERVICE' | translate">{{ item.usesOnCurrentUnit }}/{{ item.usesPerUnit }}</span>
@@ -250,18 +250,18 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                     </td>
                     <td class="p-4">
                       <span class="px-2.5 py-1 text-xs font-semibold rounded-full border" [ngClass]="getMovementTypeClasses(mov.movementType)">
-                        {{ mov.movementType }}
+                        {{ 'STOCK.MOVEMENT_TYPES.' + mov.movementType | translate }}
                       </span>
                     </td>
-                    <td class="p-4 text-center font-bold" [class.text-positive-700]="isAddition(mov.movementType)" [class.text-critical-700]="!isAddition(mov.movementType)">
-                      {{ isAddition(mov.movementType) ? '+' : '-' }}{{ mov.quantity }}
+                    <td class="p-4 text-center font-bold" [class.text-positive-700]="delta(mov) > 0" [class.text-critical-700]="delta(mov) < 0">
+                      {{ signed(delta(mov)) }}
                     </td>
                     <td class="p-4 text-center text-ink-600 font-medium">{{ mov.quantityBefore }}</td>
                     <td class="p-4 text-center text-ink-700 font-bold">{{ mov.quantityAfter }}</td>
                     <td class="p-4">
                       <div class="flex items-center gap-1.5">
-                        <span class="px-2 py-0.5 bg-ink-50 border border-ink-100 rounded text-xs font-bold text-ink-500 font-mono">{{ mov.sourceType }}</span>
-                        <span class="font-semibold text-xs text-ink-700">{{ mov.sourceReference }}</span>
+                        <span class="px-2 py-0.5 bg-ink-50 border border-ink-100 rounded text-xs font-bold text-ink-500">{{ sourceLabel(mov) | translate }}</span>
+                        <span class="font-semibold text-xs text-ink-700">{{ sourceReference(mov) }}</span>
                       </div>
                     </td>
                     <td class="p-4 text-ink-500 max-w-xs truncate" [title]="mov.notes">{{ mov.notes || '-' }}</td>
@@ -523,9 +523,9 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                 <span class="caption w-[4.25rem] shrink-0">{{ mov.createdAt | appDate:'datetime' }}</span>
                 <span class="min-w-0 flex-1 leading-tight">
                   <span class="block truncate text-sm font-semibold">{{ mov.stockItem?.name }}</span>
-                  <span class="caption block truncate">{{ mov.sourceType }} {{ mov.sourceReference }}</span>
+                  <span class="caption block truncate">{{ sourceLabel(mov) | translate }} {{ sourceReference(mov) }}</span>
                 </span>
-                <span class="shrink-0 text-sm font-medium">−{{ mov.quantity }} <span class="text-ink-500">{{ mov.stockItem?.unitSymbol }}</span></span>
+                <span class="shrink-0 text-sm font-medium">{{ signed(delta(mov)) }} <span class="text-ink-500">{{ unitOf(mov.stockItem) }}</span></span>
               </li>
             } @empty {
               <li class="caption px-1 py-2">{{ 'STOCK.UI.NO_MOVES' | translate }}</li>
@@ -610,7 +610,7 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                   <label for="stock-dashboard-itemForm-unitOfMeasure" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.UOM' | translate }} <span aria-hidden="true">*</span></label>
                   <select id="stock-dashboard-itemForm-unitOfMeasure" [ngModel]="itemForm.unitOfMeasure" (ngModelChange)="chooseUnit($event)" name="unitOfMeasure" required class="select w-full">
                     @for (u of unitOptions; track u.value) {
-                      <option [value]="u.value">{{ u.label }}</option>
+                      <option [value]="u.value">{{ u.label | translate }}</option>
                     }
                   </select>
                 </div>
@@ -661,7 +661,7 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                 <span class="text-xs text-ink-500 font-bold block mb-1 uppercase tracking-wider">{{ 'STOCK.UI.STOCK_ITEM' | translate }}</span>
                 <span class="font-bold text-ink-900 block text-base">{{ selectedItem()?.name }}</span>
                 <span class="text-xs text-ink-500 block font-medium">
-                  {{ 'STOCK.UI.CURRENT_STOCK' | translate }} : {{ selectedItem()?.currentStock }} {{ selectedItem()?.unitSymbol || selectedItem()?.unit || ('STOCK.UI.UNITS' | translate) }}
+                  {{ 'STOCK.UI.CURRENT_STOCK' | translate }} : {{ selectedItem()?.currentStock }} {{ unitOf(selectedItem()) }}
                   @if ((selectedItem()?.packCount ?? 0) > 0) {
                     <span class="text-ink-900 font-bold">({{ selectedItem()?.packCount }} × {{ selectedItem()?.unitLabel }})</span>
                   }
@@ -808,30 +808,23 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
    * value is the enum the backend stores and reasons about, which is what makes "1" on
    * a treatment line mean one gram rather than one of something unspecified.
    */
-  protected readonly unitOptions = [
-    { value: 'PIECE', label: 'Unit(s)' },
-    { value: 'PAIR', label: 'Pair' },
-    { value: 'BOX', label: 'Box' },
-    { value: 'PACK', label: 'Pack' },
-    { value: 'CARTRIDGE', label: 'Cartridge' },
-    { value: 'GRAM', label: 'Gram (g)' },
-    { value: 'MILLIGRAM', label: 'Milligram (mg)' },
-    { value: 'MILLILITRE', label: 'Millilitre (ml)' },
-    { value: 'LITRE', label: 'Litre (L)' },
-    { value: 'MILLIMETRE', label: 'Millimetre (mm)' },
-    { value: 'CENTIMETRE', label: 'Centimetre (cm)' },
-    { value: 'METRE', label: 'Metre (m)' },
-    { value: 'USE', label: 'Use' },
-  ] as const;
+  protected readonly unitOptions = UNIT_OPTIONS;
 
   /** Picking a unit also fills the display wording, which a clinic can still overwrite. */
   protected chooseUnit(value: string): void {
     this.itemForm.unitOfMeasure = value as StockItemRequestPayload['unitOfMeasure'];
     const picked = this.unitOptions.find(u => u.value === value);
     if (picked) {
-      this.itemForm.unit = picked.label;
+      this.itemForm.unit = this.translate.instant(picked.label);
     }
   }
+
+  /** The unit shown beside a quantity, in the person's language. */
+  protected unitOf(item: StockItem | null | undefined): string {
+    const key = item?.unitOfMeasure && UNIT_SYMBOL_LABELS[item.unitOfMeasure];
+    return key ? this.translate.instant(key) : item?.unitSymbol || item?.unit || this.translate.instant('STOCK.UI.UNITS');
+  }
+
   selectedSupplierId: string | null = null;
 
   // Manual Adjustment Modal
@@ -892,7 +885,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
 
   /** The latest movements that took stock out, newest first. */
   readonly consumptionLog = computed(() => this.movements()
-    .filter(m => !this.isAddition(m.movementType))
+    .filter(m => stockDelta(m) < 0)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     .slice(0, 14));
 
@@ -900,8 +893,8 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   daysOfCover(item: StockItem): number | null {
     const since = Date.now() - 30 * 86_400_000;
     const used = this.movements()
-      .filter(m => m.stockItem?.id === item.id && !this.isAddition(m.movementType) && +new Date(m.createdAt as string) >= since)
-      .reduce((sum, m) => sum + (m.quantity || 0), 0);
+      .filter(m => m.stockItem?.id === item.id && stockDelta(m) < 0 && +new Date(m.createdAt as string) >= since)
+      .reduce((sum, m) => sum - stockDelta(m), 0);
     return used > 0 ? Math.floor(item.currentStock / (used / 30)) : null;
   }
 
@@ -1179,16 +1172,17 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   // --- Stock Item Operations ---
 
   openAddModal() {
+    const unit: string = this.translate.instant('STOCK.UNIT_NAMES.PIECE');
     this.editMode.set(false);
     this.selectedSupplierId = null;
     this.itemForm = {
       name: '',
       sku: '',
       category: 'CONSUMABLES',
-      unit: 'Unit(s)',
+      unit,
       unitOfMeasure: 'PIECE',
       usesPerUnit: 1,
-      unitLabel: 'Unit(s)',
+      unitLabel: unit,
       decimalSupported: false,
       currentStock: 0,
       minimumStock: 5,
@@ -1258,7 +1252,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.reloadCatalog();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not delete the item.');
+        this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('STOCK.UI.DELETE_FAILED'));
       }
     });
   }
@@ -1346,15 +1340,33 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.loadAllData();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not delete the supplier.');
+        this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('STOCK.UI.DELETE_FAILED'));
       }
     });
   }
 
   // --- Movement Log helpers ---
 
-  isAddition(type: MovementType): boolean {
-    return type === 'IN' || type === 'RETURN';
+  protected readonly delta = stockDelta;
+
+  protected signed(n: number): string {
+    return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0';
+  }
+
+  protected sourceLabel(movement: StockMovement): string {
+    return movement.sourceType ? SOURCE_TYPE_LABELS[movement.sourceType] : '';
+  }
+
+  /** The document behind a movement. The server's own markers are words, not documents: they are said, or left out. */
+  protected sourceReference(movement: StockMovement): string {
+    switch (movement.sourceReference) {
+      case 'OPENING_STOCK':
+        return this.translate.instant('STOCK.UI.OPENING_STOCK');
+      case 'MANUAL':
+        return '';
+      default:
+        return movement.sourceReference ?? '';
+    }
   }
 
   getMovementTypeClasses(type: MovementType): string {

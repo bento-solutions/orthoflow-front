@@ -74,7 +74,7 @@ export type {
   TopConsumedItem,
 } from '../api/contract';
 
-import type { StockCategory, MovementType, StockItem as StockItemWire } from '../api/contract';
+import type { StockCategory, MovementType, SourceType, StockItem as StockItemWire, StockMovement } from '../api/contract';
 
 /**
  * Units of measure.
@@ -153,9 +153,61 @@ export const STOCK_CATEGORIES: { value: string; label: string }[] = [
     .map(([value, label]) => ({ value, label })),
 ];
 
-/** All backend MovementType values for use in selects. */
+/** All backend MovementType values for use in selects. `label` is a translation key. */
 export const MOVEMENT_TYPES: { value: string; label: string }[] = [
-  { value: 'ALL', label: 'All Types' },
+  { value: 'ALL', label: 'STOCK.ALL_TYPES' },
   ...(Object.entries(MOVEMENT_TYPE_LABELS) as [MovementType, string][])
     .map(([value, label]) => ({ value, label })),
 ];
+
+/** What caused a movement, as a translation key. */
+export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
+  DELIVERY_NOTE: 'STOCK.SOURCE_TYPES.DELIVERY_NOTE',
+  TREATMENT_INVOICE: 'STOCK.SOURCE_TYPES.TREATMENT_INVOICE',
+  SALES_ORDER: 'STOCK.SOURCE_TYPES.SALES_ORDER',
+  MANUAL_ADJUSTMENT: 'STOCK.SOURCE_TYPES.MANUAL_ADJUSTMENT',
+  PATIENT_TREATMENT: 'STOCK.SOURCE_TYPES.PATIENT_TREATMENT',
+  INVENTORY_COUNT: 'STOCK.SOURCE_TYPES.INVENTORY_COUNT',
+};
+
+const UNIT_LABELS: Record<UnitOfMeasure, string> = {
+  PIECE: 'STOCK.UNIT_NAMES.PIECE',
+  PAIR: 'STOCK.UNIT_NAMES.PAIR',
+  BOX: 'STOCK.UNIT_NAMES.BOX',
+  PACK: 'STOCK.UNIT_NAMES.PACK',
+  CARTRIDGE: 'STOCK.UNIT_NAMES.CARTRIDGE',
+  GRAM: 'STOCK.UNIT_NAMES.GRAM',
+  MILLIGRAM: 'STOCK.UNIT_NAMES.MILLIGRAM',
+  MILLILITRE: 'STOCK.UNIT_NAMES.MILLILITRE',
+  LITRE: 'STOCK.UNIT_NAMES.LITRE',
+  MILLIMETRE: 'STOCK.UNIT_NAMES.MILLIMETRE',
+  CENTIMETRE: 'STOCK.UNIT_NAMES.CENTIMETRE',
+  METRE: 'STOCK.UNIT_NAMES.METRE',
+  USE: 'STOCK.UNIT_NAMES.USE',
+};
+
+/**
+ * The short form beside a quantity, as a translation key. Only the counted units: the server's
+ * symbol for a measured one (g, ml, mm) reads the same in every language, "pair" and "box" do not.
+ */
+export const UNIT_SYMBOL_LABELS: Partial<Record<UnitOfMeasure, string>> = {
+  PIECE: 'STOCK.UNIT_SYMBOLS.PIECE',
+  PAIR: 'STOCK.UNIT_SYMBOLS.PAIR',
+  BOX: 'STOCK.UNIT_SYMBOLS.BOX',
+  PACK: 'STOCK.UNIT_SYMBOLS.PACK',
+  CARTRIDGE: 'STOCK.UNIT_SYMBOLS.CARTRIDGE',
+  USE: 'STOCK.UNIT_SYMBOLS.USE',
+};
+
+/** The units the server understands, for use in selects. `label` is a translation key. */
+export const UNIT_OPTIONS = (Object.entries(UNIT_LABELS) as [UnitOfMeasure, string][])
+  .map(([value, label]) => ({ value, label }));
+
+/**
+ * What a movement did to the shelf: positive when stock came in, negative when it left.
+ * The server stores an ADJUSTMENT with its sign and every other type without one.
+ */
+export function stockDelta(movement: Pick<StockMovement, 'movementType' | 'quantity'>): number {
+  const quantity = movement.quantity ?? 0;
+  return movement.movementType === 'OUT' || movement.movementType === 'WRITE_OFF' ? -quantity : quantity;
+}

@@ -1117,6 +1117,7 @@
       "COUNT_CANCELLED": "Physical count cancelled.",
       "ITEM_DELETE_CONFIRM": "Delete “{{name}}” from the catalog?",
       "ITEM_DELETED": "Item deleted from catalog.",
+      "DELETE_FAILED": "Could not delete. Try again.",
       "SUPPLIER_DELETE_CONFIRM": "Delete supplier “{{name}}”?",
       "SUPPLIER_DELETED": "Supplier deleted.",
       "EDIT_ITEM": "Edit stock item",
@@ -1133,6 +1134,38 @@
     },
     "ITEMS": "Items",
     "ALL_CATEGORIES": "All categories",
+    "ALL_TYPES": "All types",
+    "SOURCE_TYPES": {
+      "DELIVERY_NOTE": "Delivery",
+      "TREATMENT_INVOICE": "Procedure",
+      "SALES_ORDER": "Sale",
+      "MANUAL_ADJUSTMENT": "Manual correction",
+      "PATIENT_TREATMENT": "Patient treatment",
+      "INVENTORY_COUNT": "Physical count"
+    },
+    "UNIT_NAMES": {
+      "PIECE": "Unit(s)",
+      "PAIR": "Pair",
+      "BOX": "Box",
+      "PACK": "Pack",
+      "CARTRIDGE": "Cartridge",
+      "GRAM": "Gram (g)",
+      "MILLIGRAM": "Milligram (mg)",
+      "MILLILITRE": "Millilitre (ml)",
+      "LITRE": "Litre (L)",
+      "MILLIMETRE": "Millimetre (mm)",
+      "CENTIMETRE": "Centimetre (cm)",
+      "METRE": "Metre (m)",
+      "USE": "Use"
+    },
+    "UNIT_SYMBOLS": {
+      "PIECE": "pc",
+      "PAIR": "pair(s)",
+      "BOX": "box(es)",
+      "PACK": "pack(s)",
+      "CARTRIDGE": "cart.",
+      "USE": "use(s)"
+    },
     "MOVEMENT_TYPES": {
       "IN": "In — stock received",
       "OUT": "Out — used",

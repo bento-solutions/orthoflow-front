@@ -1117,6 +1117,7 @@
       "COUNT_CANCELLED": "تم إلغاء الجرد.",
       "ITEM_DELETE_CONFIRM": "هل تريد حذف «{{name}}» من الكتالوج؟",
       "ITEM_DELETED": "تم حذف الصنف من الكتالوج.",
+      "DELETE_FAILED": "تعذر الحذف. حاول مرة أخرى.",
       "SUPPLIER_DELETE_CONFIRM": "هل تريد حذف المورّد «{{name}}»؟",
       "SUPPLIER_DELETED": "تم حذف المورّد.",
       "EDIT_ITEM": "تعديل الصنف",
@@ -1133,6 +1134,38 @@
     },
     "ITEMS": "الأصناف",
     "ALL_CATEGORIES": "جميع الفئات",
+    "ALL_TYPES": "كل الأنواع",
+    "SOURCE_TYPES": {
+      "DELIVERY_NOTE": "توريد",
+      "TREATMENT_INVOICE": "إجراء علاجي",
+      "SALES_ORDER": "بيع",
+      "MANUAL_ADJUSTMENT": "تصحيح يدوي",
+      "PATIENT_TREATMENT": "علاج المريض",
+      "INVENTORY_COUNT": "جرد فعلي"
+    },
+    "UNIT_NAMES": {
+      "PIECE": "وحدة",
+      "PAIR": "زوج",
+      "BOX": "علبة",
+      "PACK": "حزمة",
+      "CARTRIDGE": "خرطوشة",
+      "GRAM": "غرام (g)",
+      "MILLIGRAM": "مليغرام (mg)",
+      "MILLILITRE": "مليلتر (ml)",
+      "LITRE": "لتر (L)",
+      "MILLIMETRE": "مليمتر (mm)",
+      "CENTIMETRE": "سنتيمتر (cm)",
+      "METRE": "متر (m)",
+      "USE": "استخدام"
+    },
+    "UNIT_SYMBOLS": {
+      "PIECE": "قطعة",
+      "PAIR": "زوج",
+      "BOX": "علبة",
+      "PACK": "حزمة",
+      "CARTRIDGE": "خرطوشة",
+      "USE": "استخدام"
+    },
     "MOVEMENT_TYPES": {
       "IN": "دخول — استلام المخزون",
       "OUT": "خروج — استهلاك",

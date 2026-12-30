@@ -369,6 +369,7 @@ describe('sterilization screens', () => {
       await settleUi(fixture);
       expect(api['recordControl']).toHaveBeenCalledWith('c1', 'FAILED', undefined);
       expect(api['exposure']).toHaveBeenCalledWith('c1');
+      expect(document.querySelector('[role=alert]')!.textContent!.replace(/\s+/g, ' ')).toContain('Sara Alami P-1 — KIT-1');
     });
 
     it('shows the lubrication warning in the person\'s language', async () => {

@@ -193,7 +193,7 @@
 .d3-assign app-icon.mi { font-size: var(--text-lg); }
 
 @media print {
-  .d3-toolbar, .d3-tools, .d3-credit { display: none; }
+  .d3-toolbar, .d3-tools { display: none; }
   .d3-stage { border: 0; break-inside: avoid; }
   .d3-printing .d3-canvas, .d3-printing .d3-labels { visibility: hidden; }
 }

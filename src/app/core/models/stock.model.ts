@@ -204,6 +204,49 @@ export const UNIT_OPTIONS = (Object.entries(UNIT_LABELS) as [UnitOfMeasure, stri
   .map(([value, label]) => ({ value, label }));
 
 /**
+ * A unit code as it is written beside a quantity: a translation key for a counted unit, the
+ * symbol itself for a measured one, and the code as it came when it is not known.
+ */
+export function unitSymbolKey(unit: string | null | undefined): string {
+  if (!unit) return '';
+  return UNIT_SYMBOL_LABELS[unit as UnitOfMeasure] ?? MEASURED_SYMBOLS[unit] ?? unit;
+}
+
+const MEASURED_SYMBOLS: Record<string, string> = {
+  GRAM: 'g', MILLIGRAM: 'mg', MILLILITRE: 'ml', LITRE: 'L', MILLIMETRE: 'mm', CENTIMETRE: 'cm', METRE: 'm',
+};
+
+/**
+ * The sentences the server writes on the movements it records by itself. They are stored in
+ * English on every movement ever made, so they are put in the person's language where they are
+ * shown, not where they are written. Anything else was typed by someone and is left alone.
+ */
+const MOVEMENT_NOTES: readonly (readonly [RegExp, string])[] = [
+  [/^Opening stock recorded at item creation$/, 'OPENING'],
+  [/^Physical count adjustment$/, 'COUNT'],
+  [/^Received from Delivery Note (?<ref>.+)$/s, 'DELIVERY'],
+  [/^Patient direct purchase: (?<ref>.+)$/s, 'SALE'],
+  [/^Restored due to Sales Order cancellation: (?<ref>.+)$/s, 'SALE_CANCELLED'],
+  [/^Deducted for treatment session \((?<ref>.+)\)$/s, 'SESSION'],
+  [/^Stock restored due to Treatment Invoice cancellation: (?<ref>.+)$/s, 'SESSION_CANCELLED'],
+  [/^Deducted for Patient Treatment \((?<ref>.+)\)$/s, 'TREATMENT'],
+  [/^Restored due to Patient Treatment status change from COMPLETED$/, 'TREATMENT_REOPENED'],
+  [/^Additional quantity deducted after correcting a completed treatment \((?<ref>.+)\)$/s, 'CORRECTED_MORE'],
+  [/^Quantity restored after correcting a completed treatment \((?<ref>.+)\)$/s, 'CORRECTED_LESS'],
+];
+
+export const MOVEMENT_NOTE_KEYS: readonly string[] = MOVEMENT_NOTES.map(([, key]) => `STOCK.MOVEMENT_NOTES.${key}`);
+
+/** The translation of a note the server wrote, or null for one a person typed. */
+export function movementNote(note: string | null | undefined): { key: string; params: { ref: string } } | null {
+  for (const [pattern, key] of MOVEMENT_NOTES) {
+    const match = pattern.exec(note?.trim() ?? '');
+    if (match) return { key: `STOCK.MOVEMENT_NOTES.${key}`, params: { ref: match.groups?.['ref'] ?? '' } };
+  }
+  return null;
+}
+
+/**
  * What a movement did to the shelf: positive when stock came in, negative when it left.
  * The server stores an ADJUSTMENT with its sign and every other type without one.
  */

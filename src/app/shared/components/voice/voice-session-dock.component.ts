@@ -1,8 +1,10 @@
 import { IconComponent } from '../../ui/icon.component';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { VoiceOrchestratorService } from '../../../core/voice/voice-orchestrator.service';
+import { VoiceContextService } from '../../../core/voice/voice-context.service';
+import { VoiceOrchestratorService, pendingSummary } from '../../../core/voice/voice-orchestrator.service';
 import { VoiceSessionService } from '../../../core/voice/voice-session.service';
+import { spokenLanguage, spokenQuestion } from '../../../core/voice/voice-vocabulary';
 import { sessionStatusKey } from './voice-session-panel.component';
 
 /**
@@ -122,6 +124,7 @@ import { sessionStatusKey } from './voice-session-panel.component';
 export class VoiceSessionDockComponent {
   voice = inject(VoiceOrchestratorService);
   session = inject(VoiceSessionService);
+  private context = inject(VoiceContextService);
 
   /** The voice tab is showing, so the status button is already where it leads. */
   onVoiceTab = input(false);
@@ -146,8 +149,11 @@ export class VoiceSessionDockComponent {
 
   /** The last result if it is fresh, otherwise what was last heard. */
   ticker = computed(() => {
-    const question = this.voice.clarification()?.question ?? this.voice.confirmation()?.preview;
-    if (question) return question;
+    const language = spokenLanguage(this.context.locale());
+    const question = this.voice.clarification()?.question;
+    if (question) return spokenQuestion(question, language).text;
+    const pending = this.voice.confirmation();
+    if (pending) return pendingSummary(pending, language);
     const outcome = this.voice.outcome();
     if (outcome && this.now() - outcome.at < 12_000) return outcome.message;
     return this.voice.transcript() || null;

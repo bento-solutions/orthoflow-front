@@ -18,7 +18,7 @@ import { LastWriteRef, VoiceContextSnapshot } from './voice-intent.model';
 import { VoiceApiService, RecordVoiceCommandDto, TranscriptionDto } from './voice-api.service';
 import { VoiceCommandsService } from './register-voice-commands';
 import { VoiceContextService } from './voice-context.service';
-import { VoiceOrchestratorService } from './voice-orchestrator.service';
+import { VoiceOrchestratorService, writtenSummary } from './voice-orchestrator.service';
 import { VoiceSessionService } from './voice-session.service';
 
 /**
@@ -213,6 +213,32 @@ describe('VoiceOrchestratorService — staging what was dictated', () => {
     });
     orchestrator = TestBed.inject(VoiceOrchestratorService);
     TestBed.inject(VoiceCommandsService).registerAll();
+  });
+
+  describe('what is shown on screen', () => {
+    it('is what was said to the doctor, in French, not the English line kept for the audit', async () => {
+      await say('dent 46 carie profonde occlusale');
+      expect(orchestrator.outcome()?.message).toBe('Dent 46 : carie profonde sévère occlusale.');
+      await say('zoom avant');
+      expect(orchestrator.outcome()?.message).not.toMatch(/tooth|zoom in/i);
+    });
+
+    it('is in English for a doctor who dictates in English', async () => {
+      inputLanguage = 'en';
+      (TestBed.inject(VoiceContextService) as unknown as FakeContext).tag = 'en-US';
+      await say('tooth 46 caries');
+      expect(orchestrator.outcome()?.message).toBe('Tooth 46: caries.');
+    });
+
+    it('spells out a held command in French, shortening nothing', () => {
+      const findings = ['caries', 'fracture', 'gingivitis', 'recurrent_caries', 'existing_crown'].map(code => ({ code }));
+      const entry = { intent: 'clinical.addFindings', entities: { fdi: '46', findings, note: 'à revoir' }, preview: 'Tooth 46' };
+      const written = writtenSummary(entry, 'fr');
+      expect(written).toMatch(/^Dent 46 : carie, fracture, gingivite, carie récurrente, .+\. Note : à revoir\.$/);
+      expect(written).not.toContain('autre');
+      const long = 'x'.repeat(200);
+      expect(writtenSummary({ intent: 'clinical.addNote', entities: { content: long }, preview: '' }, 'fr')).toBe(`Note : ${long}.`);
+    });
   });
 
   describe('a correction ("non, en fait…")', () => {

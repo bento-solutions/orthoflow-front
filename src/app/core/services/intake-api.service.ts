@@ -10,7 +10,6 @@ export type BookingConfirm = Req<'Confirm'>;
 export type PendingRegistration = Wire<'Pending'>;
 export type SurveyReport = Wire<'Report'>;
 export type SurveyRow = Wire<'SurveyRow'>;
-export type Appointment = Wire<'AppointmentResponse'>;
 
 export type PublicConfig = Wire<'BookingPublicConfig'>;
 export type PublicBookingInfo = Wire<'BookingPublicInfo'>;
@@ -45,10 +44,10 @@ export class IntakeApi {
   bookingRequests(status: string): Promise<BookingRequest[]> {
     return this.get('/booking/requests', { status });
   }
-  confirmBooking(id: string, body: BookingConfirm): Promise<Appointment> {
+  confirmBooking(id: string, body: BookingConfirm): Promise<Wire<'BookingConfirmed'>> {
     return this.post(`/booking/requests/${id}/confirm`, body);
   }
-  declineBooking(id: string, reason: string): Promise<void> {
+  declineBooking(id: string, reason: string): Promise<Wire<'BookingDeclined'>> {
     return this.post(`/booking/requests/${id}/decline`, { reason });
   }
   /** `{ pending }`: how many requests wait for a decision. */

@@ -105,7 +105,7 @@ describe('intake screens', () => {
     beforeEach(() => {
       api['bookingRequests'] = vi.fn(async () => [request(), request({ id: 'r2', firstName: 'Omar', slotStillFree: false })]);
       api['confirmBooking'] = vi.fn(async () => ({}));
-      api['declineBooking'] = vi.fn(async () => undefined);
+      api['declineBooking'] = vi.fn(async () => ({}));
       directory = { list: vi.fn(async () => ({ content: [{ id: 'p9', firstName: 'Nadia', lastName: 'Zniber', patientCode: 'P-0009', phone: '0655443322' }] })) };
       setup(BookingRequestsComponent, [{ provide: PatientDirectoryApi, useValue: directory }]);
     });
@@ -151,6 +151,29 @@ describe('intake screens', () => {
       expect(api['declineBooking']).toHaveBeenCalledWith('r1', 'Cabinet fermé ce jour');
     });
 
+    it.each([
+      ['WHATSAPP', 'INT.BOOK.CONFIRMED INT.BOOK.TOLD_BY.WHATSAPP'],
+      ['EMAIL', 'INT.BOOK.CONFIRMED INT.BOOK.TOLD_BY.EMAIL'],
+      [undefined, 'INT.BOOK.CONFIRMED INT.BOOK.NOT_TOLD'],
+    ])('says how the patient is told of the confirmation, or that nobody tells them (%s)', async (patientMessage, expected) => {
+      api['confirmBooking'].mockResolvedValueOnce({ patientMessage });
+      const fixture = await mount(BookingRequestsComponent);
+      buttonWith('INT.BOOK.CONFIRM')!.click();
+      await settleUi(fixture);
+      (document.querySelector('#confirm-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await settleUi(fixture);
+      expect(mocks.toasts.map(t => t.message)).toEqual([expected]);
+    });
+
+    it('asks staff to tell the patient of a refusal when no message goes out', async () => {
+      const fixture = await mount(BookingRequestsComponent);
+      buttonWith('INT.BOOK.DECLINE')!.click();
+      await settleUi(fixture);
+      (document.querySelector('#decline-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await settleUi(fixture);
+      expect(mocks.toasts.map(t => t.message)).toEqual(['INT.BOOK.DECLINED INT.BOOK.NOT_TOLD']);
+    });
+
     it('reports a refused confirmation and keeps the dialog open', async () => {
       api['confirmBooking'].mockRejectedValueOnce(new Error('conflict'));
       const fixture = await mount(BookingRequestsComponent);
@@ -184,6 +207,11 @@ describe('intake screens', () => {
       expect(text).toContain('Sara Benziane');
       expect(text).toContain('PAT.DUP.REASONS.PHONE');
       expect(text).not.toContain('PUB.REG.CIN');
+    });
+
+    it('keeps the file number apart from the name', async () => {
+      await mount(RegistrationsComponent);
+      expect(document.body.textContent!.replace(/\s+/g, ' ')).toContain('Sara Benziane P-2 · 0662987654');
     });
 
     it('creates a new patient, or merges into the one that already exists', async () => {

@@ -1,8 +1,10 @@
 import '@angular/compiler';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntakeApi } from '../../core/services/intake-api.service';
 import { LanguageService } from '../../core/services/language.service';
@@ -168,6 +170,28 @@ describe('public pages', () => {
       expect(cta).not.toBeNull();
       expect(cta!.textContent).toContain('PUB.BOOK.REG_CTA');
       expect(document.body.textContent).toContain('PUB.BOOK.REG_SUPPORTING');
+    });
+
+    it.each([[true], [false]])('mentions a WhatsApp confirmation only when one is on its way (%s)', async (confirmationByWhatsapp) => {
+      api['bookWithTokenDirect'].mockResolvedValueOnce({
+        reference: 'RDV5555', existingPatient: true, registrationAlreadyCompleted: true, registrationLinkSentByWhatsapp: false, confirmationByWhatsapp,
+      });
+      setup(PublicBookingComponent);
+      const translate = TestBed.inject(TranslateService);
+      const fixture = await mount(PublicBookingComponent);
+      await goToDetails(fixture);
+      await fillDetails(fixture);
+      (document.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await settleUi(fixture);
+      expect(document.body.textContent).toContain('RDV5555');
+      // In each language the page is offered in: the words a patient reads, not the keys.
+      for (const [lang, whatsapp] of [['fr', /WhatsApp/], ['en', /WhatsApp/], ['ar', /واتساب/]] as const) {
+        translate.setTranslation(lang, JSON.parse(readFileSync(join(process.cwd(), 'public', 'i18n', `${lang}.json`), 'utf-8')));
+        translate.use(lang);
+        await settleUi(fixture);
+        const said = document.querySelector('[role=status]')!.textContent!;
+        expect(whatsapp.test(said), said).toBe(confirmationByWhatsapp);
+      }
     });
 
     it('hides registration CTA for existing patients matched by phone', async () => {

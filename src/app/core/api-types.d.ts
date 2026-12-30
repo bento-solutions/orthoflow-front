@@ -6682,6 +6682,60 @@ export interface components {
             totalCollected?: number;
             totalInvoiced?: number;
         };
+        BookingConfirmed: {
+            /** Format: int32 */
+            applianceStep?: number;
+            /** Format: uuid */
+            appointmentTypeId?: string;
+            /** Format: date-time */
+            arrivedAt?: string;
+            /** Format: uuid */
+            chairId?: string;
+            chairName?: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            dateTime?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            notes?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** @enum {string} */
+            patientMessage?: "EMAIL" | "WHATSAPP" | "IN_APP";
+            patientName?: string;
+            patientPhone?: string;
+            practitionerColor?: string;
+            /** Format: uuid */
+            practitionerId?: string;
+            practitionerName?: string;
+            replyNote?: string;
+            /** Format: date-time */
+            replyReceivedAt?: string;
+            replyStatus?: string;
+            /** Format: date-time */
+            seatedAt?: string;
+            /** @enum {string} */
+            status?: "SCHEDULED" | "CONFIRMED" | "LATE" | "ARRIVED" | "IN_CHAIR" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+            type?: string;
+            typeColor?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int32 */
+            waitingPriority?: number;
+            /** Format: uuid */
+            waitingRoomId?: string;
+        };
+        BookingDeclined: {
+            /** @enum {string} */
+            patientMessage?: "EMAIL" | "WHATSAPP" | "IN_APP";
+        };
         BookingPublicConfig: {
             baileysPhone?: string;
             captchaEnabled?: boolean;
@@ -7304,6 +7358,15 @@ export interface components {
             /** @enum {string} */
             method: "CASH" | "CARD" | "BANK_TRANSFER" | "INSURANCE" | "CHEQUE";
         };
+        CoveringStatement: {
+            /** Format: date */
+            from?: string;
+            /** Format: uuid */
+            id?: string;
+            number?: string;
+            /** Format: date */
+            to?: string;
+        };
         CreateChartRequest: {
             /** Format: date */
             chartDate?: string;
@@ -7536,6 +7599,7 @@ export interface components {
             appointmentTypeName?: string;
             clinicAddress?: string;
             clinicName?: string;
+            confirmationByWhatsapp?: boolean;
             doctorName?: string;
             /** Format: int32 */
             durationMinutes?: number;
@@ -9516,6 +9580,8 @@ export interface components {
             practitionerId?: string;
             practitionerName?: string;
             settlements?: components["schemas"]["AdvanceSettlement"][];
+            statements?: components["schemas"]["CoveringStatement"][];
+            validated?: boolean;
             variable?: number;
         };
         PractitionerReorder: {
@@ -12605,7 +12671,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AppointmentResponse"];
+                    "*/*": components["schemas"]["BookingConfirmed"];
                 };
             };
         };
@@ -12625,12 +12691,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["BookingDeclined"];
+                };
             };
         };
     };

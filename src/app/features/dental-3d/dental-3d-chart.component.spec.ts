@@ -43,6 +43,22 @@ describe('Dental3dChartComponent without WebGL', () => {
     expect(element.querySelector('.d3-stage')).toBeNull();
   });
 
+  it('credits the author of the 3D teeth wherever they are shown, without opening anything', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.d3-credit')).toBeNull(); // the 2D chart is our own drawing
+    (fixture.componentInstance as unknown as { fallback: { set(value: boolean): void } }).fallback.set(false);
+    for (const compact of [false, true]) {
+      ref.setInput('compact', compact);
+      fixture.detectChanges();
+      const credits = [...element.querySelectorAll('.d3-credit')];
+      expect(credits, `compact: ${compact}`).toHaveLength(1);
+      expect(credits[0].textContent).toContain('University of Dundee');
+      expect([...credits[0].querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+        expect.stringContaining('sketchfab.com/3d-models/permanent-dentition'), 'https://creativecommons.org/licenses/by/4.0/',
+      ]);
+    }
+  });
+
   it('takes the whole height in the chart\'s own window', () => {
     const element: HTMLElement = fixture.nativeElement;
     expect(element.classList.contains('d3-fill')).toBe(false);

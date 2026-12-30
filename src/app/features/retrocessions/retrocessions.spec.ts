@@ -2,7 +2,7 @@ import '@angular/compiler';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyticsApi, RetroRule, RetroSimulation, Statement, StatementSummary } from '../../core/services/analytics-api.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
@@ -18,7 +18,7 @@ import { RetroStatementsComponent, remaining, statementTone } from './retro-stat
 
 const figures = (over: Record<string, unknown> = {}) => ({
   practitionerId: 'd1', practitionerName: 'Dr Tazi', base: 10000, labDeduction: 1000, variable: 2700, fixed: 0, adjustment: 0, gross: 2700, advancesOutstanding: 500, advancesApplied: 500,
-  net: 2200, settlements: [], lines: [{ kind: 'ITEM', date: '2026-09-10', invoiceId: 'i1', invoiceNumber: 'FA-1', patientCode: 'P-1', category: 'Ortho', label: 'Activation', base: 1500, ratePercent: 30, amount: 450 }], ...over,
+  net: 2200, validated: false, statements: [], settlements: [], lines: [{ kind: 'ITEM', date: '2026-09-10', invoiceId: 'i1', invoiceNumber: 'FA-1', patientCode: 'P-1', category: 'Ortho', label: 'Activation', base: 1500, ratePercent: 30, amount: 450 }], ...over,
 });
 const simulation = (over: Partial<RetroSimulation> = {}): RetroSimulation => ({
   from: '2026-09-01', to: '2026-09-30', filters: { methods: [], statuses: [] }, practitioners: [figures() as never], totalGross: 2700, totalNet: 2200,
@@ -163,6 +163,27 @@ describe('retrocession screens', () => {
       await settleUi(fixture);
       expect(api['validateStatement']).toHaveBeenCalledWith(expect.objectContaining({ practitionerId: 'd1', notes: 'Septembre', methods: undefined }));
       expect(mocks.toasts.map(t => t.kind)).toEqual(['success']);
+    });
+
+    it('shows a validated period as its statement and does not offer to validate it again', async () => {
+      api['simulation'].mockResolvedValue(simulation({
+        practitioners: [figures({ validated: true, statements: [{ id: 's1', number: 'RET-2026-00001', from: '2026-09-01', to: '2026-09-30' }] }) as never],
+      }));
+      await mount(RetroSimulationComponent);
+      expect(document.querySelector('article [role=note]')!.textContent).toContain('RETRO.SIM.IS_VALIDATED');
+      expect(buttonWith('RETRO.SIM.VALIDATE')).toBeUndefined();
+    });
+
+    it('names the statements inside a wider period, which cannot be validated over them', async () => {
+      api['simulation'].mockResolvedValue(simulation({
+        practitioners: [figures({ statements: [{ id: 's1', number: 'RET-2026-00001', from: '2026-08-01', to: '2026-08-31' }] }) as never],
+      }));
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('fr', { RETRO: { SIM: { HAS_STATEMENTS: 'Déjà validé : {{list}}' } } });
+      translate.use('fr');
+      await mount(RetroSimulationComponent);
+      expect(document.querySelector('article [role=note]')!.textContent).toContain('Déjà validé : RET-2026-00001 (1 août 2026 → 31 août 2026)');
+      expect(buttonWith('RETRO.SIM.VALIDATE')).toBeUndefined();
     });
 
     it('offers no validate button to someone who may only look', async () => {

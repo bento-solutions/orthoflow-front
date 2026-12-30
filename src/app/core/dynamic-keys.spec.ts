@@ -113,6 +113,7 @@ const FAMILIES: Record<string, readonly string[]> = {
   'FIN.TAX.LANGS': ['fr', 'en', 'ar'],
   'FIN.DEBT.SORTS': ['balance', 'name', 'lastPayment'],
   'INT.BOOK.STATUSES': BOOKING_STATUSES,
+  'INT.BOOK.TOLD_BY': ['WHATSAPP', 'EMAIL'],
   'SET.AGENDA.GROUPS': ['ANY', 'ORTHODONTICS', 'GENERAL'],
   // The status pill translates STATUS.<status> for whatever an appointment is in.
   'STATUS': APPOINTMENT_STATUSES,

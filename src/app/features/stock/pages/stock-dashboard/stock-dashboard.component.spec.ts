@@ -26,10 +26,13 @@ const movement = (over: Partial<StockMovement>): StockMovement => ({
 describe('StockDashboardComponent, in French', () => {
   const movements = [
     movement({ id: 'm1', quantity: 2, createdAt: new Date(Date.now() - 60_000).toISOString() }),
-    movement({ id: 'm2', movementType: 'ADJUSTMENT', quantity: -3, sourceType: 'MANUAL_ADJUSTMENT', sourceReference: 'MANUAL' }),
+    movement({ id: 'm2', movementType: 'ADJUSTMENT', quantity: -3, sourceType: 'MANUAL_ADJUSTMENT', sourceReference: 'MANUAL', notes: 'Boîte abîmée' }),
     movement({ id: 'm3', movementType: 'ADJUSTMENT', quantity: 10, sourceType: 'INVENTORY_COUNT', sourceReference: 'INV-1' }),
-    movement({ id: 'm4', movementType: 'IN', quantity: 20, sourceType: 'MANUAL_ADJUSTMENT', sourceReference: 'OPENING_STOCK' }),
+    movement({ id: 'm4', movementType: 'IN', quantity: 20, sourceType: 'MANUAL_ADJUSTMENT', sourceReference: 'OPENING_STOCK', notes: 'Opening stock recorded at item creation' }),
   ];
+
+  const createStockItem = vi.fn(() => of(item()));
+  const updateStockItem = vi.fn(() => of(item()));
 
   const mount = async () => {
     const mocks = screenMocks();
@@ -37,7 +40,7 @@ describe('StockDashboardComponent, in French', () => {
       imports: [StockDashboardComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
-        { provide: StockService, useValue: { getStockItems: () => of([item()]), getAllMovements: () => of(movements), getSuppliers: () => of([]), getCountSessions: () => of([]) } },
+        { provide: StockService, useValue: { getStockItems: () => of([item()]), getAllMovements: () => of(movements), getSuppliers: () => of([]), getCountSessions: () => of([]), createStockItem, updateStockItem } },
         { provide: ConfirmDialogService, useValue: { confirm: vi.fn() } },
         { provide: PracticeProfileService, useValue: { currency: signal('MAD') } },
         ...mocks.providers,
@@ -56,6 +59,8 @@ describe('StockDashboardComponent, in French', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
+    createStockItem.mockClear();
+    updateStockItem.mockClear();
   });
 
   it('names every movement and its origin, and gives each quantity one sign', async () => {
@@ -66,6 +71,7 @@ describe('StockDashboardComponent, in French', () => {
     expect(cells.map(row => row[2])).toEqual(['Sortie — consommation', 'Ajustement', 'Ajustement', 'Entrée — réception']);
     expect(cells.map(row => row[3])).toEqual(['−2', '−3', '+10', '+20']);
     expect(cells.map(row => row[6])).toEqual(['ActeTI-7', 'Correction manuelle', 'Inventaire physiqueINV-1', 'Correction manuelleStock initial']);
+    expect(cells.map(row => row[7])).toEqual(['-', 'Boîte abîmée', '-', "Stock initial saisi à la création de l'article"]);
     expect(document.body.textContent).not.toMatch(/TREATMENT_INVOICE|MANUAL|ADJUSTMENT|INVENTORY_COUNT|OPENING_STOCK/);
   });
 
@@ -88,5 +94,23 @@ describe('StockDashboardComponent, in French', () => {
     select.value = 'PAIR';
     select.dispatchEvent(new Event('change', { bubbles: true }));
     expect(fixture.componentInstance.itemForm).toMatchObject({ unitOfMeasure: 'PAIR', unit: 'Paire' });
+  });
+
+  it('saves the unit and the uses per unit with a new item', async () => {
+    const fixture = await mount();
+    const screen = fixture.componentInstance;
+    screen.openAddModal();
+    Object.assign(screen.itemForm, { name: 'Disque à polir', sku: 'POL-1', purchasePrice: 40, unitOfMeasure: 'BOX', usesPerUnit: 5 });
+    screen.saveItem();
+    expect(createStockItem).toHaveBeenCalledWith(expect.objectContaining({ unitOfMeasure: 'BOX', usesPerUnit: 5 }));
+  });
+
+  it('saves them when an item is edited', async () => {
+    const fixture = await mount();
+    const screen = fixture.componentInstance;
+    screen.openEditModal(item());
+    Object.assign(screen.itemForm, { unitOfMeasure: 'CARTRIDGE', usesPerUnit: 3 });
+    screen.saveItem();
+    expect(updateStockItem).toHaveBeenCalledWith('i1', expect.objectContaining({ unitOfMeasure: 'CARTRIDGE', usesPerUnit: 3 }));
   });
 });

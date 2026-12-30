@@ -194,7 +194,7 @@
       "CONTACT_INFO": "Informations de contact",
       "EMAIL": "Adresse e-mail",
       "ADDRESS": "Adresse complète",
-      "POLICY_NUMBER": "Numéro de police",
+      "POLICY_NUMBER": "N° d'immatriculation",
       "GENDER_M": "Homme",
       "GENDER_F": "Femme",
       "GENDER_O": "Autre",
@@ -1188,6 +1188,19 @@
       "REORDER": "Commander {{count}} articles bas",
       "LOG": "Journal des consommations",
       "LOG_SUB": "{{count}} dernières sorties de stock"
+    },
+    "MOVEMENT_NOTES": {
+      "OPENING": "Stock initial saisi à la création de l'article",
+      "COUNT": "Écart constaté à l'inventaire physique",
+      "DELIVERY": "Reçu avec le bon de livraison {{ref}}",
+      "SALE": "Vente directe au patient : {{ref}}",
+      "SALE_CANCELLED": "Remis en stock, vente annulée : {{ref}}",
+      "SESSION": "Utilisé pour l'acte ({{ref}})",
+      "SESSION_CANCELLED": "Remis en stock, facture de soin annulée : {{ref}}",
+      "TREATMENT": "Utilisé pour le soin ({{ref}})",
+      "TREATMENT_REOPENED": "Remis en stock, le soin n'est plus marqué terminé",
+      "CORRECTED_MORE": "Quantité ajoutée en corrigeant un soin terminé ({{ref}})",
+      "CORRECTED_LESS": "Quantité remise en stock en corrigeant un soin terminé ({{ref}})"
     }
   },
   "TREATMENTS": {
@@ -2524,7 +2537,7 @@
       "COPY_MANUALLY": "Copie impossible : sélectionnez le lien et copiez-le à la main.",
       "ONCE": "Le lien ne sert qu'une fois. Ce que la personne renvoie apparaît dans « Demandes en ligne », où vous le vérifiez avant qu'il ne touche le dossier."
     },
-    "LANDING_ONLY": "Venus par la landing page",
+    "LANDING_ONLY": "Venus par le site web",
     "PANEL": {
       "ALL": "Tous les patients",
       "LIST": "Liste des patients",
@@ -3108,8 +3121,8 @@
       "HANDLED_AT": "traité le {{at}}",
       "MARK_HANDLED": "Marquer traité",
       "EMPTY": "Aucune réponse en attente.",
-      "LANDING_ONLY": "Venus par la landing page",
-      "LANDING_BADGE": "Landing page",
+      "LANDING_ONLY": "Venus par le site web",
+      "LANDING_BADGE": "Site web",
       "URGENT_ONLY": "Urgences uniquement",
       "URGENT_BADGE": "URGENT",
       "URGENT_BANNER": "{{count}} message(s) WhatsApp urgent(s) en attente de prise en charge.",
@@ -3192,7 +3205,7 @@
     "CALL_US": "Une question ? Appelez-nous au {{phone}}.",
     "BOOK": {
       "TITLE": "Prendre rendez-vous",
-      "INTRO": "Choisissez un motif et un horaire. Le cabinet confirme votre demande par message.",
+      "INTRO": "Choisissez un motif et un horaire. Votre rendez-vous est réservé dès l'envoi.",
       "STEP_TYPE": "Pour quel motif ?",
       "STEP_DOCTOR": "Avec qui ?",
       "STEP_TIME": "Quand ?",
@@ -3209,13 +3222,14 @@
       "DONE_TEXT": "Le cabinet va la confirmer très vite par message. Votre rendez-vous n'est pris qu'à ce moment-là.",
       "WITH_DOCTOR": "Avec {{name}}",
       "DONE_CONFIRMED_TITLE": "Rendez-vous confirmé",
-      "DONE_CONFIRMED_TEXT": "Votre rendez-vous est enregistré. Une confirmation avec tous les détails vous a été envoyée sur WhatsApp.",
+      "DONE_CONFIRMED_TEXT": "Votre rendez-vous est enregistré. Notez la date et l'heure ci-dessous.",
       "REG_CTA": "Simplifiez votre consultation en remplissant ce formulaire patient",
       "REG_SUPPORTING": "Optionnel — prend environ 5 minutes.",
       "REG_ALREADY_DONE": "Votre fiche patient est déjà complétée.",
       "REG_SENT_WHATSAPP": "Pour votre confidentialité, le lien de votre fiche patient a été envoyé uniquement sur votre WhatsApp.",
       "CAPTCHA_REQUIRED": "Veuillez compléter la vérification de sécurité.",
-      "ADDRESS_LABEL": "Adresse :"
+      "ADDRESS_LABEL": "Adresse :",
+      "DONE_CONFIRMED_WHATSAPP": "Votre rendez-vous est enregistré. Vous allez recevoir une confirmation avec tous les détails sur WhatsApp."
     },
     "REG": {
       "TITLE": "Votre fiche patient",
@@ -3303,11 +3317,16 @@
       "NEW_PATIENT": "Créer un nouveau patient avec ces informations",
       "ANY_FREE": "Le premier praticien libre",
       "IGNORE_BLOCKS": "Réserver même si l'horaire est bloqué (absence, évènement)",
-      "CONFIRMED": "Rendez-vous confirmé. Le patient est prévenu.",
+      "CONFIRMED": "Rendez-vous confirmé.",
       "DECLINE_TITLE": "Refuser la demande",
-      "DECLINE_HINT": "Le patient en est informé. Le motif l'aide à choisir un autre horaire.",
+      "DECLINE_HINT": "Le motif reste avec la demande, pour l'équipe. Il n'est pas envoyé au patient.",
       "DECLINED": "Demande refusée.",
-      "FROM_LANDING": "Landing page"
+      "FROM_LANDING": "Site web",
+      "NOT_TOLD": "Aucun message ne part : prévenez le patient vous-même.",
+      "TOLD_BY": {
+        "WHATSAPP": "Le patient est prévenu par WhatsApp.",
+        "EMAIL": "Le patient est prévenu par e-mail."
+      }
     },
     "REG": {
       "INVITED": "Invité(e) par le cabinet",
@@ -3378,7 +3397,9 @@
       "VALIDATED": "Relevé {{number}} validé.",
       "ADVANCES_LEFT": "Avances non encore déduites : {{amount}}.",
       "LINES": "Détail ({{count}} lignes)",
-      "EMPTY": "Aucun praticien n'a de règle de rétrocession sur cette période."
+      "EMPTY": "Aucun praticien n'a de règle de rétrocession sur cette période.",
+      "IS_VALIDATED": "Période déjà validée : ces montants sont ceux du relevé {{number}}.",
+      "HAS_STATEMENTS": "Une partie de cette période est déjà validée : {{list}}. Pour valider le reste, choisissez une période qui ne la recouvre pas."
     },
     "ST": {
       "INCLUDE_VOIDED": "Afficher les relevés annulés",
@@ -4838,7 +4859,7 @@
     "GUMS_HIDE": "Masquer les gencives et le palais",
     "GUMS_SHOW": "Afficher les gencives et le palais",
     "GUM": "Gencive",
-    "HELP": "Raccourcis clavier et crédit du modèle",
+    "HELP": "Raccourcis clavier",
     "ZOOM_PICK_FIRST": "Choisissez une dent pour zoomer dessus",
     "FULL_SCREEN": "Plein écran",
     "FULL_SCREEN_HINT": "Ouvrir le schéma 3D dans sa propre fenêtre, à placer sur un second écran",
@@ -5051,7 +5072,7 @@
       "PHONE": "Téléphone",
       "CIN": "CIN",
       "INSURANCEPROVIDER": "Assurance",
-      "INSURANCENUMBER": "N° de police"
+      "INSURANCENUMBER": "N° d'immatriculation"
     },
     "HELP_LEAD": "Parlez normalement : le schéma écoute dès la première seconde. « Calypso » sert seulement à ce qui est noté au dossier hors du schéma.",
     "HELP_GROUP": {
@@ -5630,7 +5651,7 @@
       "IGNORE_BLOCKS": "Malgré une absence",
       "INSTALMENT_COUNT": "Nombre d'échéances",
       "INSURANCE_AFFILIATION_NUMBER": "N° d'affiliation",
-      "INSURANCE_NUMBER": "N° d'assurance",
+      "INSURANCE_NUMBER": "N° d'immatriculation",
       "INSURANCE_PROVIDER": "Assurance",
       "INSURED_CIN": "CIN de l'assuré",
       "INSURED_NAME": "Assuré",

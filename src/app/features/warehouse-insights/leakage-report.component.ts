@@ -1,6 +1,7 @@
 import { formatMoney } from '../../core/utils/format';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { SOURCE_TYPE_LABELS, unitSymbolKey } from '../../core/models/stock.model';
 import { Period, periodFor } from '../../core/utils/format';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
@@ -90,7 +91,7 @@ import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehous
                     @for (l of d.lines; track l.stockItemId) {
                       <tr [class.bg-critical-50]="l.unexplained > 0">
                         <td>{{ l.itemName }}</td>
-                        <td class="text-end tabular-nums">{{ l.expected | num }} {{ l.unitOfMeasure }}</td>
+                        <td class="text-end tabular-nums">{{ l.expected | num }} {{ unit(l.unitOfMeasure) }}</td>
                         <td class="text-end tabular-nums text-ink-500">{{ l.tolerated | num }}</td>
                         <td class="text-end tabular-nums">{{ l.actual | num }}</td>
                         <td class="text-end tabular-nums text-ink-500">{{ l.explained | num }}</td>
@@ -129,8 +130,8 @@ import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehous
                 @for (u of r.unattributed; track $index) {
                   <tr>
                     <td>{{ u.itemName }}</td>
-                    <td class="text-ink-500">{{ u.sourceType }}</td>
-                    <td class="text-end tabular-nums">{{ u.quantity | num }} {{ u.unitOfMeasure }}</td>
+                    <td class="text-ink-500">{{ source(u.sourceType) }}</td>
+                    <td class="text-end tabular-nums">{{ u.quantity | num }} {{ unit(u.unitOfMeasure) }}</td>
                     <td class="text-end tabular-nums">{{ u.cost | money }}</td>
                   </tr>
                 }
@@ -146,6 +147,7 @@ import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehous
 })
 export class LeakageReportComponent {
   private readonly api = inject(WarehouseInsightsApi);
+  private readonly translate = inject(TranslateService);
 
   protected readonly presets: ('month' | 'lastMonth' | 'quarter' | 'year' | 'lastYear')[] =
     ['month', 'lastMonth', 'quarter', 'year', 'lastYear'];
@@ -166,6 +168,16 @@ export class LeakageReportComponent {
       { key: 'WH.LEAK.KPI.COVERAGE', hint: 'WH.LEAK.KPI.COVERAGE_HINT', value: `${r.attributionCoveragePct}%`, alarm: r.attributionCoveragePct < 80 },
     ];
   });
+
+  protected unit(code: string): string {
+    const symbol = unitSymbolKey(code);
+    return symbol ? this.translate.instant(symbol) : '';
+  }
+
+  protected source(type: string): string {
+    const key = SOURCE_TYPE_LABELS[type as keyof typeof SOURCE_TYPE_LABELS];
+    return key ? this.translate.instant(key) : type;
+  }
 
   constructor() {
     void this.reload();

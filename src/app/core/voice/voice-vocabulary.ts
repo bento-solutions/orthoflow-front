@@ -470,11 +470,15 @@ export function spokenMeasure(note: string | null | undefined, language: SpokenL
  * The read-back for a staged write, in the resolved values: tooth number and
  * findings, never an echo of the words. Null for an intent with no dedicated
  * read-back, in which case the caller speaks its English preview.
+ *
+ * `inFull` is for the screen: what is read aloud is shortened, what is checked
+ * and signed is not.
  */
 export function spokenConfirmation(
   serverIntent: string,
   entities: Record<string, unknown>,
   language: SpokenLanguage,
+  inFull = false,
 ): Spoken | null {
   const locale = synthesisLocale(language);
   const fr = language === 'fr';
@@ -497,12 +501,14 @@ export function spokenConfirmation(
           return finding.certainty === 'SUSPECTED' ? (fr ? `suspicion de ${said}` : `suspected ${said}`) : said;
         })
         : stagedFindingCodes(entities).map(code => spokenFindingLabel(code, language));
-      const spoken = labels.length > READBACK_MAX_FINDINGS
+      const spoken = !inFull && labels.length > READBACK_MAX_FINDINGS
         ? [...labels.slice(0, READBACK_MAX_FINDINGS),
            fr ? `et ${labels.length - READBACK_MAX_FINDINGS} autre${labels.length - READBACK_MAX_FINDINGS > 1 ? 's' : ''}`
               : `and ${labels.length - READBACK_MAX_FINDINGS} more`]
         : labels;
-      return { text: fr ? `Dent ${fdi} : ${spoken.join(', ')}.` : `Tooth ${fdi}: ${spoken.join(', ')}.`, locale };
+      const note = inFull ? entityString(entities, 'note') : null;
+      const added = note ? (fr ? ` Note : ${note}.` : ` Note: ${note}.`) : '';
+      return { text: (fr ? `Dent ${fdi} : ${spoken.join(', ')}.` : `Tooth ${fdi}: ${spoken.join(', ')}.`) + added, locale };
     }
     case 'clinical.retractFindings': {
       const fdi = entityString(entities, 'fdi') ?? '';
@@ -512,6 +518,8 @@ export function spokenConfirmation(
     }
     case 'clinical.addNote': {
       if (entities['category'] === 'FOLLOW_UP') {
+        const when = entityString(entities, 'content')?.trim();
+        if (inFull && when) return { text: fr ? `Contrôle : ${when}.` : `Follow-up: ${when}.`, locale };
         return { text: fr ? 'Contrôle noté.' : 'Follow-up noted.', locale };
       }
       // The words themselves, when they are short enough to listen to. A note
@@ -519,7 +527,7 @@ export function spokenConfirmation(
       // dentist never hear what was filed.
       const content = typeof entities['content'] === 'string' ? entities['content'].trim() : '';
       const fdi = entityString(entities, 'fdi');
-      if (content && content.length <= NOTE_READBACK_MAX_CHARS) {
+      if (content && (inFull || content.length <= NOTE_READBACK_MAX_CHARS)) {
         const where = fdi ? (fr ? ` sur la dent ${fdi}` : ` on tooth ${fdi}`) : '';
         return { text: fr ? `Note${where} : ${content}.` : `Note${where}: ${content}.`, locale };
       }

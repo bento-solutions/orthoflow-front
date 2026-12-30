@@ -196,7 +196,7 @@ export function isMobileViewport(): boolean {
         @if (step() === 'done' && result(); as r) {
           <section class="card card-pad space-y-4 text-center" role="status">
             <h2 class="text-xl font-bold text-ink-900">{{ 'PUB.BOOK.DONE_CONFIRMED_TITLE' | translate }}</h2>
-            <p class="text-ink-700">{{ 'PUB.BOOK.DONE_CONFIRMED_TEXT' | translate }}</p>
+            <p class="text-ink-700">{{ (r.confirmationByWhatsapp ? 'PUB.BOOK.DONE_CONFIRMED_WHATSAPP' : 'PUB.BOOK.DONE_CONFIRMED_TEXT') | translate }}</p>
             <div class="rounded-lg bg-ink-50 p-4 text-start text-sm text-ink-800 space-y-1">
               <p class="font-semibold text-ink-900">{{ summary() }}</p>
               @if (r.doctorName) { <p>{{ 'PUB.BOOK.WITH_DOCTOR' | translate: { name: r.doctorName } }}</p> }

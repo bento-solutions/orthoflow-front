@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { unitSymbolKey } from '../../core/models/stock.model';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -78,7 +79,7 @@ import { OrderForecast, OrderSuggestion, WarehouseInsightsApi } from './warehous
                   </td>
                   <td class="text-end tabular-nums text-ink-500">{{ s.safetyStock | num }}</td>
                   <td class="text-end font-bold tabular-nums text-ink-900">
-                    {{ s.suggestedOrder | num }} <span class="text-2xs font-normal text-ink-500">{{ s.unitOfMeasure }}</span>
+                    {{ s.suggestedOrder | num }} <span class="text-2xs font-normal text-ink-500">{{ unit(s.unitOfMeasure) }}</span>
                   </td>
                   <td class="text-end tabular-nums">{{ s.estimatedCost | money }}</td>
                   <td class="text-ink-500">{{ s.supplierName || '—' }}</td>
@@ -102,6 +103,12 @@ export class OrderForecastComponent {
   /** Defaults to next month: this one is already being bought for. */
   protected readonly month = signal(nextMonth());
   protected readonly forecast = loadable<OrderForecast | null>(null);
+
+  /** « pc », « boîte(s) », « ml »: never the code the server stores. */
+  protected unit(code: string): string {
+    const symbol = unitSymbolKey(code);
+    return symbol ? this.translate.instant(symbol) : '';
+  }
 
   constructor() {
     void this.reload();

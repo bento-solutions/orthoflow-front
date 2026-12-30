@@ -10,6 +10,7 @@ import { PatientTreatmentService } from '../../../core/services/patient-treatmen
 import { ScheduleService } from '../../../core/services/schedule.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { SessionBufferService } from '../../../core/voice/session-buffer.service';
+import { VoiceContextService } from '../../../core/voice/voice-context.service';
 import { BufferedEntry, VoiceOrchestratorService } from '../../../core/voice/voice-orchestrator.service';
 import { VoiceSessionService } from '../../../core/voice/voice-session.service';
 import { InvoiceService } from '../../billing/services/invoice.service';
@@ -26,7 +27,7 @@ const entry = (auditId: string, fdi: string, code = 'caries'): BufferedEntry => 
   auditId,
   intent: 'clinical.addFindings',
   entities: { fdi, findings: [{ code }] },
-  preview: `Dent ${fdi} : ${code}`,
+  preview: `Tooth ${fdi} → ${code}`,
   transcript: `dent ${fdi} ${code}`,
   corrections: [],
   at: Date.now(),
@@ -34,7 +35,7 @@ const entry = (auditId: string, fdi: string, code = 'caries'): BufferedEntry => 
 
 const note = (auditId: string): BufferedEntry => ({
   auditId, intent: 'clinical.addNote', entities: { content: 'Patient anxieux' },
-  preview: 'Note : patient anxieux', transcript: 'note patient anxieux', corrections: [], at: Date.now(),
+  preview: 'Note (general): "Patient anxieux"', transcript: 'note patient anxieux', corrections: [], at: Date.now(),
 });
 
 type CommitResult = {
@@ -80,6 +81,7 @@ describe('SessionReviewComponent', () => {
           },
         },
         { provide: VoiceOrchestratorService, useValue: { buffered: () => entries, resetBuffer: vi.fn() } },
+        { provide: VoiceContextService, useValue: { locale: () => 'fr-MA' } },
         { provide: SessionBufferService, useValue: { get: async () => null, clear: vi.fn(async () => undefined) } },
         {
           provide: ToastService,
@@ -112,6 +114,11 @@ describe('SessionReviewComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   const commitArgs = () => commit.mock.calls.at(-1) as [string, string[], string[], string, unknown[]];
+
+  it('lists what was dictated in the language of the doctor, not the audit trail\'s English', () => {
+    const lines = [...fixture.nativeElement.querySelectorAll('.entry-preview')].map((p: Element) => p.textContent);
+    expect(lines).toEqual(['Dent 16 : carie.', 'Dent 26 : fracture.', 'Note : Patient anxieux.']);
+  });
 
   // ── Save sends what was left ticked ─────────────────────────────────
 

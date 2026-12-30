@@ -239,6 +239,9 @@ interface HoverCard {
           @if (!compact() && helpOpen()) {
           <div class="d3-help" [id]="'d3-help-' + keysId">
           <app-chart-keys [closeUp]="!!view.zoomedFdi()" [faces]="closeUpLetters()" [detail]="sidePanel()" [turnable]="true" />
+          </div>
+          }
+          <!-- The model's licence (CC BY 4.0) asks for its author wherever the teeth are shown: never behind a button. -->
           <p class="d3-credit">
             {{ 'DENTAL_3D.ILLUSTRATIVE' | translate }}
             @if (chart().chartType === 'child') { {{ 'DENTAL_3D.ILLUSTRATIVE_CHILD' | translate }} }
@@ -247,15 +250,6 @@ interface HoverCard {
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
             {{ 'DENTAL_3D.ADAPTED' | translate }}
           </p>
-          </div>
-          } @else if (compact()) {
-          <p class="d3-credit">
-            {{ 'DENTAL_3D.ILLUSTRATIVE' | translate }}
-            <a href="https://sketchfab.com/3d-models/permanent-dentition-2f69d7b59c3e4a6a8bcae041bd8e591b" target="_blank" rel="noopener noreferrer" lang="en">“Permanent Dentition”</a>,
-            <span lang="en">University of Dundee</span>,
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
-          </p>
-          }
         </div>
 
         @if (sidePanel() && (!overlayPanel() || selected())) {

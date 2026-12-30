@@ -2,19 +2,19 @@ import { IconComponent } from '../../ui/icon.component';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
-import { VoiceOrchestratorService, BufferedEntry } from '../../../core/voice/voice-orchestrator.service';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { VoiceOrchestratorService, BufferedEntry, PendingConfirmation, pendingSummary, writtenSummary } from '../../../core/voice/voice-orchestrator.service';
 import { VoiceSessionService } from '../../../core/voice/voice-session.service';
 import { VoiceContextService } from '../../../core/voice/voice-context.service';
 import { InputLanguageService } from '../../../core/voice/input-language.service';
 import { INPUT_LANGUAGES } from '../../../core/voice/language-filter';
 import { SpeechFeedbackService } from '../../../core/voice/speech-feedback.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
-import { COMMAND_EXAMPLES, spokenFindingLabel, spokenLanguage } from '../../../core/voice/voice-vocabulary';
+import { COMMAND_EXAMPLES, spokenFindingLabel, spokenLanguage, spokenQuestion } from '../../../core/voice/voice-vocabulary';
 import { entityString, stagedFindingCodes, stagedFindingDetails } from '../../../core/voice/voice-intent.model';
 import { stagedToothFindings } from '../../../core/voice/voice-chart-marks';
 import { findingKind } from '../../../core/voice/clinical-lexicon';
-import { describeFdi } from '../../../core/voice/tooth-lexicon';
+import { isValidFdi } from '../../../core/voice/tooth-lexicon';
 import { Dental3dChartComponent } from '../../../features/dental-3d/dental-3d-chart.component';
 import { DentalChartComponent } from '../../../features/dental-chart/dental-chart.component';
 import { SessionReviewComponent } from '../../../features/patients/session-review/session-review.component';
@@ -43,7 +43,6 @@ export function sessionStatusKey(voice: VoiceOrchestratorService, awake: boolean
 type Phase = 'consent' | 'idle' | 'interrupted' | 'live' | 'review' | 'saved' | 'consultation-review';
 interface ToothGroup {
   fdi: string;
-  description: string;
   entries: BufferedEntry[];
 }
 
@@ -221,7 +220,7 @@ interface ToothGroup {
           <!-- A question outranks everything else on screen. -->
           @if (voice.confirmation(); as pending) {
             <div class="card vs-prompt confirm" role="alert">
-              <p class="vs-prompt-text">{{ pending.preview }}</p>
+              <p class="vs-prompt-text">{{ pendingText(pending) }}</p>
               <div class="vs-actions">
                 <button type="button" class="btn-big positive" (click)="voice.confirmPending()">
                   <app-icon class="mi" name="check" size="1em" />{{ 'VOICE.CONFIRM' | translate }}
@@ -235,12 +234,12 @@ interface ToothGroup {
           }
           @if (voice.clarification(); as question) {
             <div class="card vs-prompt question" role="alert">
-              <p class="vs-prompt-text">{{ question.question }}</p>
+              <p class="vs-prompt-text">{{ questionText(question.question) }}</p>
               @if (question.options.length) {
                 <div class="vs-options">
                   @for (option of question.options; track option.value) {
                     <button type="button" class="vs-option" (click)="voice.answerClarificationOption(option.value)">
-                      {{ option.label }}
+                      {{ optionText(option) }}
                     </button>
                   }
                 </div>
@@ -381,7 +380,7 @@ interface ToothGroup {
                 <li class="vs-tooth" [class.focus]="group.fdi === focusFdi()">
                   <button type="button" class="vs-fdi" (click)="selectTooth(group.fdi)"
                           [attr.aria-label]="'VOICE.TOOTH' | translate: { fdi: group.fdi }"
-                          [title]="group.description">
+                          [title]="'TOOTH_NAME.' + group.fdi | translate">
                     {{ group.fdi }}
                   </button>
                   <ul class="vs-entries">
@@ -398,7 +397,7 @@ interface ToothGroup {
                           }
                         </div>
                         <button type="button" class="icon-btn" (click)="remove(entry)"
-                                [attr.aria-label]="('VOICE.REMOVE' | translate) + ' — ' + entry.preview">
+                                [attr.aria-label]="('VOICE.REMOVE' | translate) + ' — ' + entryText(entry)">
                           <app-icon class="mi" name="close" size="1em" />
                         </button>
                       </li>
@@ -414,13 +413,13 @@ interface ToothGroup {
                 @for (entry of groups().other; track entry.auditId) {
                   <li class="vs-entry">
                     <div class="vs-entry-body">
-                      <p class="vs-entry-text">{{ entry.summary || entry.preview }}</p>
+                      <p class="vs-entry-text">{{ entryText(entry) }}</p>
                       @if (entry.transcript) {
                         <p class="vs-heard">“{{ entry.transcript }}”</p>
                       }
                     </div>
                     <button type="button" class="icon-btn" (click)="remove(entry)"
-                            [attr.aria-label]="('VOICE.REMOVE' | translate) + ' — ' + entry.preview">
+                            [attr.aria-label]="('VOICE.REMOVE' | translate) + ' — ' + entryText(entry)">
                       <app-icon class="mi" name="close" size="1em" />
                     </button>
                   </li>
@@ -655,6 +654,7 @@ export class VoiceSessionPanelComponent {
   showHelp = signal(false);
   typed = '';
 
+  private translate = inject(TranslateService);
   private now = signal(Date.now());
 
   constructor() {
@@ -705,7 +705,7 @@ export class VoiceSessionPanelComponent {
         other.push(entry);
         continue;
       }
-      const group = teeth.get(fdi) ?? { fdi, description: describeFdi(fdi), entries: [] };
+      const group = teeth.get(fdi) ?? { fdi, entries: [] };
       group.entries.push(entry);
       teeth.set(fdi, group);
     }
@@ -714,9 +714,27 @@ export class VoiceSessionPanelComponent {
 
   examples = computed(() => COMMAND_EXAMPLES.map(example => this.language() === 'fr' ? example.fr : example.en));
 
+  /** A dictated line, a held command and a question, each in the doctor's language. */
+  entryText(entry: BufferedEntry): string {
+    return writtenSummary(entry, this.language());
+  }
+
+  pendingText(pending: PendingConfirmation): string {
+    return pendingSummary(pending, this.language());
+  }
+
+  questionText(question: string): string {
+    return spokenQuestion(question, this.language()).text;
+  }
+
+  /** A tooth offered as an answer is named in the interface's language. */
+  optionText(option: { value: string; label: string }): string {
+    return isValidFdi(option.value) ? `${option.value} — ${this.translate.instant('TOOTH_NAME.' + option.value)}` : option.label;
+  }
+
   chipsFor(entry: BufferedEntry): Array<{ label: string; kind: string; suspected: boolean; measure: string }> {
     const codes = stagedFindingCodes(entry.entities);
-    if (codes.length === 0) return [{ label: entry.preview, kind: '', suspected: false, measure: '' }];
+    if (codes.length === 0) return [{ label: this.entryText(entry), kind: '', suspected: false, measure: '' }];
     const said = stagedFindingDetails(entry.entities);
     return codes.map(code => {
       const label = spokenFindingLabel(code, this.language());

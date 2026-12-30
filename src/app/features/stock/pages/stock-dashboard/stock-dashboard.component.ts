@@ -14,7 +14,7 @@ import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { StockService, StockItemRequestPayload } from '../../../../core/services/stock.service';
 import {
   StockItem, StockCategory, Supplier, StockMovement, MovementType,
-  STOCK_CATEGORIES, MOVEMENT_TYPES, SOURCE_TYPE_LABELS, UNIT_OPTIONS, UNIT_SYMBOL_LABELS, stockDelta
+  STOCK_CATEGORIES, MOVEMENT_TYPES, SOURCE_TYPE_LABELS, UNIT_OPTIONS, UNIT_SYMBOL_LABELS, movementNote, stockDelta
 } from '../../../../core/models/stock.model';
 import { RouterLinkActive } from '@angular/router';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
@@ -264,7 +264,7 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                         <span class="font-semibold text-xs text-ink-700">{{ sourceReference(mov) }}</span>
                       </div>
                     </td>
-                    <td class="p-4 text-ink-500 max-w-xs truncate" [title]="mov.notes">{{ mov.notes || '-' }}</td>
+                    <td class="p-4 text-ink-500 max-w-xs truncate" [title]="noteOf(mov)">{{ noteOf(mov) || '-' }}</td>
                   </tr>
                 } @empty {
                   <tr>
@@ -825,6 +825,12 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
     return key ? this.translate.instant(key) : item?.unitSymbol || item?.unit || this.translate.instant('STOCK.UI.UNITS');
   }
 
+  /** A movement's note: the server's own sentences in the person's language, a typed one as it was typed. */
+  protected noteOf(movement: StockMovement): string {
+    const note = movementNote(movement.notes);
+    return note ? this.translate.instant(note.key, note.params) : movement.notes ?? '';
+  }
+
   selectedSupplierId: string | null = null;
 
   // Manual Adjustment Modal
@@ -1214,6 +1220,8 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
       category: this.itemForm.category!,
       unit: this.itemForm.unit || '',
       unitLabel: this.itemForm.unit || this.itemForm.unitLabel || '',
+      unitOfMeasure: this.itemForm.unitOfMeasure,
+      usesPerUnit: this.itemForm.usesPerUnit || 1,
       unitSize: this.itemForm.unitSize!,
       purchasePrice: this.itemForm.purchasePrice!,
       minimumStock: this.itemForm.minimumStock ?? 0,

@@ -56,6 +56,7 @@ import {
   FindingEntity,
   VoiceClarification,
   VoiceCommand,
+  VoiceCommandResult,
   VoiceContextSnapshot,
   VoiceIntent,
   UtteranceEvent,
@@ -192,6 +193,20 @@ export function summaryOf(entry: Pick<BufferedEntry, 'intent' | 'entities' | 'pr
   return entry.summary || spokenConfirmation(entry.intent, entry.entities, language)?.text || entry.preview;
 }
 
+/** The same line for a list the doctor checks and saves: every finding and the whole note, never shortened. */
+export function writtenSummary(entry: Pick<BufferedEntry, 'intent' | 'entities' | 'preview'>, language: SpokenLanguage): string {
+  return spokenConfirmation(entry.intent, entry.entities, language, true)?.text || entry.preview;
+}
+
+/** What a held command is about to do, in the doctor's words where there are some. */
+export function pendingSummary(pending: PendingConfirmation, language: SpokenLanguage): string {
+  // Only ending the consultation carries its own answer; it is asked as it is said.
+  if (pending.onConfirm) return phrase('confirmEnd', language).text;
+  const intent = pending.command.serverIntent;
+  const entities = pending.serverEntities ?? pending.intent.entities;
+  return (intent && spokenConfirmation(intent, entities, language, true)?.text) || pending.preview;
+}
+
 /**
  * Where a consultation takes what the doctor dictates that is not a chart
  * finding — an allergy, a history entry, a plan line, the next appointment, a
@@ -209,6 +224,7 @@ export const INTAKE_COMMANDS: ReadonlySet<string> = new Set([
 
 export interface VoiceOutcome {
   ok: boolean;
+  /** Shown on screen, so in the doctor's language. */
   message: string;
   at: number;
 }
@@ -2492,7 +2508,7 @@ export class VoiceOrchestratorService {
     try {
       const result = await command.execute(intent.entities, snapshot);
 
-      this.outcomeSignal.set({ ok: result.ok, message: result.message, at: Date.now() });
+      this.outcomeSignal.set({ ok: result.ok, message: this.spokenResult(result).text, at: Date.now() });
       this.interpretationSignal.set(result.message);
       if (result.highlightFdi) this.highlightSignal.set(result.highlightFdi);
 
@@ -2526,7 +2542,7 @@ export class VoiceOrchestratorService {
       this.mark(result.ok ? 'acted' : 'unsure', spoken.text, { intent: command.id, fdi: result.highlightFdi ?? null });
       const kind = intentClass(command.id);
       const cue: FeedbackCue = !result.ok ? 'error' : kind === 'view' ? 'view' : kind === 'read' || kind === 'control' ? 'asked' : 'confirm';
-      this.announce(result.ok, result.message, result.quiet ? { text: '', locale: spoken.locale } : spoken, cue,
+      this.announce(result.ok, result.quiet ? spoken.text : result.message, result.quiet ? { text: '', locale: spoken.locale } : spoken, cue,
         result.briefFr || result.briefText ? { brief: this.spokenBrief(result) } : {});
     } catch (error) {
       const message = this.describeFailure(error);
@@ -2581,11 +2597,12 @@ export class VoiceOrchestratorService {
         return;
       }
 
-      const result = pending.command.onServerExecuted
+      const executed: VoiceCommandResult = pending.command.onServerExecuted
         ? pending.command.onServerExecuted(audit, pending.intent.entities, snapshot)
         : { ok: true, message: pending.preview };
+      const result = { ...executed, spokenFr: executed.spokenFr ?? pendingSummary(pending, 'fr') };
 
-      this.outcomeSignal.set({ ok: true, message: result.message, at: Date.now() });
+      this.outcomeSignal.set({ ok: true, message: this.spokenResult(result).text, at: Date.now() });
       this.interpretationSignal.set(result.message);
       if (result.highlightFdi) this.highlightSignal.set(result.highlightFdi);
 
@@ -2997,6 +3014,9 @@ export class VoiceOrchestratorService {
    * Shows an outcome and hands what is to be said to the feedback policy, which
    * decides — from the doctor's level and the kind of thing it is — whether it
    * is spoken, said briefly, sounded as a tone, or only shown.
+   *
+   * What is shown is what is said: `message` is the English line the audit trail
+   * keeps, and is only shown when there are no words in the doctor's language.
    */
   private announce(
     ok: boolean,
@@ -3007,12 +3027,13 @@ export class VoiceOrchestratorService {
   ): void {
     // A replay is silent: what it finds is put in front of the doctor at review, all at once.
     if (this.replay) return;
-    this.outcomeSignal.set({ ok, message, at: Date.now() });
+    const shown = spoken?.text.trim() || message;
+    this.outcomeSignal.set({ ok, message: shown, at: Date.now() });
     // A running session shows every outcome in its own panel, and a toast on
     // top of that covers the chart on a phone.
     if (!this.examinationModeSignal() && !this.sessionService.isActive()) {
-      if (ok) this.toast.success(message);
-      else this.toast.info(message);
+      if (ok) this.toast.success(shown);
+      else this.toast.info(shown);
     }
     const utterance = spoken ?? { text: message, locale: 'en-US' };
     this.policy.deliver(cue, { full: utterance.text.trim() ? utterance : null, brief: options.brief ?? null }, { asked: options.asked });

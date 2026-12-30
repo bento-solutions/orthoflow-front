@@ -7,7 +7,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { VoiceSessionService } from '../../../core/voice/voice-session.service';
-import { VoiceOrchestratorService, BufferedEntry } from '../../../core/voice/voice-orchestrator.service';
+import { VoiceContextService } from '../../../core/voice/voice-context.service';
+import { VoiceOrchestratorService, BufferedEntry, writtenSummary } from '../../../core/voice/voice-orchestrator.service';
+import { spokenLanguage } from '../../../core/voice/voice-vocabulary';
 import { SessionBufferService } from '../../../core/voice/session-buffer.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
@@ -17,8 +19,8 @@ import { PatientTreatmentService } from '../../../core/services/patient-treatmen
 import { ClinicalRecordService } from '../../../core/services/clinical-record.service';
 import { InvoiceService } from '../../billing/services/invoice.service';
 import { entityString, stagedFindingCodes } from '../../../core/voice/voice-intent.model';
-import { findingLabel } from '../../../core/voice/clinical-lexicon';
-import { describeFdi, isValidFdi } from '../../../core/voice/tooth-lexicon';
+import { findingLabel } from '../../../core/clinical/finding-options';
+import { isValidFdi } from '../../../core/voice/tooth-lexicon';
 import { CommitAmendmentDto } from '../../../core/voice/voice-api.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 
@@ -104,10 +106,10 @@ import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
                   <label class="entry-check">
                     <input type="checkbox" [checked]="isIncluded(entry.auditId)"
                            (change)="toggle(entry.auditId)"
-                           [attr.aria-label]="entry.preview" />
+                           [attr.aria-label]="entryText(entry)" />
                   </label>
                   <div class="entry-body">
-                    <p class="entry-preview">{{ entry.preview }}</p>
+                    <p class="entry-preview">{{ entryText(entry) }}</p>
                     @if (entry.transcript) {
                       <p class="entry-heard">“{{ entry.transcript }}”</p>
                     }
@@ -335,6 +337,7 @@ export class SessionReviewComponent implements OnInit {
   private clinical = inject(ClinicalRecordService);
   private invoices = inject(InvoiceService);
   private translate = inject(TranslateService);
+  private context = inject(VoiceContextService);
 
   /** Set when embedded; the route supplies both when standalone. */
   sessionIdInput = input<string | null>(null, { alias: 'sessionId' });
@@ -412,15 +415,20 @@ export class SessionReviewComponent implements OnInit {
     for (const entry of this.included()) {
       const fdi = this.fdiOf(entry) || null;
       if (!fdi) continue;
-      const row = byTooth.get(fdi) ?? { fdi, description: describeFdi(fdi), labels: [] };
+      const row = byTooth.get(fdi) ?? { fdi, description: this.translate.instant(`TOOTH_NAME.${fdi}`), labels: [] };
       for (const code of stagedFindingCodes(entry.entities)) {
-        const label = findingLabel(code);
+        const label = findingLabel(this.translate, code);
         if (!row.labels.includes(label)) row.labels.push(label);
       }
       byTooth.set(fdi, row);
     }
     return [...byTooth.values()].sort((a, b) => a.fdi.localeCompare(b.fdi));
   });
+
+  /** What was dictated, as the doctor reads it: every finding, in their language. */
+  entryText(entry: BufferedEntry): string {
+    return writtenSummary(entry, spokenLanguage(this.context.locale()));
+  }
 
   ngOnInit(): void {
     void this.load();

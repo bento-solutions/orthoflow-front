@@ -7,7 +7,7 @@ import { ApiErrors } from '../../core/services/api-error.service';
 import { PAYMENT_METHODS, PaymentMethod } from '../../core/services/finance-api.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
 import { ToastService } from '../../core/services/toast.service';
-import { Period, periodFor } from '../../core/utils/format';
+import { Period, formatDate, periodFor } from '../../core/utils/format';
 import { loadable } from '../../core/utils/loadable';
 import { CanDirective } from '../../shared/directives/can.directive';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -30,7 +30,8 @@ export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]):
 /**
  * What each doctor would be owed for a period, line by line, before anything is written. The same
  * calculator produces the statement when it is validated, so the figures here are the figures
- * there. The filters narrow what counts (which payment methods, which invoice states); an empty
+ * there. A period already validated shows its statement's own figures and cannot be validated
+ * again. The filters narrow what counts (which payment methods, which invoice states); an empty
  * choice means everything. Invoices with no doctor on them are listed apart and never guessed at.
  */
 @Component({
@@ -76,8 +77,16 @@ export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]):
         <article class="card mb-4">
           <div class="card-head">
             <h2 class="text-lg font-bold text-ink-900">{{ f.practitionerName }}</h2>
-            <button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openValidate(f)">{{ 'RETRO.SIM.VALIDATE' | translate }}</button>
+            @if (!f.statements.length) {
+              <button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openValidate(f)">{{ 'RETRO.SIM.VALIDATE' | translate }}</button>
+            }
           </div>
+          @if (f.statements.length) {
+            <p class="mx-4 mt-3 rounded-md bg-ink-50 p-3 text-sm text-ink-700" role="note">
+              @if (f.validated) { {{ 'RETRO.SIM.IS_VALIDATED' | translate: { number: f.statements[0].number } }} }
+              @else { {{ 'RETRO.SIM.HAS_STATEMENTS' | translate: { list: statementList(f) } }} }
+            </p>
+          }
           <dl class="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-4">
             <div><dt class="text-ink-500">{{ 'RETRO.BASE' | translate }}</dt><dd class="font-semibold tabular-nums">{{ f.base | money }}</dd></div>
             <div><dt class="text-ink-500">{{ 'RETRO.LAB' | translate }}</dt><dd class="font-semibold tabular-nums">−{{ f.labDeduction | money }}</dd></div>
@@ -170,6 +179,12 @@ export class RetroSimulationComponent {
 
   protected money(amount: number): string {
     return this.moneyPipe.transform(amount);
+  }
+
+  /** « RET-2026-00003 (1 mars 2026 → 31 mars 2026) », for each statement already covering part of the period. */
+  protected statementList(f: RetroFigures): string {
+    const day = (value: string) => formatDate(value, 'date', this.translate.currentLang || 'fr');
+    return f.statements.map(s => `${s.number} (${day(s.from)} → ${day(s.to)})`).join(', ');
   }
 
   protected openValidate(f: RetroFigures): void {

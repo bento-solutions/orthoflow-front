@@ -37,8 +37,8 @@ export function matchTerm(request: Pick<BookingRequest, 'phone' | 'lastName'>): 
 /**
  * Appointment requests that came from the public booking page. Nothing is booked until someone
  * confirms: confirming creates the appointment (and the patient, unless an existing one is
- * chosen), then tells the person; declining says why. A request whose time was taken in the
- * meantime is flagged, and confirming it picks another time.
+ * chosen). Either answer says whether a message goes out to the person or staff must call. A
+ * request whose time was taken in the meantime is flagged, and confirming it picks another time.
  */
 @Component({
   selector: 'app-booking-requests',
@@ -205,7 +205,7 @@ export class BookingRequestsComponent {
       return;
     }
     await this.run(async () => {
-      await this.api.confirmBooking(r.id, {
+      const { patientMessage } = await this.api.confirmBooking(r.id, {
         patientId: this.patientChoice() || undefined,
         practitionerId: this.practitionerId() || undefined,
         chairId: this.chairId() || undefined,
@@ -213,7 +213,7 @@ export class BookingRequestsComponent {
         ignoreBlocks: this.ignoreBlocks(),
       });
       this.confirming.set(null);
-      this.toast.success(this.translate.instant('INT.BOOK.CONFIRMED'));
+      this.announce('INT.BOOK.CONFIRMED', patientMessage);
     });
   }
 
@@ -228,10 +228,18 @@ export class BookingRequestsComponent {
       return;
     }
     await this.run(async () => {
-      await this.api.declineBooking(r.id, this.reason().trim());
+      const { patientMessage } = await this.api.declineBooking(r.id, this.reason().trim());
       this.declining.set(null);
-      this.toast.success(this.translate.instant('INT.BOOK.DECLINED'));
+      this.announce('INT.BOOK.DECLINED', patientMessage);
     });
+  }
+
+  /** What was done, then whether the patient hears about it: with no message going out, staff have to call. */
+  private announce(done: string, patientMessage: string | null | undefined): void {
+    const told = patientMessage === 'WHATSAPP' || patientMessage === 'EMAIL';
+    const next = this.translate.instant(told ? `INT.BOOK.TOLD_BY.${patientMessage}` : 'INT.BOOK.NOT_TOLD');
+    // Something is left for staff to do, so it stays long enough to be read.
+    this.toast.success(`${this.translate.instant(done)} ${next}`, told ? undefined : 8000);
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

@@ -22,11 +22,12 @@ import { Treatment } from '../../../../core/models/stock.model';
 import { PermissionService } from '../../../../core/services/permission.service';
 import { PractitionerService } from '../../../../core/services/practitioner.service';
 import { clinicNow } from '../../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 @Component({
   selector: 'app-invoice-create',
   standalone: true,
-  imports: [IconComponent, MoneyPipe, AppDatePipe, TranslateModule, CommonModule, RouterModule, FormsModule, PatientPickerComponent],
+  imports: [LoaderComponent, IconComponent, MoneyPipe, AppDatePipe, TranslateModule, CommonModule, RouterModule, FormsModule, PatientPickerComponent],
   template: `
     <div class="create-invoice-container">
       <header class="page-header">
@@ -56,6 +57,7 @@ import { clinicNow } from '../../../../core/utils/clinic-clock';
             <div class="section-header">
               <h2>{{ 'BILLING.FORM.LINES' | translate }}</h2>
               <div class="header-line-actions">
+                @if (catalogueLoading() || prefilling()) { <app-loader /> }
                 <select class="form-control treatment-select" [ngModel]="selectedTreatmentToAdd()" (ngModelChange)="onAddTreatmentFromCatalog($event)" [attr.aria-label]="'BILLING.FORM.ADD_TREATMENT_DROPDOWN' | translate">
                   <option value="" disabled selected>{{ 'BILLING.FORM.ADD_TREATMENT_DROPDOWN' | translate }}</option>
                   @for (t of treatmentsCatalogue(); track t.id) {
@@ -532,6 +534,9 @@ export class InvoiceCreateComponent implements OnInit {
   private readonly practitioners = inject(PractitionerService, { optional: true });
 
   readonly treatmentsCatalogue = signal<Treatment[]>([]);
+  readonly catalogueLoading = signal(true);
+  /** The lines of a devis or of the plan are on their way. */
+  readonly prefilling = signal(false);
   readonly selectedTreatmentToAdd = signal<string>('');
 
   loading = signal(false);
@@ -596,7 +601,7 @@ export class InvoiceCreateComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.stockService.getTreatments().subscribe(list => this.treatmentsCatalogue.set(list));
+    this.stockService.getTreatments().pipe(finalize(() => this.catalogueLoading.set(false))).subscribe(list => this.treatmentsCatalogue.set(list));
     this.route.queryParams.subscribe(params => {
       if (params['patientId']) {
         const id = params['patientId'];
@@ -614,6 +619,7 @@ export class InvoiceCreateComponent implements OnInit {
 
   /** The accepted lines of the devis not invoiced yet (or those asked for), at the devis's prices. */
   private async prefillFromQuote(quoteId: string, lineIds: string[]): Promise<void> {
+    this.prefilling.set(true);
     try {
       const quote = await this.quoteApi.get(quoteId);
       const wanted = linesToInvoice(quote).filter(l => !lineIds.length || lineIds.includes(l.id));
@@ -631,12 +637,15 @@ export class InvoiceCreateComponent implements OnInit {
       this.calculateTotal();
     } catch {
       this.toast.error(this.translate.instant('QUOTE.LOAD_FAILED'));
+    } finally {
+      this.prefilling.set(false);
     }
   }
 
   /** Treatments from the patient's file, at the catalogue price. */
   private prefillFromTreatments(patientId: string, ids: string[]): void {
-    this.patientTreatments.getPatientTreatments(patientId).subscribe(list => {
+    this.prefilling.set(true);
+    this.patientTreatments.getPatientTreatments(patientId).pipe(finalize(() => this.prefilling.set(false))).subscribe(list => {
       const picked = list.filter(t => t.id && ids.includes(t.id) && t.treatment);
       if (!picked.length) return;
       this.lines.set(picked.map((t, i) => {

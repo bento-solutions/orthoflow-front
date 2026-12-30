@@ -15,6 +15,8 @@ import { FolderTab, FolderTabsComponent } from '../../../../shared/ui/folder-tab
 import { CardHeaderComponent } from '../../../../shared/ui/card-header.component';
 import { BarcodeStripComponent } from '../../../../shared/ui/barcode-strip.component';
 import { PageLabelService } from '../../../../core/services/page-label.service';
+import { finalize } from 'rxjs';
+import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 /** The tab of the treatments that have no type yet. */
 const NO_TYPE_TAB = '__none__';
@@ -32,7 +34,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
 @Component({
   selector: 'app-treatments-list',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, BarcodeStripComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, BarcodeStripComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
@@ -51,7 +53,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
           <div class="min-h-[35rem] pb-4">
             <div class="px-4 pb-1 pt-3.5">
               <app-card-header icon="stethoscope" [title]="'TREATMENTS.CAT.CATALOG' | translate"
-                               [subtitle]="'TREATMENTS.CAT.CATALOG_SUB' | translate: { count: rows().length, risk: atRisk(), target: marginTarget }" />
+                               [subtitle]="'TREATMENTS.CAT.CATALOG_SUB' | translate: { count: rows().length, risk: atRisk(), target: marginTarget }" [loading]="loading()" />
             </div>
             <div class="table-wrap table-plain">
               <div class="table-scroll">
@@ -89,7 +91,9 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                         <td><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
                       </tr>
                     } @empty {
+                      @if (loading()) { <tr><td colspan="7"><app-loader block /></td></tr> } @else {
                       <tr><td colspan="7" class="py-10 text-center text-ink-500">{{ (treatments().length ? "TREATMENTS.CAT.EMPTY_TYPE" : "TREATMENTS.NO_TREATMENTS_CONFIGURED") | translate }}</td></tr>
+                      }
                     }
                   </tbody>
                 </table>
@@ -281,7 +285,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                               </button>
                             </li>
                           } @empty {
-                            <li class="px-3 py-2 text-xs text-ink-500">{{ "TREATMENTS.NGAP_NO_MATCH" | translate }}</li>
+                            @if (actsLoading()) { <li><app-loader block /></li> } @else { <li class="px-3 py-2 text-xs text-ink-500">{{ "TREATMENTS.NGAP_NO_MATCH" | translate }}</li> }
                           }
                         </ul>
                       }
@@ -404,7 +408,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                     }
                   </li>
                 } @empty {
-                  <li class="caption py-2">{{ "TREATMENTS.CAT.NO_TYPES" | translate }}</li>
+                  @if (typesLoading()) { <li><app-loader block /></li> } @else { <li class="caption py-2">{{ "TREATMENTS.CAT.NO_TYPES" | translate }}</li> }
                 }
               </ul>
             </div>
@@ -512,7 +516,7 @@ export class TreatmentsListComponent implements OnInit {
   private readonly langTick = signal(0);
   readonly categoryTabs = computed<FolderTab[]>(() => {
     this.langTick();
-    const tabs: FolderTab[] = [{ value: 'all', label: this.translate.instant('TREATMENTS.CAT.ALL'), count: this.rows().length }];
+    const tabs: FolderTab[] = [{ value: 'all', label: this.translate.instant('TREATMENTS.CAT.ALL'), count: this.loading() ? null : this.rows().length }];
     for (const c of this.categories()) tabs.push({ value: typeKey(c.name), label: c.name, count: this.countOf(c.name) });
     const untyped = this.rows().filter(r => !r.t.category?.trim()).length;
     if (untyped && this.categories().length) tabs.push({ value: NO_TYPE_TAB, label: this.translate.instant('TREATMENTS.CAT.NO_TYPE'), count: untyped });
@@ -528,6 +532,10 @@ export class TreatmentsListComponent implements OnInit {
   // ── The clinic's treatment types ─────────────────────────────────────
 
   readonly categories = signal<TreatmentCategory[]>([]);
+  /** True until the first answer of each list, so none says it is empty before it is known. */
+  readonly loading = signal(true);
+  readonly typesLoading = signal(true);
+  readonly actsLoading = signal(true);
   readonly showTypes = signal(false);
   readonly typeBusy = signal(false);
   readonly renamingId = signal<string | null>(null);
@@ -545,7 +553,7 @@ export class TreatmentsListComponent implements OnInit {
   }
 
   private loadCategories(): void {
-    this.stockService.getTreatmentCategories().subscribe({
+    this.stockService.getTreatmentCategories().pipe(finalize(() => this.typesLoading.set(false))).subscribe({
       next: list => {
         this.categories.set(list);
         // A tab whose type is gone falls back to every treatment.
@@ -627,6 +635,7 @@ export class TreatmentsListComponent implements OnInit {
     effect(() => {
       this.langTick();
       const count = this.treatments().length;
+      if (this.loading()) return;
       untracked(() => this.pageLabel.set(this.translate.instant('TREATMENTS.TITLE') + ',', this, this.translate.instant('TREATMENTS.CAT.IN_CATALOG', { count })));
     });
   }
@@ -697,8 +706,8 @@ export class TreatmentsListComponent implements OnInit {
   }
 
   loadAllData() {
-    this.ngap.acts().subscribe({ next: acts => this.ngapActs.set(acts), error: () => this.ngapActs.set([]) });
-    this.stockService.getTreatments().subscribe(data => this.treatments.set(data));
+    this.ngap.acts().pipe(finalize(() => this.actsLoading.set(false))).subscribe({ next: acts => this.ngapActs.set(acts), error: () => this.ngapActs.set([]) });
+    this.stockService.getTreatments().pipe(finalize(() => this.loading.set(false))).subscribe(data => this.treatments.set(data));
     this.stockService.getStockItems().subscribe(data => this.catalogItems.set(data));
     this.loadCategories();
   }

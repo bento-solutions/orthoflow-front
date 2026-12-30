@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ScheduleService } from '../../../core/services/schedule.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -16,6 +17,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/ui/icon.component';
 import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 import { reportVisits } from './consultation-report.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 export type VisitKind = 'appointment' | 'consultation' | 'note' | 'work';
 
@@ -57,7 +59,7 @@ export function visitTimeline(items: readonly VisitItem[], now = Date.now()): { 
 @Component({
   selector: 'app-visits-tab',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, TranslateModule, AppDatePipe, EmptyStateComponent, IconComponent, StatusPillComponent, ConsultationRecordsComponent],
+  imports: [LoaderComponent, NgTemplateOutlet, FormsModule, TranslateModule, AppDatePipe, EmptyStateComponent, IconComponent, StatusPillComponent, ConsultationRecordsComponent],
   template: `
     <h2 class="sr-only">{{ 'PATIENTS.DOSSIER.TAB.VISITS' | translate }}</h2>
     <div class="vt-head">
@@ -107,6 +109,8 @@ export function visitTimeline(items: readonly VisitItem[], now = Date.now()): { 
       <ol class="vt-list">
         @for (item of timeline().past; track item.key) { <ng-container *ngTemplateOutlet="row; context: { $implicit: item }" /> }
       </ol>
+    } @else if (loading()) {
+      <app-loader block />
     } @else {
       <app-empty-state icon="history" [title]="'PATIENTS.DOSSIER.VISITS.EMPTY' | translate" [text]="'PATIENTS.DOSSIER.VISITS.EMPTY_TEXT' | translate"
         [actionLabel]="canBook() ? ('PATIENTS.DOSSIER.BOOK' | translate) : null" actionIcon="calendar-plus" (action)="book.emit()" />
@@ -173,6 +177,7 @@ export class VisitsTabComponent {
   readonly openLog = output<string>();
 
   private readonly records = inject(ClinicalRecordService);
+  private readonly schedule = inject(ScheduleService);
   private readonly passport = inject(TreatmentPassportService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
@@ -218,6 +223,9 @@ export class VisitsTabComponent {
     }));
     return [...appointments, ...consultations, ...notes, ...work];
   });
+
+  /** Appointments, notes and past work arrive separately; "no visits" is only true once all have. */
+  protected readonly loading = computed(() => !this.schedule.loaded() || this.records.loading() || this.passport.loading());
 
   protected readonly timeline = computed(() => {
     const f = this.filter();

@@ -75,6 +75,15 @@ describe('PatientDocumentsComponent', () => {
     rx = { list: vi.fn(async () => []), templates: vi.fn(async () => []), library: vi.fn(async () => []) };
   });
 
+  it('shows the loader, not "nothing yet", while the lists are on their way', async () => {
+    forms['list'] = vi.fn(() => new Promise(() => undefined));
+    rx['list'] = vi.fn(() => new Promise(() => undefined));
+    await mount();
+    expect(document.querySelector('[aria-labelledby="ins-title"] app-loader')).not.toBeNull();
+    expect(document.querySelector('[aria-labelledby="rx-title"] app-loader')).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/INSURANCE\.NONE_YET|RX\.EMPTY/);
+  });
+
   it('shows the front desk the forms and what the record lacks, without the prescriptions', async () => {
     await mount({ can: ['BILLING_READ', 'BILLING_WRITE'] });
     const text = document.body.textContent!;

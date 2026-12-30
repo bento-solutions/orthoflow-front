@@ -5,7 +5,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StockItem, StockMovement } from '../../../../core/models/stock.model';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
@@ -34,13 +34,13 @@ describe('StockDashboardComponent, in French', () => {
   const createStockItem = vi.fn(() => of(item()));
   const updateStockItem = vi.fn(() => of(item()));
 
-  const mount = async () => {
+  const mount = async (stock: object = {}) => {
     const mocks = screenMocks();
     TestBed.configureTestingModule({
       imports: [StockDashboardComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
-        { provide: StockService, useValue: { getStockItems: () => of([item()]), getAllMovements: () => of(movements), getSuppliers: () => of([]), getCountSessions: () => of([]), createStockItem, updateStockItem } },
+        { provide: StockService, useValue: { getStockItems: () => of([item()]), getAllMovements: () => of(movements), getSuppliers: () => of([]), getCountSessions: () => of([]), createStockItem, updateStockItem, ...stock } },
         { provide: ConfirmDialogService, useValue: { confirm: vi.fn() } },
         { provide: PracticeProfileService, useValue: { currency: signal('MAD') } },
         ...mocks.providers,
@@ -61,6 +61,17 @@ describe('StockDashboardComponent, in French', () => {
     document.body.innerHTML = '';
     createStockItem.mockClear();
     updateStockItem.mockClear();
+  });
+
+  it('shows the loader on each tab while its list is on its way, never "nothing here"', async () => {
+    const waiting = () => NEVER;
+    const fixture = await mount({ getStockItems: waiting, getAllMovements: waiting, getSuppliers: waiting, getCountSessions: waiting });
+    for (const tab of ['catalog', 'movements', 'suppliers', 'reconciliation'] as const) {
+      fixture.componentInstance.activeTab.set(tab);
+      fixture.detectChanges();
+      expect(document.querySelector('app-folder-tabs app-loader'), tab).not.toBeNull();
+      expect(document.body.textContent, tab).not.toMatch(/Aucun/);
+    }
   });
 
   it('names every movement and its origin, and gives each quantity one sign', async () => {

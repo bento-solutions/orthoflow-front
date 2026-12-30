@@ -19,6 +19,8 @@ export class ScheduleService {
 
   appointments = computed(() => this.appointmentsSignal());
   loading = computed(() => this.loadingSignal());
+  /** False until the first list has come back (or failed): an empty agenda before that is one still loading. */
+  readonly loaded = signal(false);
   error = computed(() => this.errorSignal());
   chairs = computed(() => this.chairsSignal());
 
@@ -52,6 +54,7 @@ export class ScheduleService {
           if (!silent) {
             this.loadingSignal.set(false);
           }
+          this.loaded.set(true);
           resolve();
         }))
         .subscribe({

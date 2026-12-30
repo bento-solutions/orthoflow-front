@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, PctPipe } from '../../shared/pipes/money.pipe';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** One band as typed: the open-ended top band has no upper limit. */
 export interface BandRow {
@@ -47,7 +48,7 @@ export function bandProblem(rows: BandRow[]): 'EMPTY' | 'ORDER' | 'RATE' | null 
 @Component({
   selector: 'app-tax-simulation',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, PctPipe],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, PctPipe],
   template: `
     <p class="mb-4 rounded-lg border border-caution-300 bg-caution-50 px-4 py-3 text-sm text-caution-800" role="note">{{ 'ANA.TAX.DISCLAIMER' | translate }}</p>
 
@@ -64,7 +65,9 @@ export function bandProblem(rows: BandRow[]): 'EMPTY' | 'ORDER' | 'RATE' | null 
           @if (configured() && !editing() && canManage()) { <button type="button" class="btn btn-ghost btn-sm" (click)="startEditing()">{{ 'COMMON.EDIT' | translate }}</button> }
         </div>
 
-        @if (configured() && !editing()) {
+        @if (schedule.loading()) {
+          <app-loader block />
+        } @else if (configured() && !editing()) {
           @let s = schedule.data()!;
           <div class="space-y-3 p-4">
             <p class="text-sm text-ink-700"><span class="font-semibold">{{ 'ANA.TAX.SOURCE' | translate }}:</span> {{ s.source }}</p>

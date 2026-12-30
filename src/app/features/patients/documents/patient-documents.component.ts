@@ -19,6 +19,7 @@ import { ModalComponent } from '../../../shared/ui/modal.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { clinicNow } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const STATUS_PILL: Record<InsuranceFormStatus, string> = {
   TO_PRINT: 'pill-attention', PRINTED: 'pill-idle', HANDED_OVER: 'pill-ok', VOID: 'pill-critical',
@@ -59,7 +60,7 @@ export function actLines(acts: readonly ActDraft[]): InsuranceFormLineInput[] {
 @Component({
   selector: 'app-patient-documents',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PrescriptionEditorComponent, ConsultationRecordsComponent, MoneyPipe, AppDatePipe],
+  imports: [LoaderComponent, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PrescriptionEditorComponent, ConsultationRecordsComponent, MoneyPipe, AppDatePipe],
   template: `
     <div class="space-y-6">
       @if (canForms() && has('forms')) {
@@ -88,7 +89,9 @@ export function actLines(acts: readonly ActDraft[]): InsuranceFormLineInput[] {
             </div>
           }
 
-          @if (forms().length === 0) {
+          @if (formsLoading() && !forms().length) {
+            <app-loader block />
+          } @else if (forms().length === 0) {
             <p class="text-sm text-ink-500">{{ 'INSURANCE.NONE_YET' | translate }}</p>
           } @else {
             <ul class="divide-y divide-ink-100">
@@ -150,7 +153,9 @@ export function actLines(acts: readonly ActDraft[]): InsuranceFormLineInput[] {
               <button type="button" class="btn btn-primary btn-sm" (click)="writing.set(true)"><app-icon name="plus" [size]="14" /> {{ 'RX.NEW' | translate }}</button>
             }
           </header>
-          @if (prescriptions().length === 0) {
+          @if (prescriptionsLoading() && !prescriptions().length) {
+            <app-loader block />
+          } @else if (prescriptions().length === 0) {
             <p class="text-sm text-ink-500">{{ 'RX.EMPTY' | translate }}</p>
           } @else {
             <ul class="divide-y divide-ink-100">
@@ -254,6 +259,8 @@ export class PatientDocumentsComponent {
   protected readonly preview = signal<InsuranceFormPreview | null>(null);
   protected readonly forms = signal<InsuranceForm[]>([]);
   protected readonly prescriptions = signal<Prescription[]>([]);
+  protected readonly formsLoading = signal(true);
+  protected readonly prescriptionsLoading = signal(true);
   protected readonly writing = signal(false);
 
   protected readonly newForm = signal(false);
@@ -298,6 +305,8 @@ export class PatientDocumentsComponent {
       this.forms.set(forms);
     } catch (e) {
       this.errors.report(e);
+    } finally {
+      this.formsLoading.set(false);
     }
   }
 
@@ -306,6 +315,8 @@ export class PatientDocumentsComponent {
       this.prescriptions.set(await this.rx$.list(this.patientId()));
     } catch (e) {
       this.errors.report(e);
+    } finally {
+      this.prescriptionsLoading.set(false);
     }
   }
 

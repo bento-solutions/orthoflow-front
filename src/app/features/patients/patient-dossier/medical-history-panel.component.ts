@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * The medical history, edited rarely and read always: allergies, conditions, medications and the
@@ -18,7 +19,7 @@ import { ModalComponent } from '../../../shared/ui/modal.component';
 @Component({
   selector: 'app-medical-history-panel',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, ModalComponent, AppDatePipe],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, ModalComponent, AppDatePipe],
   template: `
     <app-modal [open]="open()" placement="side" size="md" [title]="'PATIENTS.DOSSIER.MEDICAL_HISTORY' | translate" (closed)="closed.emit()">
       <div class="space-y-6">
@@ -76,6 +77,8 @@ import { ModalComponent } from '../../../shared/ui/modal.component';
                 </li>
               }
             </ul>
+          } @else if (records.alertsState() === 'loading') {
+            <app-loader block />
           } @else if (!allergyForm()) {
             <p class="text-sm text-ink-500">{{ 'ALERTS.NO_ALLERGIES' | translate }}</p>
           }
@@ -133,13 +136,15 @@ import { ModalComponent } from '../../../shared/ui/modal.component';
                 </li>
               }
             </ul>
+          } @else if (records.alertsState() === 'loading') {
+            <app-loader block />
           } @else if (!historyForm()) {
             <p class="text-sm text-ink-500">{{ 'PATIENTS.DOSSIER.NO_MEDICAL_HISTORY' | translate }}</p>
           }
         </section>
 
         <!-- Asked, and nothing to report: said once, so the strip can say so instead of "not asked". -->
-        @if (canWrite() && (reviewedOn() || records.alertsState() !== 'alerts')) {
+        @if (canWrite() && records.alertsState() !== 'loading' && (reviewedOn() || records.alertsState() !== 'alerts')) {
           <section class="rounded-lg border border-dashed border-ink-300 p-3">
             @if (reviewedOn(); as date) {
               <p class="text-sm text-ink-600">{{ 'ALERTS.REVIEWED_ON' | translate: { date: (date | appDate) } }}</p>

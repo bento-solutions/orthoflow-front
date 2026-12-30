@@ -8,6 +8,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { QrScannerComponent } from '../../shared/ui/qr-scanner.component';
 import { CycleCreateRequest, SterilizationHandoff } from './sterilization-handoff.service';
 import { ItemActionsComponent, stateTone } from './item-actions.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Adds `item` to the front of `basket`, or moves it there if it is already in: scanning the same label twice is one item. */
 export function addToBasket(basket: readonly SterilItem[], item: SterilItem): SterilItem[] {
@@ -28,7 +29,7 @@ export function loadableItems(basket: readonly SterilItem[]): SterilItem[] {
 @Component({
   selector: 'app-scan',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, QrScannerComponent, ItemActionsComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, QrScannerComponent, ItemActionsComponent],
   template: `
     <div class="grid gap-5 lg:grid-cols-[22rem_1fr]">
       <section class="card card-pad space-y-3">
@@ -51,6 +52,7 @@ export function loadableItems(basket: readonly SterilItem[]): SterilItem[] {
             @if (basket().length) { <button type="button" class="btn btn-ghost btn-sm" (click)="basket.set([])">{{ 'STER.SCAN.CLEAR' | translate }}</button> }
           </span>
         </div>
+        @if (busy()) { <app-loader block /> }
         <ul class="space-y-2" aria-live="polite">
           @for (i of basket(); track i.id) {
             <li class="card p-4">

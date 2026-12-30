@@ -23,6 +23,7 @@ import { findingLabel } from '../../../core/clinical/finding-options';
 import { isValidFdi } from '../../../core/voice/tooth-lexicon';
 import { CommitAmendmentDto } from '../../../core/voice/voice-api.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * Where a dictated examination becomes part of the record — or doesn't.
@@ -47,7 +48,7 @@ import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-session-review',
   standalone: true,
-  imports: [AppDatePipe, CommonModule, FormsModule, TranslateModule, MoneyPipe],
+  imports: [LoaderComponent, AppDatePipe, CommonModule, FormsModule, TranslateModule, MoneyPipe],
   template: `
     <div class="review" [class.embedded]="embedded()">
       <header class="review-header">
@@ -97,7 +98,9 @@ import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
           <h2>{{ 'VOICE.REVIEW_DICTATED' | translate }}</h2>
           <p class="panel-hint">{{ 'VOICE.REVIEW_DICTATED_HINT' | translate }}</p>
 
-          @if (entries().length === 0) {
+          @if (loading()) {
+            <app-loader block />
+          } @else if (entries().length === 0) {
             <p class="empty">{{ 'VOICE.REVIEW_EMPTY' | translate }}</p>
           } @else {
             <ul class="entry-list">
@@ -221,7 +224,9 @@ import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
           </div>
           <p class="panel-hint">{{ 'VOICE.REVIEW_REPORT_HINT' | translate }}</p>
 
-          @if (narrativeError()) {
+          @if (regenerating()) {
+            <app-loader block label="VOICE.REVIEW_GENERATING" />
+          } @else if (narrativeError()) {
             <p class="narrative-unavailable">
               {{ 'VOICE.REVIEW_REPORT_UNAVAILABLE' | translate: { reason: narrativeError() } }}
             </p>
@@ -434,6 +439,8 @@ export class SessionReviewComponent implements OnInit {
     void this.load();
   }
 
+  protected readonly loading = signal(true);
+
   private async load(): Promise<void> {
     // The in-memory buffer is authoritative when review was reached by ending
     // a session. IndexedDB is the fallback for a reload or a resumed review.
@@ -444,6 +451,7 @@ export class SessionReviewComponent implements OnInit {
       const stored = await this.buffer.get(this.sessionId);
       this.entriesSignal.set(stored?.commands ?? []);
     }
+    this.loading.set(false);
 
     this.narrativeText = this.sessions.narrative() ?? '';
     if (!this.narrativeText && !this.sessions.narrativeError()) {

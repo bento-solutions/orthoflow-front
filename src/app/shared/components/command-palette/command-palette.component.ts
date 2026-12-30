@@ -9,11 +9,12 @@ import { LanguageService } from '../../../core/services/language.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { PatientDirectoryApi } from '../../../features/patients/patient-directory-api.service';
 import { DialogDirective } from '../../ui/dialog.directive';
+import { LoaderComponent } from '../../ui/loader.component';
 
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, TranslateModule, DialogDirective],
+  imports: [LoaderComponent, IconComponent, CommonModule, FormsModule, TranslateModule, DialogDirective],
   template: `
     @if (registry.isOpen()) {
       <div class="palette-backdrop" (click)="close()">
@@ -46,7 +47,7 @@ import { DialogDirective } from '../../ui/dialog.directive';
           </div>
 
           @if (grouped().length === 0) {
-            <div class="palette-empty">{{ 'CMD.EMPTY' | translate }}</div>
+            @if (searching()) { <app-loader block /> } @else { <div class="palette-empty">{{ 'CMD.EMPTY' | translate }}</div> }
           } @else {
             <div class="palette-results" id="palette-results" role="listbox" [attr.aria-label]="'CMD.TITLE' | translate">
               @for (group of grouped(); track group.category) {
@@ -212,8 +213,10 @@ export class CommandPaletteComponent implements AfterViewChecked {
       untracked(() => {
         if (!open || q.length < 2 || !this.permissions.can('PATIENT_READ')) {
           this.patientHits.set([]);
+          this.searching.set(false);
           return;
         }
+        this.searching.set(true);
         pause = setTimeout(() => void this.searchPatients(q), 250);
       });
       onCleanup(() => clearTimeout(pause));
@@ -235,6 +238,8 @@ export class CommandPaletteComponent implements AfterViewChecked {
       }
     } catch {
       this.patientHits.set([]);
+    } finally {
+      if (this.query().trim() === q) this.searching.set(false);
     }
   }
 
@@ -244,6 +249,7 @@ export class CommandPaletteComponent implements AfterViewChecked {
 
   /** Patients whose name, phone or code matches what is typed, found on the server a moment after typing stops. */
   private readonly patientHits = signal<Command[]>([]);
+  protected readonly searching = signal(false);
 
   /** A label in the language of the screen: a translation key is translated, a plain label is shown as written. */
   labelOf(cmd: Command): string {

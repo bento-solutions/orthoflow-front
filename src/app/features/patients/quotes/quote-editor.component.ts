@@ -12,6 +12,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { QuoteDraftLine, QuotePrefill, blankLine, fromQuote, lineFromCatalogue, lineProblem, lineTotal, toInput, totals } from './quote-logic';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * Writing a devis: acts from the catalogue (code, label and price filled in) or free lines, the
@@ -21,7 +22,7 @@ import { QuoteDraftLine, QuotePrefill, blankLine, fromQuote, lineFromCatalogue, 
 @Component({
   selector: 'app-quote-editor',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent],
   template: `
     <app-modal [open]="isOpen()" [title]="(editing() ? 'QUOTE.EDIT_TITLE' : 'QUOTE.NEW_TITLE') | translate: { number: editing()?.quoteNumber ?? '' }"
                size="xl" [dismissable]="!busy()" (closed)="close()">
@@ -78,6 +79,7 @@ import { QuoteDraftLine, QuotePrefill, blankLine, fromQuote, lineFromCatalogue, 
               <option value="">{{ 'QUOTE.ADD_FROM_CATALOGUE' | translate }}</option>
               @for (t of catalogue(); track t.id) { <option [value]="t.id">{{ t.name }}{{ t.basePrice != null ? ' · ' + (t.basePrice | money) : '' }}</option> }
             </select>
+            @if (catalogueLoading()) { <app-loader /> }
             <button type="button" class="btn btn-secondary btn-sm" (click)="addLine()"><app-icon name="plus" [size]="14" /> {{ 'QUOTE.ADD_FREE_LINE' | translate }}</button>
           </div>
         </fieldset>
@@ -215,12 +217,16 @@ export class QuoteEditorComponent {
     }
   }
 
+  protected readonly catalogueLoading = signal(false);
+
   private show(): void {
     this.isOpen.set(true);
     if (!this.catalogue().length) {
+      this.catalogueLoading.set(true);
       void firstValueFrom(this.stock.getTreatments())
         .then(list => this.catalogue.set(list.filter(t => t.active !== false).sort((a, b) => a.name.localeCompare(b.name))))
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => this.catalogueLoading.set(false));
     }
   }
 }

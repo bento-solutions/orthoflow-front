@@ -11,6 +11,7 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { clinicDate } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** One saved consultation or dictated examination, as the patient file keeps it. */
 export interface ReportVisit {
@@ -59,7 +60,7 @@ export function reportVisits(notes: readonly ClinicalNote[]): ReportVisit[] {
 @Component({
   selector: 'app-consultation-report',
   standalone: true,
-  imports: [IconComponent, AppDatePipe, TranslateModule],
+  imports: [LoaderComponent, IconComponent, AppDatePipe, TranslateModule],
   template: `
     <section class="cr" aria-labelledby="cr-title">
       <header class="cr-head">
@@ -113,6 +114,8 @@ export function reportVisits(notes: readonly ClinicalNote[]): ReportVisit[] {
             </button>
           </footer>
         }
+      } @else if (loading()) {
+        <app-loader block />
       } @else {
         <p class="cr-empty">{{ 'PATIENTS.DOSSIER.REPORT.EMPTY' | translate }}</p>
       }
@@ -143,6 +146,7 @@ export function reportVisits(notes: readonly ClinicalNote[]): ReportVisit[] {
 })
 export class ConsultationReportComponent {
   readonly notes = input.required<readonly ClinicalNote[]>();
+  readonly loading = input(false);
   readonly patient = input<Patient | null>(null);
   /** Opens the consultation's log: what was said, beside what was understood and validated. */
   readonly openLog = output<string>();

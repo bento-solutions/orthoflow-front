@@ -10,7 +10,7 @@ import { PageLabelService } from '../../../../core/services/page-label.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, finalize, takeUntil } from 'rxjs';
 import { StockService, StockItemRequestPayload } from '../../../../core/services/stock.service';
 import {
   StockItem, StockCategory, Supplier, StockMovement, MovementType,
@@ -20,11 +20,12 @@ import { RouterLinkActive } from '@angular/router';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DialogDirective } from '../../../../shared/ui/dialog.directive';
+import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 @Component({
   selector: 'app-stock-dashboard',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
@@ -46,13 +47,13 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
         <div class="min-h-[35rem] pb-4">
           <div class="px-4 pt-3.5">
             <app-card-header icon="box" [title]="'STOCK.INV.STOCK' | translate"
-                             [subtitle]="'STOCK.INV.STOCK_SUB' | translate: { count: kpiTotalItems(), low: kpiLowStock() + kpiOutOfStock() }" />
+                             [subtitle]="'STOCK.INV.STOCK_SUB' | translate: { count: kpiTotalItems(), low: kpiLowStock() + kpiOutOfStock() }" [loading]="itemsLoading()" />
           </div>
           <section class="flex flex-wrap gap-x-8 gap-y-2 px-5 pt-3">
-            <div><p class="panel-figure">{{ kpiTotalItems() }}</p><p class="caption mt-0.5">{{ "STOCK.TOTAL_ITEMS" | translate }}</p></div>
-            <div><p class="panel-figure" [class.text-critical-700]="kpiOutOfStock() > 0">{{ kpiOutOfStock() }}</p><p class="caption mt-0.5">{{ "STOCK.OUT_OF_STOCK" | translate }}</p></div>
-            <div><p class="panel-figure" [class.text-critical-700]="kpiLowStock() > 0">{{ kpiLowStock() }}</p><p class="caption mt-0.5">{{ "STOCK.LOW_STOCK" | translate }}</p></div>
-            <div><p class="panel-figure">{{ kpiValuation() | money }}</p><p class="caption mt-0.5">{{ "STOCK.VALUATION" | translate }}</p></div>
+            <div><p class="panel-figure">{{ itemsLoading() ? '–' : kpiTotalItems() }}</p><p class="caption mt-0.5">{{ "STOCK.TOTAL_ITEMS" | translate }}</p></div>
+            <div><p class="panel-figure" [class.text-critical-700]="kpiOutOfStock() > 0">{{ itemsLoading() ? '–' : kpiOutOfStock() }}</p><p class="caption mt-0.5">{{ "STOCK.OUT_OF_STOCK" | translate }}</p></div>
+            <div><p class="panel-figure" [class.text-critical-700]="kpiLowStock() > 0">{{ itemsLoading() ? '–' : kpiLowStock() }}</p><p class="caption mt-0.5">{{ "STOCK.LOW_STOCK" | translate }}</p></div>
+            <div><p class="panel-figure">{{ itemsLoading() ? '–' : (kpiValuation() | money) }}</p><p class="caption mt-0.5">{{ "STOCK.VALUATION" | translate }}</p></div>
           </section>
 
           <!-- Filters & Search Bar -->
@@ -164,9 +165,11 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                     </td>
                   </tr>
                 } @empty {
+                  @if (itemsLoading()) { <tr><td colspan="7"><app-loader block /></td></tr> } @else {
                   <tr>
                     <td colspan="7" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_ITEMS' | translate }}</td>
                   </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -267,9 +270,11 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                     <td class="p-4 text-ink-500 max-w-xs truncate" [title]="noteOf(mov)">{{ noteOf(mov) || '-' }}</td>
                   </tr>
                 } @empty {
+                  @if (movementsLoading()) { <tr><td colspan="8"><app-loader block /></td></tr> } @else {
                   <tr>
                     <td colspan="8" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_MOVES' | translate }}</td>
                   </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -323,9 +328,11 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                     </td>
                   </tr>
                 } @empty {
+                  @if (suppliersLoading()) { <tr><td colspan="6"><app-loader block /></td></tr> } @else {
                   <tr>
                     <td colspan="6" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_SUPPLIERS' | translate }}</td>
                   </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -337,7 +344,9 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
         <!-- Physical Count & Reconciliation Tab (BR08) -->
         <div class="space-y-6">
           
-          @if (activeCountSession()) {
+          @if (countsLoading()) {
+            <app-loader block class="min-h-[35rem]" />
+          } @else if (activeCountSession()) {
             
             <!-- Active Count Session Form -->
             <div class="card overflow-hidden animate-fade-in">
@@ -514,7 +523,7 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
       <!-- What left the shelves lately, and for what. -->
       @if (activeTab() === 'catalog') {
         <section class="card px-4 pb-4 pt-3.5 xl:mt-[2.625rem]">
-          <app-card-header icon="clipboard" [title]="'STOCK.INV.LOG' | translate" [subtitle]="'STOCK.INV.LOG_SUB' | translate: { count: consumptionLog().length }">
+          <app-card-header icon="clipboard" [title]="'STOCK.INV.LOG' | translate" [subtitle]="'STOCK.INV.LOG_SUB' | translate: { count: consumptionLog().length }" [loading]="movementsLoading()">
             <button type="button" class="icon-circle" (click)="activeTab.set('movements')" [attr.aria-label]="'STOCK.MOVEMENTS' | translate" [title]="'STOCK.MOVEMENTS' | translate"><app-icon name="arrow-up-right" [size]="15" class="rtl:-scale-x-100" /></button>
           </app-card-header>
           <ul class="mt-3">
@@ -528,7 +537,7 @@ import { DialogDirective } from '../../../../shared/ui/dialog.directive';
                 <span class="shrink-0 text-sm font-medium">{{ signed(delta(mov)) }} <span class="text-ink-500">{{ unitOf(mov.stockItem) }}</span></span>
               </li>
             } @empty {
-              <li class="caption px-1 py-2">{{ 'STOCK.UI.NO_MOVES' | translate }}</li>
+              @if (movementsLoading()) { <li><app-loader block /></li> } @else { <li class="caption px-1 py-2">{{ 'STOCK.UI.NO_MOVES' | translate }}</li> }
             }
           </ul>
         </section>
@@ -761,6 +770,11 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   readonly activeTab = signal<'catalog' | 'movements' | 'suppliers' | 'reconciliation'>('catalog');
 
   // Data Signals
+  /** True until the first answer of each list, so none says it is empty before it is known. */
+  readonly itemsLoading = signal(true);
+  readonly movementsLoading = signal(true);
+  readonly suppliersLoading = signal(true);
+  readonly countsLoading = signal(true);
   readonly items = signal<StockItem[]>([]);
   readonly movements = signal<StockMovement[]>([]);
   readonly suppliers = signal<Supplier[]>([]);
@@ -872,8 +886,8 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
     this.langTick();
     const t = (key: string) => this.translate.instant(key);
     return [
-      { value: 'catalog', label: t('STOCK.INV.ALL'), count: this.kpiTotalItems() },
-      { value: 'low', label: t('STOCK.LOW_STOCK'), count: this.kpiLowStock() + this.kpiOutOfStock() },
+      { value: 'catalog', label: t('STOCK.INV.ALL'), count: this.itemsLoading() ? null : this.kpiTotalItems() },
+      { value: 'low', label: t('STOCK.LOW_STOCK'), count: this.itemsLoading() ? null : this.kpiLowStock() + this.kpiOutOfStock() },
       { value: 'movements', label: t('STOCK.MOVEMENTS') },
       { value: 'suppliers', label: t('STOCK.SUPPLIER') },
       { value: 'reconciliation', label: t('STOCK.RECONCILIATION') },
@@ -914,6 +928,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
     effect(() => {
       this.langTick();
       const count = this.kpiTotalItems();
+      if (this.itemsLoading()) return;
       untracked(() => this.pageLabel.set(this.translate.instant('STOCK.TITLE') + ',', this, this.translate.instant('STOCK.INV.MATERIALS', { count })));
     });
   }
@@ -950,7 +965,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   loadAllData() {
     this.reloadCatalog();
     this.reloadMovements();
-    this.stockService.getSuppliers().subscribe(data => this.suppliers.set(data));
+    this.stockService.getSuppliers().pipe(finalize(() => this.suppliersLoading.set(false))).subscribe(data => this.suppliers.set(data));
     this.loadReconciliationData();
   }
 
@@ -961,7 +976,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
       category: this.catalogCategory() !== 'ALL' ? this.catalogCategory() : undefined,
       sortBy: this.catalogSortBy(),
       sortDir: this.catalogSortDir(),
-    }).subscribe(data => this.items.set(data));
+    }).pipe(finalize(() => this.itemsLoading.set(false))).subscribe(data => this.items.set(data));
   }
 
   /** Fetches movements using current movements sort/filter signals. */
@@ -971,7 +986,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
       movementType: this.movType() !== 'ALL' ? this.movType() : undefined,
       sortBy: this.movSortBy(),
       sortDir: this.movSortDir(),
-    }).subscribe(data => this.movements.set(data));
+    }).pipe(finalize(() => this.movementsLoading.set(false))).subscribe(data => this.movements.set(data));
   }
 
   // ── Sort helpers ───────────────────────────────────────────────────────────
@@ -1043,7 +1058,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   }
 
   loadReconciliationData() {
-    this.stockService.getCountSessions().subscribe(data => {
+    this.stockService.getCountSessions().pipe(finalize(() => this.countsLoading.set(false))).subscribe(data => {
       const sorted = (data || []).sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
       this.countSessions.set(sorted);
 

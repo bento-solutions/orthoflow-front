@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { NgapAct, NgapService } from '../../../../core/services/ngap.service';
@@ -47,6 +47,21 @@ describe('TreatmentsListComponent — NGAP act', () => {
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       ],
     });
+  });
+
+  it('shows the loader, not an empty catalogue, until the server answers', async () => {
+    const reply = new Subject<never[]>();
+    vi.spyOn(TestBed.inject(StockService), 'getTreatments').mockReturnValue(reply as never);
+    const fixture = await open();
+    const table = (fixture.nativeElement as HTMLElement).querySelector('tbody')!;
+    expect(table.querySelector('app-loader')).not.toBeNull();
+    expect(table.textContent).not.toContain('TREATMENTS.NO_TREATMENTS_CONFIGURED');
+
+    reply.next([]);
+    reply.complete();
+    await settle(fixture);
+    expect(table.querySelector('app-loader')).toBeNull();
+    expect(table.textContent).toContain('TREATMENTS.NO_TREATMENTS_CONFIGURED');
   });
 
   it('shows the act and its cotation on the catalogue row, and nothing for a treatment without one', async () => {

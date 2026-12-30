@@ -6,6 +6,7 @@ import { ApiErrors } from '../../core/services/api-error.service';
 import { SterilItem, SterilizationApi, TraceEntry } from '../../core/services/sterilization-api.service';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Entries grouped by calendar day, newest day first, so a long history reads as days rather than a wall of rows. */
 export function byDay(entries: readonly TraceEntry[]): { day: string; entries: TraceEntry[] }[] {
@@ -25,7 +26,7 @@ export function byDay(entries: readonly TraceEntry[]): { day: string; entries: T
 @Component({
   selector: 'app-sterilization-trace',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, PatientPickerComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, PatientPickerComponent],
   template: `
     <div class="mb-5 flex flex-wrap items-end gap-3">
       <div class="seg" role="group" [attr.aria-label]="'STER.TABS.TRACE' | translate">
@@ -64,7 +65,7 @@ export function byDay(entries: readonly TraceEntry[]): { day: string; entries: T
             </ul>
           </section>
         } @empty {
-          @if (!loading()) { <p class="py-8 text-center text-ink-500">{{ 'STER.TRACE.EMPTY' | translate }}</p> }
+          @if (loading()) { <app-loader block /> } @else { <p class="py-8 text-center text-ink-500">{{ 'STER.TRACE.EMPTY' | translate }}</p> }
         }
       </div>
     }

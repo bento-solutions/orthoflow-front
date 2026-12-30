@@ -14,6 +14,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { QuoteEditorComponent } from './quote-editor.component';
 import { QuotePrefill } from './quote-logic';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const PILL: Record<QuoteState, string> = {
   DRAFT: 'pill-idle', SENT: 'pill-active', ACCEPTED: 'pill-done', REFUSED: 'pill-critical', CANCELLED: 'pill-idle', EXPIRED: 'pill-attention',
@@ -28,7 +29,7 @@ const PILL: Record<QuoteState, string> = {
   selector: 'app-patient-quotes',
   standalone: true,
   host: { class: 'block mb-6' },
-  imports: [FormsModule, TranslateModule, AppDatePipe, MoneyPipe, IconComponent, ModalComponent, QuoteEditorComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, AppDatePipe, MoneyPipe, IconComponent, ModalComponent, QuoteEditorComponent],
   template: `
     <section class="space-y-3" aria-labelledby="pq-title">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -103,7 +104,8 @@ const PILL: Record<QuoteState, string> = {
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="8" class="py-6 text-center text-ink-500">{{ 'QUOTE.EMPTY' | translate }}</td></tr>
+              @if (loading()) { <tr><td colspan="8"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="8" class="py-6 text-center text-ink-500">{{ 'QUOTE.EMPTY' | translate }}</td></tr> }
             }
           </tbody>
         </table>
@@ -157,6 +159,7 @@ export class PatientQuotesComponent {
   readonly patientId = input.required<string>();
   readonly quotes = input<Quote[]>([]);
   /** A devis to start from (the plan's "Créer un devis"): opened as soon as it arrives. */
+  readonly loading = input(false);
   readonly prefill = input<QuotePrefill | null>(null);
   readonly prefillUsed = output<void>();
   /** Something changed (a devis, or treatments planned from one): the parent reloads. */

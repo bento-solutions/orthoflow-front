@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, filter, map, switchMap, takeUntil } from 'rxjs';
+import { Subject, filter, finalize, map, switchMap, takeUntil } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
@@ -209,6 +209,7 @@ export function patientState(status: string | null | undefined, treatments: read
               [notes]="clinicalRecordService.notes()"
               [treatments]="patientTreatments()"
               [quotes]="patientQuotes()"
+              [treatmentsLoading]="treatmentsLoading()"
               [staged]="stagedFindings()"
               [focusFdi]="voiceFocusFdi()"
               [selected]="selectedToothForTreatments()"
@@ -237,7 +238,7 @@ export function patientState(status: string | null | undefined, treatments: read
           @case ('billing') {
             <h2 class="sr-only">{{ 'PATIENTS.DOSSIER.TAB.BILLING' | translate }}</h2>
             <div class="space-y-6">
-              <app-patient-quotes [patientId]="patient.id" [quotes]="patientQuotes()" [prefill]="quotePrefill()"
+              <app-patient-quotes [patientId]="patient.id" [quotes]="patientQuotes()" [loading]="quotesLoading()" [prefill]="quotePrefill()"
                 (prefillUsed)="quotePrefill.set(null)" (changed)="loadPatientQuotes(patient.id); loadPatientTreatments(patient.id); loadPatientBilling(patient.id)" />
               <app-patient-account [patientId]="patient.id" />
               <app-patient-documents [patientId]="patient.id" [patientName]="patient.firstName + ' ' + patient.lastName" [sections]="['forms']" />
@@ -491,6 +492,9 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
   patientInvoices = signal<Invoice[]>([]);
   patientTreatments = signal<PatientTreatment[]>([]);
   patientQuotes = signal<Quote[]>([]);
+  /** True from opening a file until its list has come back. */
+  readonly treatmentsLoading = signal(true);
+  readonly quotesLoading = signal(true);
   /** The devis the plan's "Créer un devis" asked for, waiting for the Facturation tab to open it. */
   readonly quotePrefill = signal<QuotePrefill | null>(null);
   readonly pendingQuotes = computed(() => this.patientQuotes().filter(isPending).length);
@@ -542,6 +546,9 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
           this.chartService.loadChart(patient.id, patient.dateOfBirth);
           this.loadPatientBilling(patient.id);
           this.patientQuotes.set([]);
+          this.quotesLoading.set(true);
+          this.patientTreatments.set([]);
+          this.treatmentsLoading.set(true);
           this.loadPatientQuotes(patient.id);
           this.loadPatientTreatments(patient.id);
           this.clinicalRecordService.refresh(patient.id);
@@ -582,7 +589,7 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
 
   loadPatientQuotes(patientId: string) {
     if (!this.canBilling()) return;
-    this.quoteApi.list(patientId).then(list => this.patientQuotes.set(list), () => undefined);
+    this.quoteApi.list(patientId).then(list => this.patientQuotes.set(list), () => undefined).finally(() => this.quotesLoading.set(false));
   }
 
   /** "Créer un devis" on the plan: the devis is written in the Facturation tab, where it lives. */
@@ -605,7 +612,7 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
   }
 
   loadPatientTreatments(patientId: string) {
-    this.patientTreatmentService.getPatientTreatments(patientId).subscribe(list => this.patientTreatments.set(list));
+    this.patientTreatmentService.getPatientTreatments(patientId).pipe(finalize(() => this.treatmentsLoading.set(false))).subscribe(list => this.patientTreatments.set(list));
   }
 
   onToothSelected3D(toothId: string | null) {

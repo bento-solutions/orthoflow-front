@@ -46,6 +46,7 @@ interface ToothGroup {
         @defer (on viewport; prefetch on idle) {
           <app-dental-3d-chart
             [chart]="c"
+            [recordLoading]="records.loading()"
             [findings]="findings()"
             [treatments]="treatments()"
             [staged]="staged()"
@@ -185,7 +186,7 @@ interface ToothGroup {
       </section>
     </div>
 
-    <app-assigned-treatments class="mt-4 block" [patientId]="patient().id" [treatments]="treatments()" [quotes]="quotes()" (changed)="treatmentsChanged.emit()" />
+    <app-assigned-treatments class="mt-4 block" [patientId]="patient().id" [treatments]="treatments()" [loading]="treatmentsLoading()" [quotes]="quotes()" (changed)="treatmentsChanged.emit()" />
 
     <section class="card mt-4 p-5">
       <app-gum-status [patientId]="patient().id" [patientName]="patient().firstName + ' ' + patient().lastName" [patientBirthDate]="patient().dateOfBirth ?? null" />
@@ -244,6 +245,7 @@ export class ChartPlanTabComponent {
   readonly findings = input<ToothFinding[]>([]);
   readonly notes = input<readonly ClinicalNote[]>([]);
   readonly treatments = input<PatientTreatment[]>([]);
+  readonly treatmentsLoading = input(false);
   readonly staged = input<readonly StagedFinding[]>([]);
   readonly focusFdi = input<string | null>(null);
   readonly selected = model<string | null>(null);
@@ -252,7 +254,7 @@ export class ChartPlanTabComponent {
   /** "Créer un devis": the dossier opens the devis form, in the Facturation tab, with these lines. */
   readonly createQuote = output<QuotePrefill>();
 
-  private readonly records = inject(ClinicalRecordService);
+  protected readonly records = inject(ClinicalRecordService);
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   private readonly permissions = inject(PermissionService);

@@ -306,7 +306,9 @@ interface HoverCard {
                   </div>
                 </section>
               } @empty {
+                @if (recordLoading()) { <app-loader block /> } @else {
                 <p class="d3-hint">{{ 'DENTAL_3D.NOTHING_RECORDED' | translate }}</p>
+                }
               }
               @if (gums().length) {
                 <section class="d3-block">
@@ -342,6 +344,8 @@ export class Dental3dChartComponent {
    * where a tap only tells the assistant what "that tooth" means.
    */
   readonly sidePanel = input(true);
+  /** The patient's record is still on its way: the summary must not say the mouth is empty yet. */
+  readonly recordLoading = input(false);
   /**
    * The consultation cockpit's stage: the chart fills the height it is given, the
    * keyboard legend and the view names go (voice and the toolbar's icons still

@@ -138,7 +138,7 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
     </div>
 
     <!-- The last visit, in full. Earlier ones are on Visits. -->
-    <app-consultation-report [notes]="notes()" [patient]="patient()" (openLog)="openLog.emit($event)" />
+    <app-consultation-report [notes]="notes()" [loading]="records.loading()" [patient]="patient()" (openLog)="openLog.emit($event)" />
   `,
   styles: [`
     :host { display: block; }

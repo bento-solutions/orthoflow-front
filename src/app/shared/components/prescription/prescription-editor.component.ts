@@ -8,6 +8,7 @@ import {
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../ui/icon.component';
 import { ModalComponent } from '../../ui/modal.component';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /** A line as the form edits it: every field a string, so an empty input is '' rather than null. */
 export interface LineDraft {
@@ -47,12 +48,12 @@ type Source = { kind: 'template'; template: PrescriptionTemplate } | { kind: 'li
 @Component({
   selector: 'app-prescription-editor',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <app-modal [open]="open()" [title]="'RX.NEW_TITLE' | translate: { name: patientName() }" size="lg" [dismissable]="!busy()" (closed)="close()">
       <div class="space-y-4">
         <label class="field">
-          <span class="label">{{ 'RX.START_FROM' | translate }}</span>
+          <span class="label">{{ 'RX.START_FROM' | translate }}@if (sourcesLoading()) { <app-loader class="ms-2" /> }</span>
           <select class="select" [ngModel]="sourceKey()" (ngModelChange)="pick($event)" name="source">
             <option value="">{{ 'RX.BLANK' | translate }}</option>
             @if (templates().length) {
@@ -195,13 +196,18 @@ export class PrescriptionEditorComponent {
     this.acknowledged.set(false);
   }
 
+  protected readonly sourcesLoading = signal(false);
+
   private async loadSources(): Promise<void> {
+    this.sourcesLoading.set(!this.library().length);
     try {
       const [templates, library] = await Promise.all([this.api.templates(), this.api.library()]);
       this.templates.set(templates);
       this.library.set(library.filter(e => !e.adopted));
     } catch (e) {
       this.errors.report(e);
+    } finally {
+      this.sourcesLoading.set(false);
     }
   }
 

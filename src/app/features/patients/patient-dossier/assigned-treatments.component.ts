@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import type { Quote, QuoteLine } from '../../../core/services/quote-api.service';
@@ -16,6 +17,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * The treatments assigned to the patient, with their progress, and the form that assigns one
@@ -24,7 +26,7 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 @Component({
   selector: 'app-assigned-treatments',
   standalone: true,
-  imports: [FormsModule, TranslateModule, AppDatePipe, EmptyStateComponent, IconComponent, ModalComponent, StatusPillComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, AppDatePipe, EmptyStateComponent, IconComponent, ModalComponent, StatusPillComponent],
   template: `
     <section class="card p-5" aria-labelledby="at-title">
       <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -87,6 +89,8 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
             </li>
           }
         </ul>
+      } @else if (loading()) {
+        <app-loader block />
       } @else {
         <app-empty-state icon="activity" [compact]="true" [title]="'PATIENTS.DOSSIER.UI.NO_TREATMENTS' | translate"
           [text]="'PATIENTS.DOSSIER.EMPTY.TREATMENTS' | translate"
@@ -98,7 +102,7 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
                [title]="(editing() ? 'PATIENTS.DOSSIER.UI.EDIT_ASSIGNMENT' : 'PATIENTS.DOSSIER.UI.NEW_ASSIGNMENT') | translate" (closed)="close()">
       <form id="assign-form" class="grid gap-4 sm:grid-cols-2" (ngSubmit)="save()">
         <label class="field sm:col-span-2">
-          <span class="label label-required">{{ 'PATIENTS.DOSSIER.UI.TREATMENT_SETUP' | translate }}</span>
+          <span class="label label-required">{{ 'PATIENTS.DOSSIER.UI.TREATMENT_SETUP' | translate }}@if (catalogueLoading()) { <app-loader class="ms-2" /> }</span>
           <select class="select" name="treatment" required [(ngModel)]="form.treatmentId" (ngModelChange)="onTreatmentPicked($event)" [disabled]="!!editing()">
             <option value="" disabled>{{ 'PATIENTS.DOSSIER.UI.CHOOSE_TREATMENT' | translate }}</option>
             @for (t of catalogue(); track t.id) { <option [value]="t.id">{{ t.name }} ({{ t.code }})</option> }
@@ -223,7 +227,10 @@ export class AssignedTreatmentsComponent {
       : { patientId: this.patientId(), treatmentIds: pt.id };
     void this.router.navigate(['/billing/invoices/create'], { queryParams });
   }
+  /** The parent's list is still on its way. */
+  readonly loading = input(false);
   protected readonly catalogue = signal<Treatment[]>([]);
+  protected readonly catalogueLoading = signal(false);
   protected readonly stock = signal<StockItem[]>([]);
   protected readonly modal = signal(false);
   protected readonly editing = signal<PatientTreatment | null>(null);
@@ -281,7 +288,8 @@ export class AssignedTreatmentsComponent {
   private loadCatalogues(): void {
     if (this.loaded) return;
     this.loaded = true;
-    this.stockService.getTreatments().subscribe(list => this.catalogue.set(list));
+    this.catalogueLoading.set(true);
+    this.stockService.getTreatments().pipe(finalize(() => this.catalogueLoading.set(false))).subscribe(list => this.catalogue.set(list));
     this.stockService.getStockItems().subscribe(list => this.stock.set(list));
   }
 

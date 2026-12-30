@@ -3,10 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AnnouncerService } from '../../core/services/announcer.service';
-import { Subject, debounceTime, distinctUntilChanged, firstValueFrom, switchMap } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, firstValueFrom, switchMap, tap } from 'rxjs';
 import { api } from '../../core/api/url';
 import type { Wire } from '../../core/api/wire';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LoaderComponent } from './loader.component';
 
 export interface PickedPatient {
   id: string;
@@ -27,7 +28,7 @@ let nextId = 1;
 @Component({
   selector: 'app-patient-picker',
   standalone: true,
-  imports: [FormsModule, TranslateModule],
+  imports: [LoaderComponent, FormsModule, TranslateModule],
   template: `
     <div class="relative">
       @if (value(); as picked) {
@@ -43,6 +44,7 @@ let nextId = 1;
           [attr.aria-label]="label() || ('COMMON.PATIENTS' | translate)"
           [placeholder]="'COMMON.SEARCH_PATIENT' | translate" [ngModel]="term()" (ngModelChange)="type($event)"
           (focus)="open.set(results().length > 0)" (keydown)="onKeydown($event)" />
+        @if (searching()) { <span class="pointer-events-none absolute inset-y-0 end-9 flex items-center text-ink-500"><app-loader /></span> }
         @if (open()) {
           <ul [id]="listId" role="listbox" [attr.aria-label]="'COMMON.PATIENTS' | translate" class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-ink-200 bg-surface py-1 shadow-lg">
             @for (r of results(); track r.id; let i = $index) {
@@ -68,6 +70,7 @@ export class PatientPickerComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly term = signal('');
   protected readonly results = signal<Row[]>([]);
+  protected readonly searching = signal(false);
   protected readonly open = signal(false);
   protected readonly active = signal(0);
   protected readonly listId = `patient-picker-${nextId++}`;
@@ -82,10 +85,12 @@ export class PatientPickerComponent {
       .pipe(
         debounceTime(250),
         distinctUntilChanged(),
+        tap(term => this.searching.set(term.trim().length >= 2)),
         switchMap(term => (term.trim().length < 2 ? Promise.resolve<Page>({ content: [] }) : firstValueFrom(this.http.get<Page>(api('/patients/list'), { params: { search: term.trim(), size: 8 } })).catch(() => ({ content: [] as Row[] })))),
         takeUntilDestroyed(),
       )
       .subscribe(page => {
+        this.searching.set(false);
         this.results.set(page.content);
         this.active.set(0);
         this.open.set(this.term().trim().length >= 2);

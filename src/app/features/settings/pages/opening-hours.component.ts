@@ -4,6 +4,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../../core/services/api-error.service';
 import { PracticeProfileService } from '../../../core/services/practice-profile.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 export interface DayForm {
   weekday: number;
@@ -43,7 +44,7 @@ const hhmm = (t: string | null | undefined): string => (t ?? '').slice(0, 5);
 @Component({
   selector: 'app-opening-hours',
   standalone: true,
-  imports: [FormsModule, TranslateModule],
+  imports: [LoaderComponent, FormsModule, TranslateModule],
   template: `
     <section class="card card-pad">
       <h2 class="mb-1 text-lg font-bold text-ink-900">{{ 'SET.HOURS.TITLE' | translate }}</h2>
@@ -68,7 +69,7 @@ const hhmm = (t: string | null | undefined): string => (t ?? '').slice(0, 5);
               @if (problem(d); as p) {
                 <tr><td colspan="6" class="error-text" role="alert">{{ 'SET.HOURS.DAYS.' + d.weekday | translate }}: {{ p | translate }}</td></tr>
               }
-            }
+            } @empty { @if (loading()) { <tr><td colspan="6"><app-loader block /></td></tr> } }
           </tbody>
         </table>
       </div></div>
@@ -85,6 +86,7 @@ export class OpeningHoursComponent {
   private readonly toast = inject(ToastService);
 
   protected readonly days = signal<DayForm[]>([]);
+  protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly valid = computed(() => this.days().length === 7 && this.days().every(d => dayProblem(d) === null));
   protected readonly problem = dayProblem;
@@ -92,7 +94,7 @@ export class OpeningHoursComponent {
   constructor() {
     this.profile.openingHours().then(week => this.days.set(week.days.map(d => ({
       weekday: d.weekday, closed: d.closed, open: hhmm(d.openTime), close: hhmm(d.closeTime), breakStart: hhmm(d.breakStart), breakEnd: hhmm(d.breakEnd),
-    })))).catch(error => this.errors.report(error));
+    })))).catch(error => this.errors.report(error)).finally(() => this.loading.set(false));
   }
 
   protected patch(index: number, change: Partial<DayForm>): void {

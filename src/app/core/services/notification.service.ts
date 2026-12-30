@@ -46,6 +46,7 @@ export class NotificationService {
 
   readonly unread = signal(0);
   readonly items = signal<Notification[]>([]);
+  readonly loading = signal(false);
 
   constructor() {
     effect(() => {
@@ -78,11 +79,14 @@ export class NotificationService {
   }
 
   async load(): Promise<void> {
+    this.loading.set(true);
     try {
       this.items.set(await firstValueFrom(this.http.get<Notification[]>(api('/notifications'), { params: { limit: 30 } })));
       await this.refreshCount();
     } catch {
       /* keep what is shown */
+    } finally {
+      this.loading.set(false);
     }
   }
 

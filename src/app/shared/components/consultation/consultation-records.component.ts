@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConsultationAudioPlayerComponent } from './consultation-audio-player.component';
 import { ConsultationLogComponent } from './consultation-log.component';
 import { AppDatePipe } from '../../pipes/app-date.pipe';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /** How long a consultation lasted, in whole minutes, from its recording or else from its start and end. */
 export function consultationMinutes(c: Pick<ConsultationDto, 'audio' | 'startedAt' | 'endedAt'>): number | null {
@@ -28,7 +29,7 @@ export function consultationMinutes(c: Pick<ConsultationDto, 'audio' | 'startedA
 @Component({
   selector: 'app-consultation-records',
   standalone: true,
-  imports: [IconComponent, AppDatePipe, TranslateModule, ConsultationAudioPlayerComponent, ConsultationLogComponent],
+  imports: [LoaderComponent, IconComponent, AppDatePipe, TranslateModule, ConsultationAudioPlayerComponent, ConsultationLogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (c.available()) {
@@ -37,7 +38,9 @@ export function consultationMinutes(c: Pick<ConsultationDto, 'audio' | 'startedA
           <h2 id="consultations-title" class="section-title !mb-0">{{ 'CONSULTATION.DOCS_TITLE' | translate }}</h2>
           <p class="text-sm text-ink-600">{{ 'CONSULTATION.DOCS_HINT' | translate }}</p>
         </header>
-        @if (consultations().length === 0) {
+        @if (loading() && !consultations().length) {
+          <app-loader block />
+        } @else if (consultations().length === 0) {
           <p class="text-sm text-ink-500">{{ 'CONSULTATION.DOCS_EMPTY' | translate }}</p>
         } @else {
           <ul class="divide-y divide-ink-100">
@@ -90,6 +93,7 @@ export class ConsultationRecordsComponent {
   protected readonly all = signal<ConsultationDto[]>([]);
   /** Saved ones and those waiting to be validated; one still recording is the dossier's, not a document yet. */
   protected readonly consultations = computed(() => this.all().filter(item => item.status === 'COMPLETED' || item.status === 'REVIEW'));
+  protected readonly loading = signal(true);
   protected readonly openLog = signal<string | null>(null);
 
   constructor() {
@@ -109,6 +113,8 @@ export class ConsultationRecordsComponent {
       if (this.patientId() === patientId) this.all.set(list ?? []);
     } catch {
       this.all.set([]);
+    } finally {
+      if (this.patientId() === patientId) this.loading.set(false);
     }
   }
 

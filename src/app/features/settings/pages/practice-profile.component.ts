@@ -8,6 +8,7 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { formState } from '../../../core/utils/form-state';
 import { missingForDocuments, profileFieldLabels } from '../../../core/utils/profile-fields';
 import { IconComponent } from '../../../shared/ui/icon.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type Form = {
   name: string; legalName: string; ice: string; taxId: string; patente: string; rc: string; cnssNumber: string; rib: string; inpe: string;
@@ -34,8 +35,9 @@ const fromProfile = (p: Partial<Record<keyof Form, string | number | undefined>>
 @Component({
   selector: 'app-practice-profile',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent],
   template: `
+    @if (loading()) { <div class="card card-pad"><app-loader block class="min-h-[24rem]" /></div> } @else {
     <form class="space-y-6" (ngSubmit)="save()">
       @if (documentGaps().length) {
         <div class="flex items-start gap-3 rounded-lg border border-caution-200 bg-caution-50 px-4 py-3 text-sm text-caution-800" role="status">
@@ -128,6 +130,7 @@ const fromProfile = (p: Partial<Record<keyof Form, string | number | undefined>>
         <button type="submit" class="btn btn-primary" [disabled]="saving() || !f.value().name.trim()">{{ 'COMMON.SAVE' | translate }}</button>
       </div>
     </form>
+    }
   `,
 })
 export class PracticeProfileComponent {
@@ -140,6 +143,7 @@ export class PracticeProfileComponent {
   protected readonly currencies = CURRENCIES;
   protected readonly timezones = TIMEZONES;
   protected readonly f = formState<Form>(fromProfile({}));
+  protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   /** What each kind of legal document still needs, from what is typed now, before the server refuses one. */
   protected readonly documentGaps = computed(() => {
@@ -156,7 +160,7 @@ export class PracticeProfileComponent {
       if (p) {
         this.f.reset(fromProfile(p));
       }
-    });
+    }).finally(() => this.loading.set(false));
   }
 
   protected async save(): Promise<void> {

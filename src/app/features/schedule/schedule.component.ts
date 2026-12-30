@@ -23,13 +23,14 @@ import { DialogDirective } from '../../shared/ui/dialog.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { clinicDate, clinicIso, clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
 
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [PageHeaderComponent, IconComponent, AppDatePipe, DialogDirective, CommonModule, RouterModule, TranslateModule, ReactiveFormsModule, FormsModule, PatientPickerComponent],
+  imports: [LoaderComponent, PageHeaderComponent, IconComponent, AppDatePipe, DialogDirective, CommonModule, RouterModule, TranslateModule, ReactiveFormsModule, FormsModule, PatientPickerComponent],
   template: `
     <div class="schedule-container" [class.rtl]="translate.currentLang === 'ar'">
       <app-page-header />
@@ -85,7 +86,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       </ul>
 
       <div class="calendar-body" [attr.data-color-by]="colorBy()">
-        @switch (view()) {
+        @switch (scheduleService.loaded() ? view() : 'loading') {
+          @case ('loading') { <app-loader block class="min-h-[50vh]" [size]="72" /> }
           @case ('month') {
             <div class="month-view">
               <div class="weekday-header">

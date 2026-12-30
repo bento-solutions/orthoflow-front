@@ -10,6 +10,7 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { ToastService } from '../../../core/services/toast.service';
 import { formState } from '../../../core/utils/form-state';
 import { IconComponent } from '../../../shared/ui/icon.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type Settings = Wire<'BookingSettings'>;
 type Purpose = 'BOOKING' | 'REGISTRATION' | 'SURVEY';
@@ -23,8 +24,9 @@ const PURPOSES: Purpose[] = ['BOOKING', 'REGISTRATION'];
 @Component({
   selector: 'app-booking-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent],
   template: `
+    @if (loading()) { <div class="card card-pad"><app-loader block class="min-h-[16rem]" /></div> } @else {
     <form class="card card-pad space-y-4" (ngSubmit)="save()">
       <div>
         <h2 class="text-lg font-bold text-ink-900">{{ 'SET.BOOKING.TITLE' | translate }}</h2>
@@ -50,6 +52,7 @@ const PURPOSES: Purpose[] = ['BOOKING', 'REGISTRATION'];
       </label>
       <div class="flex justify-end"><button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'COMMON.SAVE' | translate }}</button></div>
     </form>
+    }
 
     <section class="card mt-6">
       <div class="card-head"><div>
@@ -61,6 +64,7 @@ const PURPOSES: Purpose[] = ['BOOKING', 'REGISTRATION'];
           <li class="flex flex-wrap items-center gap-3 px-5 py-3">
             <span class="w-40 text-sm font-semibold text-ink-800">{{ 'SET.BOOKING.PURPOSE.' + p | translate }}</span>
             <input class="input mono min-w-0 flex-1" readonly [value]="links()[p] ?? ''" [attr.aria-label]="'SET.BOOKING.PURPOSE.' + p | translate" (focus)="$any($event.target).select()" />
+            @if (linksLoading() && !links()[p]) { <app-loader /> }
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="!links()[p]" (click)="copy(p)"><app-icon name="copy" [size]="14" /> {{ 'SET.USERS.COPY' | translate }}</button>
             <button type="button" class="btn btn-ghost btn-sm" (click)="rotate(p)"><app-icon name="refresh" [size]="14" /> {{ 'SET.BOOKING.ROTATE' | translate }}</button>
           </li>
@@ -80,13 +84,15 @@ export class BookingSettingsComponent {
   protected readonly purposes = PURPOSES;
   protected readonly f = formState<Settings>({ enabled: false, leadTimeHours: 0, maxDaysAhead: 60, slotStepMinutes: 30, autoConfirm: false });
   protected readonly links = signal<Partial<Record<Purpose, string>>>({});
+  protected readonly loading = signal(true);
+  protected readonly linksLoading = signal(true);
   protected readonly saving = signal(false);
 
   constructor() {
-    firstValueFrom(this.http.get<Settings>(api('/booking/settings'))).then(s => this.f.reset(s)).catch(e => this.errors.report(e));
-    for (const p of PURPOSES) {
-      firstValueFrom(this.http.get<{ url: string }>(api(`/public-links/shared/${p}`))).then(r => this.links.update(l => ({ ...l, [p]: r.url }))).catch(() => undefined);
-    }
+    firstValueFrom(this.http.get<Settings>(api('/booking/settings'))).then(s => this.f.reset(s)).catch(e => this.errors.report(e)).finally(() => this.loading.set(false));
+    void Promise.all(PURPOSES.map(p =>
+      firstValueFrom(this.http.get<{ url: string }>(api(`/public-links/shared/${p}`))).then(r => this.links.update(l => ({ ...l, [p]: r.url }))).catch(() => undefined),
+    )).then(() => this.linksLoading.set(false));
   }
 
   protected async save(): Promise<void> {

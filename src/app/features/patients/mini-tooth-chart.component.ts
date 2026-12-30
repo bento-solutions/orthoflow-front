@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { DentalChartApiService, ToothStateResponse } from '../../core/services/dental-chart-api.service';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 // FDI numbering, as seen facing the patient.
 const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -26,8 +27,9 @@ function markOf(status: string | undefined): Mark {
 @Component({
   selector: 'app-mini-tooth-chart',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [LoaderComponent, TranslateModule],
   template: `
+    @if (loading()) { <app-loader block class="min-h-[7.5rem]" /> } @else {
     <div class="space-y-3.5" role="img" [attr.aria-label]="summary()">
       @for (row of rows(); track $index; let lower = $last) {
         <div class="flex justify-between">
@@ -40,6 +42,7 @@ function markOf(status: string | undefined): Mark {
         </div>
       }
     </div>
+    }
     <ul class="mt-4 flex gap-5 text-2xs text-ink-600">
       <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-ink-900"></span>{{ 'PAT.PANEL.TREATED' | translate }}</li>
       <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full border-[1.5px] border-ember"></span>{{ 'PAT.PANEL.TO_TREAT' | translate }}</li>
@@ -62,12 +65,13 @@ export class MiniToothChartComponent {
   readonly patientId = input.required<string>();
   private readonly api = inject(DentalChartApiService);
   private readonly teeth = signal<ToothStateResponse[]>([]);
+  protected readonly loading = signal(true);
 
   constructor() {
     effect((onCleanup) => {
       const id = this.patientId();
-      untracked(() => this.teeth.set([]));
-      const sub = this.api.getChart(id, 'adult').subscribe({ next: (c) => this.teeth.set(c.teeth ?? []), error: () => this.teeth.set([]) });
+      untracked(() => { this.teeth.set([]); this.loading.set(true); });
+      const sub = this.api.getChart(id, 'adult').subscribe({ next: (c) => { this.teeth.set(c.teeth ?? []); this.loading.set(false); }, error: () => { this.teeth.set([]); this.loading.set(false); } });
       onCleanup(() => sub.unsubscribe());
     });
   }

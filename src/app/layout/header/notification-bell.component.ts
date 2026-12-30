@@ -6,6 +6,7 @@ import { pollEvery } from '../../core/services/live-refresh';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicIso, clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type Tone = 'critical' | 'calendar' | 'money' | 'neutral';
 
@@ -43,7 +44,7 @@ type Group = { key: 'TODAY' | 'YESTERDAY' | 'EARLIER'; items: Notification[] };
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [AppDatePipe, TranslateModule, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, TranslateModule, IconComponent],
   template: `
     <div class="relative">
       <button type="button" class="btn btn-ghost btn-icon relative" (click)="toggle()" aria-haspopup="dialog" [attr.aria-expanded]="open()"
@@ -99,11 +100,13 @@ type Group = { key: 'TODAY' | 'YESTERDAY' | 'EARLIER'; items: Notification[] };
                 }
               </ul>
             } @empty {
+              @if (notifications.loading() && !notifications.items().length) { <app-loader block /> } @else {
               <div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
                 <span class="icon-circle h-11 w-11"><app-icon name="bell" [size]="18" /></span>
                 <p class="text-base font-medium text-ink-900">{{ (unreadOnly() ? 'NOTIF.ALL_READ' : 'COMMON.NO_NOTIFICATIONS') | translate }}</p>
                 <p class="caption max-w-[16rem]">{{ 'NOTIF.EMPTY_HINT' | translate }}</p>
               </div>
+              }
             }
           </div>
         </div>

@@ -7590,7 +7590,9 @@ export interface components {
             /** Format: uuid */
             practitionerId?: string;
             /** Format: date-time */
-            startsAt: string;
+            startsAt?: string;
+            /** Format: date-time */
+            startsAtLocal?: string;
             website?: string;
         };
         DirectBookResponse: {
@@ -10589,7 +10591,9 @@ export interface components {
             practitionerId?: string;
             source?: string;
             /** Format: date-time */
-            startsAt: string;
+            startsAt?: string;
+            /** Format: date-time */
+            startsAtLocal?: string;
             website?: string;
         };
         SummarizeSessionRequest: {

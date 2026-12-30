@@ -6,7 +6,6 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { DirectBookResult, IntakeApi, PublicBookingInfo } from '../../core/services/intake-api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { isoDate } from '../../core/utils/format';
-import { zonedIso } from '../../core/utils/zoned';
 import { PublicShellComponent, useClinicLanguage } from './public-shell.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
@@ -29,11 +28,6 @@ export const COUNTRY_CODES = [
 /** The appointment type's name in the visitor's language, falling back to French. */
 export function typeName(type: Pick<PublicType, 'nameFr' | 'nameEn' | 'nameAr'>, lang: string): string {
   return (lang === 'ar' ? type.nameAr : lang === 'en' ? type.nameEn : type.nameFr) || type.nameFr;
-}
-
-/** A day and a free time as a moment the server reads the way the patient clicked it. */
-export function slotMoment(day: string, time: string, timeZone: string | null | undefined): string {
-  return timeZone ? zonedIso(day, time, timeZone) : `${day}T${time}:00`;
 }
 
 /** Normalizes a phone number and country dial code to strict E.164, or null when invalid. */
@@ -394,7 +388,9 @@ export class PublicBookingComponent {
       const payload = {
         appointmentTypeId: type.id,
         practitionerId: this.practitionerId() || undefined,
-        startsAt: slotMoment(slot.day, slot.time, info.timeZone),
+        // The time as shown, on the clinic's clock. Never an offset worked out here: a phone with
+        // out-of-date time-zone rules would book 10:00 as 09:00.
+        startsAtLocal: `${slot.day}T${slot.time}:00`,
         fullName: this.fullName().trim(),
         phone: e164,
         countryCode: this.countryCode(),

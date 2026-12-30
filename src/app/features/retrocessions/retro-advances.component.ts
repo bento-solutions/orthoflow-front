@@ -12,6 +12,7 @@ import { CanDirective } from '../../shared/directives/can.directive';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
+import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /**
@@ -38,7 +39,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
               <td class="font-semibold">{{ a.practitionerName }}@if (a.notes) { <span class="block text-xs font-normal text-ink-500">{{ a.notes }}</span> }</td>
               <td class="cell-num">{{ a.amount | money }}</td>
               <td class="cell-num font-semibold" [class.text-ink-500]="a.outstanding === 0">{{ a.outstanding | money }}</td>
-              <td>{{ a.method || '—' }}</td>
+              <td>{{ methodLabel(a.method) | translate }}</td>
               <td class="cell-actions">
                 @if (a.outstanding === a.amount) {
                   <button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-ghost btn-icon" (click)="remove(a)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + a.practitionerName"><app-icon name="trash" [size]="16" /></button>
@@ -59,9 +60,12 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
             <select class="select" name="doctor" required [ngModel]="form.value().practitionerId" (ngModelChange)="form.set('practitionerId', $event)">
               <option value="">—</option>@for (p of practitioners.active(); track p.id) { <option [value]="p.id">{{ p.displayName }}</option> }
             </select></label>
-          <label class="field"><span class="label label-required">{{ 'ACC.FORM.AMOUNT' | translate }}</span><input class="input" type="number" min="0.01" step="0.01" name="amount" required [ngModel]="form.value().amount || null" (ngModelChange)="form.set('amount', +$event || 0)" /></label>
+          <label class="field"><span class="label label-required">{{ 'RETRO.AMOUNT_PAID' | translate }}</span><input class="input" type="number" min="0.01" step="0.01" name="amount" required [ngModel]="form.value().amount || null" (ngModelChange)="form.set('amount', +$event || 0)" /></label>
           <label class="field"><span class="label">{{ 'ACC.FORM.DATE' | translate }}</span><input class="input" type="date" name="date" [ngModel]="form.value().advanceDate" (ngModelChange)="form.set('advanceDate', $event)" /></label>
-          <label class="field"><span class="label">{{ 'ACC.FORM.METHOD' | translate }}</span><input class="input" name="method" maxlength="40" [ngModel]="form.value().method" (ngModelChange)="form.set('method', $event)" /></label>
+          <label class="field"><span class="label">{{ 'ACC.FORM.METHOD' | translate }}</span>
+            <select class="select" name="method" [ngModel]="form.value().method" (ngModelChange)="form.set('method', $event)">
+              <option value="">—</option>@for (m of methods; track m) { <option [value]="m">{{ 'BILLING.METHODS.' + m | translate }}</option> }
+            </select></label>
         </div>
         <label class="field"><span class="label">{{ 'COMMON.NOTES' | translate }}</span><textarea class="textarea" rows="2" name="notes" [ngModel]="form.value().notes" (ngModelChange)="form.set('notes', $event)"></textarea></label>
       </form>
@@ -79,6 +83,8 @@ export class RetroAdvancesComponent {
   private readonly translate = inject(TranslateService);
   protected readonly practitioners = inject(PractitionerService);
 
+  protected readonly methods = PAYOUT_METHODS;
+  protected readonly methodLabel = payoutMethodLabel;
   protected readonly advances = loadable<RetroAdvance[]>([]);
   protected readonly busy = signal(false);
   protected readonly adding = signal(false);

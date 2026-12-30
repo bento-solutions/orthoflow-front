@@ -3159,7 +3159,7 @@
       "TEST_QUEUED": "Test message queued. Follow it in the history.",
       "REMINDERS": "Automatic reminders",
       "APPT": "Remind patients the day before",
-      "APPT_HINT": "The patient can reply 1 to confirm or 2 to cancel: the appointment updates itself.",
+      "APPT_HINT": "The patient can reply 1 to confirm, 2 if they will be late or want to move it, 3 to cancel: the appointment updates itself.",
       "SEND_HOUR": "Send at",
       "APPT_DAYS": "Send the reminder (days before the visit)",
       "APPT_DAYS_HINT": "0 = the morning of the visit, 1 = the day before",
@@ -3339,6 +3339,7 @@
   },
   "RETRO": {
     "SUBTITLE": "What the practice pays each doctor: simulation, validated statements, rules and advances.",
+    "AMOUNT_PAID": "Amount paid out",
     "TABS": {
       "SIMULATION": "Simulation",
       "STATEMENTS": "Statements",

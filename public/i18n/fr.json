@@ -3159,7 +3159,7 @@
       "TEST_QUEUED": "Message d'essai mis en file. Suivez-le dans l'historique.",
       "REMINDERS": "Rappels automatiques",
       "APPT": "Rappeler les rendez-vous la veille",
-      "APPT_HINT": "Le patient peut répondre 1 pour confirmer ou 2 pour annuler : le rendez-vous est mis à jour tout seul.",
+      "APPT_HINT": "Le patient peut répondre 1 pour confirmer, 2 s'il sera en retard ou veut décaler, 3 pour annuler : le rendez-vous est mis à jour tout seul.",
       "SEND_HOUR": "Heure d'envoi",
       "APPT_DAYS": "Envoyer le rappel (jours avant le rendez-vous)",
       "APPT_DAYS_HINT": "0 = le matin même, 1 = la veille",
@@ -3339,6 +3339,7 @@
   },
   "RETRO": {
     "SUBTITLE": "Ce que le cabinet reverse à chaque praticien : simulation, relevés validés, règles et avances.",
+    "AMOUNT_PAID": "Montant versé",
     "TABS": {
       "SIMULATION": "Simulation",
       "STATEMENTS": "Relevés",

@@ -58,6 +58,18 @@ describe('translation files', () => {
   });
 });
 
+describe('the appointment reminder hint', () => {
+  // The replies the server acts on (backend AppointmentReplyListener): 1 confirms, 2 is late or postponed, 3 cancels.
+  it('tells the staff that 3 cancels, not 2', () => {
+    const cancels = { fr: /3 pour annuler/, en: /3 to cancel/, ar: /3 للإلغاء/ };
+    for (const lang of LANGS) {
+      const hint = flat[lang].get('COM.SET.APPT_HINT');
+      expect(hint, lang).toMatch(cancels[lang]);
+      expect(hint, lang).toMatch(/1.*2.*3/);
+    }
+  });
+});
+
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const path = join(dir, name);

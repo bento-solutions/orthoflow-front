@@ -10,6 +10,7 @@ import { DownloadService } from '../../core/services/download.service';
 import { LanguageService } from '../../core/services/language.service';
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
 import { screenMocks } from '../../testing/screen-mocks';
+import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { RetroAdvancesComponent } from './retro-advances.component';
 import { RetroRulesComponent, blankRule, overridesMap, ruleProblem, ruleRequest } from './retro-rules.component';
 import { RetroSimulationComponent, toggled } from './retro-simulation.component';
@@ -67,6 +68,19 @@ describe('retrocession helpers', () => {
   it('builds the rule request without blanks', () => {
     const request = ruleRequest({ ...blankRule(), practitionerId: 'd1', ratePercent: 30, fixedMonthlyAmount: 0, effectiveTo: '', notes: ' ', overrides: [{ category: 'Ortho', rate: 35 }] });
     expect(request).toMatchObject({ practitionerId: 'd1', basis: 'COLLECTED', ratePercent: 30, fixedMonthlyAmount: undefined, effectiveTo: undefined, notes: undefined, overrides: { Ortho: 35 } });
+  });
+});
+
+describe('payoutMethodLabel', () => {
+  it('names a known method, keeps what a person typed, and shows a dash for nothing', () => {
+    expect(payoutMethodLabel('CASH')).toBe('BILLING.METHODS.CASH');
+    expect(payoutMethodLabel('Virement CIH')).toBe('Virement CIH');
+    expect(payoutMethodLabel(' ')).toBe('—');
+    expect(payoutMethodLabel(undefined)).toBe('—');
+  });
+
+  it('never offers insurance as a way to pay a doctor', () => {
+    expect(PAYOUT_METHODS).toEqual(['CASH', 'CARD', 'BANK_TRANSFER', 'CHEQUE']);
   });
 });
 
@@ -192,6 +206,22 @@ describe('retrocession screens', () => {
       expect(document.querySelector('[role=dialog]')!.textContent).toContain('RETRO.ST.STATUSES.PARTIAL');
     });
 
+    it('asks for the amount paid out and names the method, in the form and in the list of payouts', async () => {
+      const fixture = await mount(RetroStatementsComponent);
+      buttonWith('RT-2026-001')!.click();
+      await settleUi(fixture);
+      const form = document.querySelector('#payout-form') as HTMLFormElement;
+      expect(form.textContent).toContain('RETRO.AMOUNT_PAID');
+      expect(form.textContent).not.toContain('ACC.FORM.AMOUNT');
+      const method = form.querySelector('select[name=method]') as HTMLSelectElement;
+      expect(method.selectedOptions[0].textContent).toBe('BILLING.METHODS.CASH');
+      form.dispatchEvent(new Event('submit'));
+      await settleUi(fixture);
+      const paid = [...document.querySelectorAll('[role=dialog] td')].map(td => td.textContent!.trim());
+      expect(paid).toContain('BILLING.METHODS.CASH');
+      expect(paid).not.toContain('CASH');
+    });
+
     it('will not take more than what is left', async () => {
       const fixture = await mount(RetroStatementsComponent);
       buttonWith('RT-2026-001')!.click();
@@ -294,6 +324,12 @@ describe('retrocession screens', () => {
       (deletes[0] as HTMLButtonElement).click();
       await settleUi(fixture);
       expect(api['deleteAdvance']).toHaveBeenCalledWith('a1');
+    });
+
+    it('names how an advance was paid, and a dash when nobody said', async () => {
+      await mount(RetroAdvancesComponent);
+      const methods = [...document.querySelectorAll('tbody tr')].map(tr => tr.querySelectorAll('td')[4].textContent!.trim());
+      expect(methods).toEqual(['BILLING.METHODS.CASH', '—']);
     });
 
     it('records an advance for a doctor', async () => {

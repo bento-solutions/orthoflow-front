@@ -61,7 +61,6 @@ import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
                 <div class="info-group">
                   <label>{{ 'BILLING.FORM.BILL_TO' | translate }}</label>
                   <span class="info-value">{{ inv.patientName || patients.nameFor(inv.patientId) || '—' }}</span>
-                  <span class="info-sub">{{ 'PATIENTS.NAME' | translate }} ID: {{ inv.patientId }}</span>
                 </div>
                 <div class="info-group">
                   <label>{{ 'BILLING.FORM.PRACTICE' | translate }}</label>
@@ -203,8 +202,6 @@ import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
                           </div>
                           <div class="payment-meta">
                             <span>{{ payment.paymentDate | appDate }}</span>
-                            <span>•</span>
-                            <span>By {{ payment.recordedBy }}</span>
                           </div>
                         </div>
                       </div>
@@ -646,7 +643,7 @@ export class InvoiceDetailComponent implements OnInit {
         },
         error: (err) => {
           console.error('Failed to record payment', err);
-          this.toast.error(err.error?.detail || err.error?.message || 'Failed to record payment');
+          this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED'));
         }
       });
     }

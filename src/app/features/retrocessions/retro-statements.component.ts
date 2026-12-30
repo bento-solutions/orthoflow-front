@@ -15,6 +15,7 @@ import { CanDirective } from '../../shared/directives/can.directive';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
+import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 export function statementTone(status: Statement['status']): string {
@@ -92,7 +93,7 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
         <h3 class="section-title">{{ 'RETRO.ST.PAYOUTS' | translate }}</h3>
         <table class="data-table mb-4">
           <tbody>
-            @for (p of d.payouts; track p.id) { <tr><td>{{ p.paidDate | appDate }}</td><td>{{ p.method }}@if (p.reference) { · {{ p.reference }} }</td><td class="cell-num font-semibold">{{ p.amount | money }}</td></tr> }
+            @for (p of d.payouts; track p.id) { <tr><td>{{ p.paidDate | appDate }}</td><td>{{ methodLabel(p.method) | translate }}@if (p.reference) { · {{ p.reference }} }</td><td class="cell-num font-semibold">{{ p.amount | money }}</td></tr> }
             @empty { <tr><td class="py-3 text-ink-500">{{ 'RETRO.ST.NO_PAYOUTS' | translate }}</td></tr> }
           </tbody>
           @if (d.payouts.length) { <tfoot><tr class="font-bold"><td colspan="2" class="text-start">{{ 'RETRO.ST.REMAINING' | translate }}</td><td class="cell-num">{{ left(d) | money }}</td></tr></tfoot> }
@@ -100,9 +101,12 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
 
         @if (d.status === 'UNPAID' || d.status === 'PARTIAL') {
           <form *appCan="'RETROCESSION_MANAGE'" id="payout-form" class="mb-4 grid gap-3 rounded-lg border border-ink-200 p-3 sm:grid-cols-4" (ngSubmit)="payout()">
-            <label class="field"><span class="label">{{ 'ACC.FORM.AMOUNT' | translate }}</span><input class="input" type="number" min="0.01" [max]="left(d)" step="0.01" name="amount" required [ngModel]="pay.value().amount || null" (ngModelChange)="pay.set('amount', +$event || 0)" /></label>
+            <label class="field"><span class="label">{{ 'RETRO.AMOUNT_PAID' | translate }}</span><input class="input" type="number" min="0.01" [max]="left(d)" step="0.01" name="amount" required [ngModel]="pay.value().amount || null" (ngModelChange)="pay.set('amount', +$event || 0)" /></label>
             <label class="field"><span class="label">{{ 'ACC.FORM.DATE' | translate }}</span><input class="input" type="date" name="date" [max]="today" [ngModel]="pay.value().paidDate" (ngModelChange)="pay.set('paidDate', $event)" /></label>
-            <label class="field"><span class="label">{{ 'ACC.FORM.METHOD' | translate }}</span><input class="input" name="method" maxlength="40" [ngModel]="pay.value().method" (ngModelChange)="pay.set('method', $event)" /></label>
+            <label class="field"><span class="label">{{ 'ACC.FORM.METHOD' | translate }}</span>
+            <select class="select" name="method" [ngModel]="pay.value().method" (ngModelChange)="pay.set('method', $event)">
+              @for (m of methods; track m) { <option [value]="m">{{ 'BILLING.METHODS.' + m | translate }}</option> }
+            </select></label>
             <label class="field"><span class="label">{{ 'ACC.FORM.REFERENCE' | translate }}</span><input class="input" name="reference" maxlength="100" [ngModel]="pay.value().reference" (ngModelChange)="pay.set('reference', $event)" /></label>
             <div class="sm:col-span-4 flex justify-end"><button type="submit" class="btn btn-primary btn-sm" [disabled]="busy() || pay.value().amount <= 0 || pay.value().amount > left(d)">{{ 'RETRO.ST.RECORD_PAYOUT' | translate }}</button></div>
           </form>
@@ -154,6 +158,8 @@ export class RetroStatementsComponent {
 
   protected readonly tone = statementTone;
   protected readonly left = remaining;
+  protected readonly methods = PAYOUT_METHODS;
+  protected readonly methodLabel = payoutMethodLabel;
   protected readonly today = isoDate(new Date());
   protected readonly practitionerId = signal('');
   protected readonly includeVoided = signal(false);

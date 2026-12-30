@@ -8,6 +8,7 @@ import { MESSAGE_CHANNELS, MESSAGE_STATUSES, MessageLog, MessageLogPage, Messagi
 import { loadable } from '../../core/utils/loadable';
 import { CanDirective } from '../../shared/directives/can.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 const PAGE_SIZE = 25;
 
@@ -41,7 +42,7 @@ export function statusTone(status: MessageLog['status']): string {
 @Component({
   selector: 'app-message-logs',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, CanDirective],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="field w-auto"><span class="label">{{ 'COM.LOGS.CHANNEL' | translate }}</span>
@@ -86,7 +87,8 @@ export function statusTone(status: MessageLog['status']): string {
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'COM.LOGS.EMPTY' | translate }}</td></tr>
+            @if (logs.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'COM.LOGS.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

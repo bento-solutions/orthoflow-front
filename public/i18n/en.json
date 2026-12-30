@@ -3,7 +3,7 @@
     "UPLOADING_FILE": "Uploading file",
     "UPLOADING_FILES": "{{count}} files",
     "UPLOAD_STAY": "Stay on this screen until the upload finishes.",
-    "WELCOME": "Welcome to OrthoFlow",
+    "WELCOME": "Welcome to Vocaldent",
     "DASHBOARD": "Dashboard",
     "OVERVIEW": "Overview",
     "PATIENTS": "Patients",
@@ -580,13 +580,13 @@
     }
   },
   "AUTH": {
-    "SIGN_IN_TITLE": "Sign in to OrthoFlow",
+    "SIGN_IN_TITLE": "Sign in to Vocaldent",
     "SIGN_IN_SUBTITLE": "Enter your credentials to access your practice.",
     "EMAIL_LABEL": "Email address",
     "PASSWORD_LABEL": "Password",
     "SIGN_IN_BUTTON": "Sign in",
     "VISUAL_TITLE": "The most reliable platform for your practice.",
-    "VISUAL_SUBTITLE": "Join thousands of orthodontists who have simplified their workflow with OrthoFlow.",
+    "VISUAL_SUBTITLE": "Join thousands of orthodontists who have simplified their workflow with Vocaldent.",
     "EMAIL_ERROR": "Enter a valid email address.",
     "PASSWORD_ERROR": "Password is required.",
     "SIGNING_IN": "Signing in...",
@@ -764,7 +764,7 @@
     "LEGEND": "What the colours mean"
   },
   "ONBOARDING": {
-    "WELCOME_TITLE": "Let's personalize OrthoFlow",
+    "WELCOME_TITLE": "Let's personalize Vocaldent",
     "WELCOME_DESC": "Configure your clinic identity in two simple steps. This branding will appear across your invoice templates, reports, and sidebar.",
     "LIVE_PREVIEW": "Live branding preview",
     "PREVIEW_SIDEBAR": "Sidebar branding",
@@ -785,7 +785,7 @@
     "FORM_ENTERPRISE_SUBTITLE": "Provide optional details that will automatically pre-fill your quotes, invoices, and billing receipts.",
     "COMPLETE_BUTTON": "Complete onboarding",
     "CELEBRATE_TITLE": "Workspace Personalized!",
-    "CELEBRATE_DESC": "Welcome to OrthoFlow! {{name}} has been configured as your primary clinical identity.",
+    "CELEBRATE_DESC": "Welcome to Vocaldent! {{name}} has been configured as your primary clinical identity.",
     "REDIRECTING": "Taking you to your dashboard...",
     "ACCOUNT_CREATION": "Create account",
     "ACCOUNT_CREATION_DESC": "This user will become the clinic administrator and can manage other users.",
@@ -805,7 +805,7 @@
     "BUSINESS_PHONE": "Business phone",
     "UI": {
       "HELLO": "Hello",
-      "WELCOME": "Welcome to your OrthoFlow experience.",
+      "WELCOME": "Welcome to your Vocaldent experience.",
       "GET_STARTED": "Get started",
       "WHO": "Who are you?",
       "WHO_HINT": "Select your primary role to configure your clinical account workspace.",
@@ -815,7 +815,7 @@
       "ROLE_ASSISTANT_HINT": "Manage patient scheduling, administrative paperwork & intake reports.",
       "CONTINUE": "Continue",
       "CREATE_ACCOUNT": "Create your account",
-      "CREATE_ACCOUNT_HINT": "This is how you'll sign in to OrthoFlow going forward.",
+      "CREATE_ACCOUNT_HINT": "This is how you'll sign in to Vocaldent going forward.",
       "GO_TO_LOGIN": "Go to login",
       "LOGIN": "Login",
       "HAVE_ACCOUNT": "Already have an account?",
@@ -1949,7 +1949,7 @@
     "MENU_OFF": "Not turned on for this clinic. Ask your clinic's administrator.",
     "HIDE_INTRO": "Don't ask again: I tell every patient before I start recording",
     "SHOW_INTRO_AGAIN": "Ask “Patient informed” again before each consultation",
-    "MENU_OFF_ADMIN": "Not turned on for this clinic. Ask OrthoFlow support to turn it on: it is set on the server.",
+    "MENU_OFF_ADMIN": "Not turned on for this clinic. Ask Vocaldent support to turn it on: it is set on the server.",
     "REVIEW_BUTTON": "Review consultation",
     "DRAWER": {
       "MODE_DEFERRED": "Analyse at the end",
@@ -2224,8 +2224,8 @@
       "PRIVATE": "Private / complementary insurer",
       "FORM": "Care form to fill in",
       "FORM_DEFAULT": "Automatic: {{form}}",
-      "FORM_GENERIC": "Statement of acts (OrthoFlow)",
-      "FORM_HINT": "When OrthoFlow does not know the insurer's sheet, it prints a statement of acts to attach to the patient's own form.",
+      "FORM_GENERIC": "Statement of acts (Vocaldent)",
+      "FORM_HINT": "When Vocaldent does not know the insurer's sheet, it prints a statement of acts to attach to the patient's own form.",
       "ACTIVE": "Offered on the patient record"
     },
     "LOGO_TOO_BIG": "The logo must not exceed 500 KB.",
@@ -3833,7 +3833,7 @@
     "NO_NOTE": "No help note for this screen. Pick a topic below, or ask your question.",
     "PAGE_TOUR": "Tour of this screen",
     "WELCOME_TOUR": "Welcome tour",
-    "ASK": "Ask OrthoFlow",
+    "ASK": "Ask Vocaldent",
     "QUESTION": "How do I…?",
     "PRIVACY": "Do not write any patient name or data: only the question is sent.",
     "SEND": "Ask",
@@ -3852,7 +3852,7 @@
       "INVOICE": "How do I create an invoice?"
     },
     "ASK_ANOTHER": "Ask another question",
-    "LEARN": "Learn OrthoFlow",
+    "LEARN": "Learn Vocaldent",
     "PAGE_TOUR_SUB": "A walk through what you see here",
     "WELCOME_TOUR_SUB": "The main screens in two minutes",
     "REPLAY_SUB": "Dashboard, patient file and voice, step by step",
@@ -4038,7 +4038,7 @@
   },
   "INSURANCE": {
     "TITLE": "Care forms (insurance)",
-    "GENERIC": "OrthoFlow statement",
+    "GENERIC": "Vocaldent statement",
     "SINGLE_USE": "Numbered form",
     "NEW": "New care form",
     "MISSING_TITLE": "Still missing:",
@@ -4688,7 +4688,7 @@
       "BORN": "Date of birth",
       "CHART_DATE": "Chart date",
       "PRACTITIONER": "Practitioner",
-      "GENERATED": "Printed from OrthoFlow on {{date}}",
+      "GENERATED": "Printed from Vocaldent on {{date}}",
       "BLOCKED": "The browser blocked the print window. Allow pop-ups for this site, then try again."
     },
     "VIEW": {
@@ -5170,7 +5170,7 @@
     "ASK_NOW": "Fill in the medical history"
   },
   "FIRST_RUN": {
-    "TITLE": "Welcome to OrthoFlow",
+    "TITLE": "Welcome to Vocaldent",
     "TEXT": "Three things to know, in two minutes. The guide opens one of your patients’ files to show it to you, without changing anything.",
     "RESUME_TITLE": "Pick up the guide",
     "RESUME_TEXT": "The rest of the guide is left: the patient file and voice. It takes a minute.",

@@ -12,6 +12,7 @@ import { ConsultationSuggestionComponent } from './consultation-suggestion.compo
 import { environment } from '../../../../environments/environment';
 import { AppDatePipe } from '../../pipes/app-date.pipe';
 import { clinicDate } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /**
  * The consultation log: what was said and when, the commands the examination
@@ -25,11 +26,11 @@ import { clinicDate } from '../../../core/utils/clinic-clock';
 @Component({
   selector: 'app-consultation-log',
   standalone: true,
-  imports: [AppDatePipe, DatePipe, TranslateModule, ModalComponent, ConsultationAudioPlayerComponent, ConsultationSuggestionComponent],
+  imports: [LoaderComponent, AppDatePipe, DatePipe, TranslateModule, ModalComponent, ConsultationAudioPlayerComponent, ConsultationSuggestionComponent],
   template: `
     <app-modal [open]="!!consultationId()" [title]="'CONSULTATION.LOG.TITLE' | translate" size="lg" (closed)="closed.emit()">
       @if (loading()) {
-        <p class="text-sm text-ink-500">{{ 'CONSULTATION.LOG.LOADING' | translate }}</p>
+        <app-loader block label="CONSULTATION.LOG.LOADING" />
       } @else if (error()) {
         <p class="text-sm text-critical-700" role="alert">{{ 'CONSULTATION.LOG.ERROR' | translate }}</p>
       } @else if (log(); as l) {

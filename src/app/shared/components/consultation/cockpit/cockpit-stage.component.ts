@@ -11,6 +11,7 @@ import { Dental3dChartComponent } from '../../../../features/dental-3d/dental-3d
 import { CockpitConversationComponent } from './cockpit-conversation.component';
 import { CockpitHelpComponent } from './cockpit-help.component';
 import { CockpitSectionComponent } from './cockpit-section.component';
+import { LoaderComponent } from '../../../ui/loader.component';
 
 /**
  * The middle of the cockpit: the 3D chart, or one section, filling what is left
@@ -20,7 +21,7 @@ import { CockpitSectionComponent } from './cockpit-section.component';
 @Component({
   selector: 'app-cockpit-stage',
   standalone: true,
-  imports: [TranslateModule, Dental3dChartComponent, CockpitSectionComponent, CockpitHelpComponent, CockpitConversationComponent],
+  imports: [LoaderComponent, TranslateModule, Dental3dChartComponent, CockpitSectionComponent, CockpitHelpComponent, CockpitConversationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ck-stage" [attr.data-view]="focus.view()">
@@ -40,10 +41,10 @@ import { CockpitSectionComponent } from './cockpit-section.component';
                 [cameraFollows]="!focus.pinned()"
               />
             } @placeholder {
-              <div class="ck-chart-placeholder" aria-hidden="true"></div>
+              <app-loader block class="ck-chart-placeholder" />
             }
           } @else {
-            <p class="ck-loading">{{ 'COMMON.LOADING' | translate }}</p>
+            <app-loader block class="ck-loading" />
           }
         }
         @case ('help') { <app-cockpit-help /> }
@@ -59,7 +60,7 @@ import { CockpitSectionComponent } from './cockpit-section.component';
     .ck-chart { display: block; flex: 1; min-height: 0; }
     .ck-chart-placeholder { height: 100%; background: rgb(var(--ink-50)); }
     .ck-full { height: 100%; }
-    .ck-loading { padding: 1rem; color: rgb(var(--ink-600)); }
+    .ck-loading { height: 100%; }
   `],
 })
 export class CockpitStageComponent {

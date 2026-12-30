@@ -10,6 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * Forms patients filled in themselves, waiting to become patients. Each one shows the records it
@@ -19,7 +20,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-registrations',
   standalone: true,
-  imports: [AppDatePipe, RouterLink, TranslateModule, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, RouterLink, TranslateModule, IconComponent],
   template: `
     <ul class="space-y-3" [attr.aria-busy]="pending.loading()">
       @for (p of pending.data(); track p.id) {
@@ -53,7 +54,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
           </div>
         </li>
       } @empty {
-        @if (!pending.loading()) { <li class="empty"><span class="empty-icon"><app-icon name="user-plus" [size]="20" /></span><p class="empty-title">{{ 'INT.REG.EMPTY' | translate }}</p><p class="empty-text">{{ 'INT.REG.EMPTY_TEXT' | translate }}</p></li> }
+        @if (!pending.loading()) { <li class="empty"><span class="empty-icon"><app-icon name="user-plus" [size]="20" /></span><p class="empty-title">{{ 'INT.REG.EMPTY' | translate }}</p><p class="empty-text">{{ 'INT.REG.EMPTY_TEXT' | translate }}</p></li> } @else { <li><app-loader block /></li> }
       }
     </ul>
   `,

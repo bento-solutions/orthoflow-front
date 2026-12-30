@@ -49,6 +49,7 @@ import { canChart, suggestFromSentence } from '../../../core/consultation/consul
 import { ReplayCheck } from '../../../core/consultation/replay-check';
 import { findingLabel } from '../../../core/clinical/finding-options';
 import { clinicNow } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../ui/loader.component';
 
 type Mode = 'recording' | 'review' | 'saved';
 
@@ -117,7 +118,7 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
 @Component({
   selector: 'app-consultation-panel',
   standalone: true,
-  imports: [IconComponent, MoneyPipe, CommonModule, FormsModule, TranslateModule, PrescriptionEditorComponent, ConsultationLogComponent, ConsultationSuggestionComponent],
+  imports: [LoaderComponent, IconComponent, MoneyPipe, CommonModule, FormsModule, TranslateModule, PrescriptionEditorComponent, ConsultationLogComponent, ConsultationSuggestionComponent],
   template: `
     @if (c.visible()) {
       <aside class="cp" [attr.data-mode]="mode()" [attr.aria-label]="'CONSULTATION.TITLE' | translate">
@@ -182,7 +183,7 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
               @if (!c.deferred()) {
                 <div class="cp-caught-head">
                   <h3>{{ 'CONSULTATION.CAUGHT_TITLE' | translate }}</h3>
-                  @if (c.extracting()) { <span class="cp-reading">{{ 'CONSULTATION.READING' | translate }}</span> }
+                  @if (c.extracting()) { <span class="cp-reading"><app-loader class="me-1.5" [size]="16" />{{ 'CONSULTATION.READING' | translate }}</span> }
                 </div>
                 @if (noteKey(); as key) {
                   <p class="cp-hint note"><app-icon class="mi" name="info" size="1em" />{{ key | translate }}</p>
@@ -203,7 +204,7 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
                   <strong><app-icon class="mi" name="check_circle" size="1em" />{{ 'CONSULTATION.REVIEW_DONE' | translate }}</strong>
                 }
               </div>
-              @if (c.extracting()) { <p class="cp-reading">{{ 'CONSULTATION.READING' | translate }}</p> }
+              @if (c.extracting()) { <p class="cp-reading"><app-loader class="me-1.5" [size]="16" />{{ 'CONSULTATION.READING' | translate }}</p> }
               @if (noteKey(); as key) {
                 <p class="cp-hint note"><app-icon class="mi" name="info" size="1em" />{{ key | translate }}</p>
               }
@@ -435,7 +436,7 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
     <!-- ── What became of the recording ──────────────────────────────── -->
     <ng-template #audioStatus>
       @switch (c.audioState()) {
-        @case ('uploading') { <p class="cp-hint cp-audio" role="status"><app-icon class="mi" name="cloud_upload" size="1em" />{{ 'CONSULTATION.AUDIO_UPLOADING' | translate }}</p> }
+        @case ('uploading') { <p class="cp-hint cp-audio" role="status"><app-loader [size]="18" />{{ 'CONSULTATION.AUDIO_UPLOADING' | translate }}</p> }
         @case ('kept') { <p class="cp-hint cp-audio" data-audio="kept"><app-icon class="mi" name="graphic_eq" size="1em" />{{ 'CONSULTATION.AUDIO_KEPT' | translate }}</p> }
         @case ('failed') {
           <p class="cp-alert caution" role="alert" data-audio="failed"><app-icon class="mi" name="error" size="1em" />{{ 'CONSULTATION.AUDIO_FAILED' | translate }}

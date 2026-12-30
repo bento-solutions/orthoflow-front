@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { Insurer, PatientDirectoryApi } from '../patient-directory-api.service';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 function notInFutureValidator(control: AbstractControl): ValidationErrors | null {
   if (!control.value) return null;
@@ -22,7 +23,7 @@ function notInFutureValidator(control: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-patient-registration',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, ReactiveFormsModule, RouterModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, CommonModule, FormsModule, ReactiveFormsModule, RouterModule, TranslateModule],
   template: `
     <div class="registration-container">
       <header class="page-header">
@@ -34,10 +35,7 @@ function notInFutureValidator(control: AbstractControl): ValidationErrors | null
       </header>
 
       @if (loading()) {
-        <div class="loading-state">
-          <div class="spinner"></div>
-          <p>{{ 'COMMON.LOADING' | translate }}</p>
-        </div>
+        <app-loader block class="min-h-[50vh]" [size]="72" />
       } @else {
         <form [formGroup]="patientForm" (ngSubmit)="onSubmit()" class="registration-form">
           <div class="form-grid">
@@ -365,30 +363,6 @@ function notInFutureValidator(control: AbstractControl): ValidationErrors | null
     .btn-form-cancel:hover {
       background: rgb(var(--ink-50));
       color: rgb(var(--ink-700));
-    }
-
-    .loading-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem;
-      color: rgb(var(--ink-500));
-    }
-
-    .spinner {
-      width: 40px;
-      height: 40px;
-      border: 4px solid rgb(var(--ink-100));
-      border-top: 4px solid rgb(var(--petrol-900));
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 1rem;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
     }
 
     /* Responsive Styles */

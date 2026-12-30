@@ -6,6 +6,7 @@ import { InsuranceFormLayout, InsuranceFormsApi } from '../../../core/services/i
 import { loadable } from '../../../core/utils/loadable';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { Insurer, PatientDirectoryApi } from '../../patients/patient-directory-api.service';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** The form a code gets with no override: the layout that lists the code, else the generic statement. */
 export function defaultLayout(code: string, layouts: readonly InsuranceFormLayout[]): InsuranceFormLayout | null {
@@ -32,7 +33,7 @@ interface InsurerForm {
 @Component({
   selector: 'app-insurers-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, ModalComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -52,7 +53,7 @@ interface InsurerForm {
             </div>
             <button type="button" class="btn btn-secondary btn-sm shrink-0" (click)="openEdit(i)">{{ 'COMMON.EDIT' | translate }}</button>
           </li>
-        }
+        } @empty { @if (insurers.loading()) { <li><app-loader block /></li> } }
       </ul>
     </section>
 

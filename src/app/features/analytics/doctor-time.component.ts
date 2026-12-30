@@ -8,6 +8,7 @@ import { Period, formatMinutes, periodFor } from '../../core/utils/format';
 import { loadable } from '../../core/utils/loadable';
 import { NumPipe } from '../../shared/pipes/money.pipe';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** The appointments the figures are based on, as a share: how much of the data was usable. */
 export function usableShare(quality: { considered: number; valid: number }): number {
@@ -23,7 +24,7 @@ export function usableShare(quality: { considered: number; valid: number }): num
 @Component({
   selector: 'app-doctor-time',
   standalone: true,
-  imports: [FormsModule, TranslateModule, NumPipe, PeriodPickerComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, NumPipe, PeriodPickerComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="period.set($event)" [presets]="presets" />
@@ -74,6 +75,8 @@ export function usableShare(quality: { considered: number; valid: number }): num
           <p class="px-4 pb-4 text-xs text-ink-500">{{ 'ANA.TIME.QUALITY_HINT' | translate }}</p>
         </section>
       </div>
+    } @else if (data.loading()) {
+      <app-loader block />
     }
   `,
   styles: [`.card-title { font-size: var(--text-md); font-weight: 700; color: var(--text); }`],

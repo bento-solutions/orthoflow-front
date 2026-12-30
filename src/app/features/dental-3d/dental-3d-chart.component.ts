@@ -23,6 +23,7 @@ import { ChartKeysComponent } from '../dental-chart/chart-keys.component';
 import { DentalChartComponent } from '../dental-chart/dental-chart.component';
 import { ToothDetailComponent } from '../dental-chart/tooth-detail/tooth-detail.component';
 import { DentitionEngine, DentitionHit, FACES, ToothFace, dentitionEngine, webGl2Available } from './dentition-engine';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** One press of a turn key or button: enough to see it has turned, small enough to stop where wanted. */
 const TURN_STEP = Math.PI / 12;
@@ -51,7 +52,7 @@ interface HoverCard {
   selector: 'app-dental-3d-chart',
   standalone: true,
   host: { '[class.d3-compact]': 'compact()', '[class.d3-overlay]': 'overlayPanel()', '[class.d3-fill]': 'fill()' },
-  imports: [IconComponent, FormsModule, NgClass, TranslateModule, ChartKeysComponent, DentalChartComponent, ToothDetailComponent],
+  imports: [LoaderComponent, IconComponent, FormsModule, NgClass, TranslateModule, ChartKeysComponent, DentalChartComponent, ToothDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (fallback()) {
@@ -214,7 +215,7 @@ interface HoverCard {
             }
 
             @if (state() === 'loading') {
-              <div class="d3-overlay" role="status"><span class="d3-spinner" aria-hidden="true"></span>{{ 'DENTAL_3D.LOADING' | translate }}</div>
+              <div class="d3-overlay" role="status"><app-loader [size]="44" />{{ 'DENTAL_3D.LOADING' | translate }}</div>
             }
           </div>
 

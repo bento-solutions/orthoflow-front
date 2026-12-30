@@ -19,6 +19,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 const PRIORITY_PILL: Record<Task['priority'], string> = { LOW: 'pill-idle', NORMAL: 'pill-idle', HIGH: 'pill-attention', URGENT: 'pill-critical' };
 
@@ -55,7 +56,7 @@ const blankTask = (assignee = ''): TaskForm => ({ title: '', description: '', as
 @Component({
   selector: 'app-tasks',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, NgTemplateOutlet, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, CanDirective],
+  imports: [LoaderComponent, PageHeaderComponent, AppDatePipe, NgTemplateOutlet, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, CanDirective],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -84,6 +85,8 @@ const blankTask = (assignee = ''): TaskForm => ({ title: '', description: '', as
           @if (!anyMine()) {
             <div class="empty"><span class="empty-icon"><app-icon name="check-circle" [size]="20" /></span><p class="empty-title">{{ 'TASK.EMPTY_TITLE' | translate }}</p><p class="empty-text">{{ 'TASK.EMPTY_TEXT' | translate }}</p></div>
           }
+        } @else if (mine.loading()) {
+          <app-loader block />
         }
       } @else {
         <div class="mb-4 flex flex-wrap items-end gap-3">
@@ -100,7 +103,10 @@ const blankTask = (assignee = ''): TaskForm => ({ title: '', description: '', as
         </div>
         <ul class="card divide-y divide-ink-100" [attr.aria-busy]="all.loading()">
           @for (t of all.data(); track t.id) { <li><ng-container *ngTemplateOutlet="row; context: { $implicit: t }" /></li> }
-          @empty { <li class="py-8 text-center text-ink-500">{{ 'TASK.EMPTY_TITLE' | translate }}</li> }
+          @empty {
+            @if (all.loading()) { <li><app-loader block /></li> }
+            @else { <li class="py-8 text-center text-ink-500">{{ 'TASK.EMPTY_TITLE' | translate }}</li> }
+          }
         </ul>
       }
     </div>

@@ -31,7 +31,7 @@ import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
             id="email"
             type="email"
             formControlName="email"
-            placeholder="doctor@orthoflow.com"
+            placeholder="doctor@example.com"
             autocomplete="username"
             class="w-full rounded-xl border border-petrol-900/10 bg-white px-4 py-3.5 transition-all focus:border-petrol-600 focus:ring-4 focus:ring-petrol-600/5"
             [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"

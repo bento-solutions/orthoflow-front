@@ -8,6 +8,7 @@ import { ConsultationService } from '../../../../core/consultation/consultation.
 import { VoiceOrchestratorService } from '../../../../core/voice/voice-orchestrator.service';
 import { ConsultationSuggestionComponent } from '../consultation-suggestion.component';
 import { clinicDate } from '../../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../ui/loader.component';
 
 /**
  * The conversation as it is heard, each sentence with the time it was said and
@@ -22,7 +23,7 @@ import { clinicDate } from '../../../../core/utils/clinic-clock';
 @Component({
   selector: 'app-cockpit-conversation',
   standalone: true,
-  imports: [IconComponent, FormsModule, TranslateModule, ConsultationSuggestionComponent],
+  imports: [LoaderComponent, IconComponent, FormsModule, TranslateModule, ConsultationSuggestionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ck-conv" [attr.aria-label]="'COCKPIT.CONVERSATION' | translate">
@@ -55,7 +56,7 @@ import { clinicDate } from '../../../../core/utils/clinic-clock';
           } @else if (voice.userSpeaking()) {
             <li class="ck-line ck-live" data-live="hearing">● {{ 'COCKPIT.HEARING' | translate }}</li>
           } @else if (voice.pendingTranscriptions() > 0) {
-            <li class="ck-line ck-live" data-live="transcribing">… {{ 'COCKPIT.TRANSCRIBING' | translate }}</li>
+            <li class="ck-line ck-live" data-live="transcribing"><app-loader class="me-1.5" [size]="16" />{{ 'COCKPIT.TRANSCRIBING' | translate }}</li>
           }
         </ol>
       </div>

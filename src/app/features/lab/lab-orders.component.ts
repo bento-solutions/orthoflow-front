@@ -23,6 +23,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { clinicDate, clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Where an order can go from each status; the server enforces the same graph and refuses anything else. */
 const NEXT: Record<LabStatus, LabStatus[]> = {
@@ -118,7 +119,7 @@ const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 
 @Component({
   selector: 'app-lab-orders',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, IconComponent, ModalComponent, PatientPickerComponent, CanDirective],
+  imports: [LoaderComponent, PageHeaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, IconComponent, ModalComponent, PatientPickerComponent, CanDirective],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -182,7 +183,8 @@ const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ (filtered() ? 'LAB.NO_MATCH' : 'LAB.EMPTY') | translate }}</td></tr>
+              @if (orders.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ (filtered() ? 'LAB.NO_MATCH' : 'LAB.EMPTY') | translate }}</td></tr> }
             }
           </tbody>
         </table>

@@ -14,6 +14,7 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 import { Dental3dChartComponent } from '../../dental-3d/dental-3d-chart.component';
 import { ConsultationReportComponent, reportVisits } from './consultation-report.component';
 import { PatientImagingPaneComponent } from './patient-imaging-pane.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * Summary: what the doctor needs before saying hello. The mouth (to look at; a tooth opens it on
@@ -23,7 +24,7 @@ import { PatientImagingPaneComponent } from './patient-imaging-pane.component';
 @Component({
   selector: 'app-summary-tab',
   standalone: true,
-  imports: [TranslateModule, AppDatePipe, MoneyPipe, EmptyStateComponent, IconComponent, StatusPillComponent, Dental3dChartComponent, ConsultationReportComponent, PatientImagingPaneComponent],
+  imports: [LoaderComponent, TranslateModule, AppDatePipe, MoneyPipe, EmptyStateComponent, IconComponent, StatusPillComponent, Dental3dChartComponent, ConsultationReportComponent, PatientImagingPaneComponent],
   template: `
     <h2 class="sr-only">{{ 'PATIENTS.DOSSIER.TAB.SUMMARY' | translate }}</h2>
     <div class="sm-row" [class.no-image]="imagingEmpty()">
@@ -44,7 +45,7 @@ import { PatientImagingPaneComponent } from './patient-imaging-pane.component';
               (selectedChange)="$event && openTooth.emit($event)"
             />
           } @placeholder {
-            <div class="sm-placeholder" aria-hidden="true"></div>
+            <app-loader block class="sm-placeholder" />
           }
         }
       </div>
@@ -76,7 +77,7 @@ import { PatientImagingPaneComponent } from './patient-imaging-pane.component';
             <app-empty-state icon="help-circle" [compact]="true" [title]="'ALERTS.NOT_ASKED' | translate" [text]="'ALERTS.NOT_ASKED_TEXT' | translate"
               [actionLabel]="'ALERTS.ASK_NOW' | translate" actionIcon="edit" (action)="openHistory.emit()" />
           }
-          @default { <p class="text-ink-500">{{ 'COMMON.LOADING' | translate }}</p> }
+          @default { <app-loader block /> }
         }
       </section>
 

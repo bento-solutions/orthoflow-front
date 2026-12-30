@@ -949,33 +949,6 @@
   .page-actions:empty, .page-filters:empty { display: none; }
   .page-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 
-  /* Skeletons mirror the shape of the content they stand in for, so the
-     layout does not jump when real data lands. */
-  .skeleton {
-    position: relative;
-    overflow: hidden;
-    background: var(--surface-sunken);
-    border-radius: var(--radius-sm);
-  }
-  .skeleton::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgb(var(--white) / 0.65),
-      transparent
-    );
-    animation: skeleton-sweep 1.4s var(--ease-in-out) infinite;
-  }
-  @keyframes skeleton-sweep { 100% { transform: translateX(100%); } }
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton::after { animation: none; }
-  }
-  .skeleton-text { height: 0.75rem; border-radius: var(--radius-full); }
-
   /* ── Misc ───────────────────────────────────────────────────────────── */
 
   .kbd {

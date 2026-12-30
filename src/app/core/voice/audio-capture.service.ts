@@ -211,7 +211,7 @@ export class AudioCaptureService {
     this.errorSignal.set(null);
 
     if (typeof window === 'undefined' || !window.isSecureContext) {
-      return this.fail('The microphone only works over a secure connection. Open OrthoFlow from its https:// address.');
+      return this.fail('The microphone only works over a secure connection. Open Vocaldent from its https:// address.');
     }
     const Ctor = audioContextCtor();
     if (!navigator.mediaDevices?.getUserMedia || !Ctor) {

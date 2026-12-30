@@ -53,7 +53,7 @@ function readMoreOpen(): boolean {
           [class.-translate-x-2]="isCollapsed()"
         >
           <p class="truncate text-base font-semibold leading-tight text-white">
-            {{ cabinet.cabinetInfo()?.name || 'OrthoFlow' }}
+            {{ cabinet.cabinetInfo()?.name || 'Vocaldent' }}
           </p>
           <p class="truncate text-2xs text-petrol-300">
             {{ 'NAV.PRACTICE_LABEL' | translate }}

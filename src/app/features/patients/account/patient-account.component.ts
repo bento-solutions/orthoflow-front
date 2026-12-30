@@ -24,6 +24,7 @@ import { StatusPillComponent } from '../../../shared/ui/status-pill.component';
 import { ReceiptForm, SettleMode, openInvoices, planRequest, planSchedule, receiptRequest, settle } from './account-logic';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { clinicNow } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const emptyReceipt = (): ReceiptForm => ({
   amount: 0, method: 'CASH', date: isoDate(clinicNow()), practitionerId: '', reference: '', notes: '', mode: 'AUTO',
@@ -43,7 +44,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
 @Component({
   selector: 'app-patient-account',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, IconComponent, ModalComponent, StatusPillComponent, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, IconComponent, ModalComponent, StatusPillComponent, CanDirective],
   template: `
     <div class="space-y-6" [attr.aria-busy]="account.loading()">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -138,6 +139,8 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
             </table>
           </div></div>
         </section>
+      } @else if (account.loading()) {
+        <app-loader block />
       }
 
       <section>
@@ -186,7 +189,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
             </div>
           </article>
         } @empty {
-          @if (!plans.loading()) { <p class="text-sm text-ink-500">{{ 'ACC.NO_PLANS' | translate }}</p> }
+          @if (!plans.loading()) { <p class="text-sm text-ink-500">{{ 'ACC.NO_PLANS' | translate }}</p> } @else { <app-loader block /> }
         }
       </section>
     </div>

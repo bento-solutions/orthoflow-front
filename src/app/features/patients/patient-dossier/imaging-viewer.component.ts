@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { ModelType, isModel } from './scan-model';
 import { ScanViewerComponent } from './scan-viewer.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 export type ImagingKind = Extract<DocumentCategory, 'XRAY' | 'INTRAORAL_3D'>;
 
@@ -45,7 +46,7 @@ let nextId = 1;
 @Component({
   selector: 'app-imaging-viewer',
   standalone: true,
-  imports: [AppDatePipe, DecimalPipe, IconComponent, TranslateModule, ScanViewerComponent],
+  imports: [LoaderComponent, AppDatePipe, DecimalPipe, IconComponent, TranslateModule, ScanViewerComponent],
   host: {
     class: 'imaging-viewer',
     role: 'dialog',
@@ -129,14 +130,14 @@ let nextId = 1;
             @if (blobs().get(f.id); as blob) {
               <app-scan-viewer class="iv-model" [blob]="blob" [type]="type" [expandable]="false" />
             } @else {
-              <p class="iv-wait" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+              <app-loader block class="iv-wait" />
             }
           } @else {
             <figure class="iv-pane">
               @if (urls().get(f.id); as url) {
                 <img [src]="url" [alt]="('PFILES.CAT.' + f.category | translate) + ' — ' + f.name" [style.transform]="transform()" [style.filter]="filter()" draggable="false" />
               } @else {
-                <p class="iv-wait" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+                <app-loader block class="iv-wait" />
               }
               @if (comparing() && compareWith()) { <figcaption>{{ f.createdAt | appDate }}</figcaption> }
             </figure>
@@ -145,7 +146,7 @@ let nextId = 1;
                 @if (urls().get(other.id); as url) {
                   <img [src]="url" [alt]="('PFILES.CAT.' + other.category | translate) + ' — ' + other.name" [style.transform]="transform()" [style.filter]="filter()" draggable="false" />
                 } @else {
-                  <p class="iv-wait" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+                  <app-loader block class="iv-wait" />
                 }
                 <figcaption>{{ other.createdAt | appDate }}</figcaption>
               </figure>

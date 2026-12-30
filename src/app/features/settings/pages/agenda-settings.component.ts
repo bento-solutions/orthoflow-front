@@ -11,6 +11,7 @@ import { formState } from '../../../core/utils/form-state';
 import { loadable } from '../../../core/utils/loadable';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 export const SPECIALTY_GROUPS = ['ANY', 'ORTHODONTICS', 'GENERAL'] as const;
 
@@ -69,7 +70,7 @@ interface NamedForm {
 @Component({
   selector: 'app-agenda-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="space-y-6">
       <!-- Appointment types -->
@@ -91,7 +92,7 @@ interface NamedForm {
                   <td>{{ (t.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</td>
                   <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="openType(t)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + name(t)"><app-icon name="edit" [size]="16" /></button></td>
                 </tr>
-              }
+              } @empty { @if (types.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> } }
             </tbody>
           </table>
         </div>

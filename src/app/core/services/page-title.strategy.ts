@@ -3,7 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
-const APP_NAME = 'OrthoFlow';
+const APP_NAME = 'Vocaldent';
 
 /** The titles on the way to a route, the most specific first and without the repeats empty paths inherit. */
 export function routeTitleKeys(root: ActivatedRouteSnapshot): string[] {
@@ -16,7 +16,7 @@ export function routeTitleKeys(root: ActivatedRouteSnapshot): string[] {
 
 /**
  * Each screen says what it is in the browser tab, which is the first thing a screen reader reads
- * when a page opens (WCAG 2.4.2): "Horaires · Paramètres · OrthoFlow". A route's `title` is a
+ * when a page opens (WCAG 2.4.2): "Horaires · Paramètres · Vocaldent". A route's `title` is a
  * translation key. No patient is ever named here: the title stays in the browser's history on a
  * computer the whole practice shares.
  */

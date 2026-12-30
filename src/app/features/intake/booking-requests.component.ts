@@ -16,6 +16,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientDirectoryApi, DirectoryRow } from '../patients/patient-directory-api.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicDate, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** What to search the register by to find a patient this request might be: the phone first, since names are spelled many ways. */
 export function matchTerm(request: Pick<BookingRequest, 'phone' | 'lastName'>): string[] {
@@ -31,7 +32,7 @@ export function matchTerm(request: Pick<BookingRequest, 'phone' | 'lastName'>): 
 @Component({
   selector: 'app-booking-requests',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="seg mb-4" role="group" [attr.aria-label]="'COMMON.STATUS' | translate">
       @for (s of statuses; track s) {
@@ -75,7 +76,7 @@ export function matchTerm(request: Pick<BookingRequest, 'phone' | 'lastName'>): 
           }
         </li>
       } @empty {
-        @if (!requests.loading()) { <li class="empty"><span class="empty-icon"><app-icon name="inbox" [size]="20" /></span><p class="empty-title">{{ 'INT.BOOK.EMPTY' | translate }}</p></li> }
+        @if (!requests.loading()) { <li class="empty"><span class="empty-icon"><app-icon name="inbox" [size]="20" /></span><p class="empty-title">{{ 'INT.BOOK.EMPTY' | translate }}</p></li> } @else { <li><app-loader block /></li> }
       }
     </ul>
 

@@ -11,6 +11,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { ABSENCE_REASONS, Absence, ClinicEvent, FrontDeskApi } from './front-desk-api.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicNow, fromClinicInput } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** The next three months from the start of last month, which is the window both lists show. */
 export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date } {
@@ -25,7 +26,7 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
 @Component({
   selector: 'app-absences',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -42,7 +43,10 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
                 <td>{{ 'FD.ABS.REASONS.' + a.reason | translate }}@if (a.notes) { <span class="block text-xs text-ink-500">{{ a.notes }}</span> }</td>
                 <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="removeAbsence(a)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + a.practitionerName"><app-icon name="trash" [size]="16" /></button></td>
               </tr>
-            } @empty { <tr><td colspan="5" class="py-6 text-center text-ink-500">{{ 'FD.ABS.EMPTY' | translate }}</td></tr> }
+            } @empty {
+              @if (absences.loading()) { <tr><td colspan="5"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="5" class="py-6 text-center text-ink-500">{{ 'FD.ABS.EMPTY' | translate }}</td></tr> }
+            }
           </tbody>
         </table>
       </div></div>
@@ -63,7 +67,10 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
                 <td>{{ e.startsAt | appDate:'datetime' }}</td><td>{{ e.endsAt | appDate:'datetime' }}</td>
                 <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="removeEvent(e)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + e.title"><app-icon name="trash" [size]="16" /></button></td>
               </tr>
-            } @empty { <tr><td colspan="4" class="py-6 text-center text-ink-500">{{ 'FD.EVENTS.EMPTY' | translate }}</td></tr> }
+            } @empty {
+              @if (events.loading()) { <tr><td colspan="4"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="4" class="py-6 text-center text-ink-500">{{ 'FD.EVENTS.EMPTY' | translate }}</td></tr> }
+            }
           </tbody>
         </table>
       </div></div>

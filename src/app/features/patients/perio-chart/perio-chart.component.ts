@@ -26,6 +26,7 @@ import { PerioStatusChange } from './perio-numbers.component';
 import { openPerioPrint } from './perio-print';
 import { PerioSummaryComponent } from './perio-summary.component';
 import { PerioTourComponent } from './perio-tour.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict';
 
@@ -55,7 +56,7 @@ const remember = (key: string, value: string): void => {
 @Component({
   selector: 'app-perio-chart',
   standalone: true,
-  imports: [AppDatePipe, 
+  imports: [LoaderComponent, AppDatePipe, 
     FormsModule, TranslateModule, ModalComponent, PerioGridComponent, PerioSummaryComponent, PerioHelpComponent,
     PerioTourComponent, PerioIconComponent, PerioProgressionComponent,
   ],
@@ -141,7 +142,9 @@ const remember = (key: string, value: string): void => {
           <p>{{ 'PERIO.LOAD_FAILED' | translate }}</p>
           <button type="button" class="btn btn-secondary btn-sm" (click)="load()">{{ 'PERIO.SAVE.RETRY' | translate }}</button>
         </div>
-      } @else if (!loading() && !open()) {
+      } @else if (loading() && !open()) {
+        <app-loader block class="min-h-48" />
+      } @else if (!open()) {
         <div class="pc-empty">
           <app-perio-icon name="info" [size]="24"/>
           <h3>{{ 'PERIO.EMPTY.TITLE' | translate }}</h3>

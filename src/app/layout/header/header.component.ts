@@ -44,7 +44,7 @@ import { NavModel } from '../../core/services/nav-model.service';
       <!-- The practice's mark: home. The narrowest phones have no room for it; their menu starts with Overview. -->
       <a routerLink="/" class="hidden min-[420px]:grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white"
          [class.bg-petrol-900]="!!cabinet.cabinetInfo()?.logoUrl"
-         [attr.aria-label]="cabinet.cabinetInfo()?.name || 'OrthoFlow'" [title]="cabinet.cabinetInfo()?.name || 'OrthoFlow'">
+         [attr.aria-label]="cabinet.cabinetInfo()?.name || 'Vocaldent'" [title]="cabinet.cabinetInfo()?.name || 'Vocaldent'">
         @if (cabinet.cabinetInfo()?.logoUrl) {
           <img [src]="cabinet.cabinetInfo()?.logoUrl" alt="" class="h-full w-full bg-white object-contain" />
         } @else {

@@ -10,6 +10,7 @@ import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * Staff-to-staff messages: threads between people at the clinic, not with patients. A thread is
@@ -18,7 +19,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, PageHeaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -42,7 +43,8 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
               </button>
             </li>
           } @empty {
-            <li class="px-4 py-8 text-center text-sm text-ink-500">{{ 'MSG.EMPTY' | translate }}</li>
+            @if (threads.loading()) { <li><app-loader block /></li> }
+            @else { <li class="px-4 py-8 text-center text-sm text-ink-500">{{ 'MSG.EMPTY' | translate }}</li> }
           }
         </ul>
 

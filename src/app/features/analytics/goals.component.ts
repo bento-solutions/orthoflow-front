@@ -10,6 +10,7 @@ import { formState } from '../../core/utils/form-state';
 import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe, PctPipe } from '../../shared/pipes/money.pipe';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 export const BLANK_INPUTS: GoalInputs = { fixedCosts: 0, personalNeeds: 0, variableCostPercent: 0, workingDaysPerMonth: 22 };
 
@@ -27,7 +28,7 @@ export function barWidth(progressPercent: number): number {
 @Component({
   selector: 'app-goals',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, PctPipe],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, PctPipe],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="field w-auto"><span class="label">{{ 'ANA.GOALS.YEAR' | translate }}</span>
@@ -92,6 +93,8 @@ export function barWidth(progressPercent: number): number {
       } @else {
         <p class="mt-5 rounded-md bg-ink-50 p-3 text-sm text-ink-600">{{ 'ANA.GOALS.NOT_SAVED' | translate }}</p>
       }
+    } @else if (tracking.loading()) {
+      <app-loader block />
     }
   `,
   styles: [`

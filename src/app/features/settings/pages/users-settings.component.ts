@@ -11,6 +11,7 @@ import { loadable } from '../../../core/utils/loadable';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 interface Form {
   email: string;
@@ -42,7 +43,7 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
 @Component({
   selector: 'app-users-settings',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, ModalComponent, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, ModalComponent, IconComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -74,7 +75,7 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
                   <button type="button" class="btn btn-ghost btn-icon" (click)="forceReset(u)" [attr.aria-label]="('SET.USERS.RESET' | translate) + ' ' + u.email" [title]="'SET.USERS.RESET' | translate"><app-icon name="lock" [size]="16" /></button>
                 </td>
               </tr>
-            }
+            } @empty { @if (users.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> } }
           </tbody>
         </table>
       </div></div>

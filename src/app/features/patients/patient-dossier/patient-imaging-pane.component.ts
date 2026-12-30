@@ -6,6 +6,7 @@ import { ScanViewerComponent } from './scan-viewer.component';
 import { ImagingViewerComponent } from './imaging-viewer.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type PaneKind = Extract<DocumentCategory, 'XRAY' | 'INTRAORAL_3D'>;
 
@@ -18,7 +19,7 @@ type PaneKind = Extract<DocumentCategory, 'XRAY' | 'INTRAORAL_3D'>;
 @Component({
   selector: 'app-patient-imaging-pane',
   standalone: true,
-  imports: [AppDatePipe, TranslateModule, ScanViewerComponent, ImagingViewerComponent, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, TranslateModule, ScanViewerComponent, ImagingViewerComponent, IconComponent],
   host: { class: 'flex min-h-0 min-w-0 flex-col' },
   template: `
     @if (nothing()) {
@@ -65,21 +66,23 @@ type PaneKind = Extract<DocumentCategory, 'XRAY' | 'INTRAORAL_3D'>;
           @if (blobs().get(f.id); as blob) {
             <app-scan-viewer class="h-full" [blob]="blob" [type]="type" />
           } @else {
-            <div class="grid h-full place-items-center text-sm text-ink-500">{{ 'COMMON.LOADING' | translate }}</div>
+            <app-loader block class="h-full" />
           }
         } @else if (urls().get(f.id); as url) {
           <button type="button" class="block h-full w-full cursor-zoom-in" [title]="'IMAGING.OPEN_HINT' | translate" (click)="openViewer()">
             <img [src]="url" [alt]="('PFILES.CAT.' + kind() | translate) + ' — ' + f.name" class="h-full w-full object-contain" />
           </button>
         } @else {
-          <div class="grid h-full place-items-center text-sm text-ink-500">{{ 'COMMON.LOADING' | translate }}</div>
+          <app-loader block class="h-full" />
         }
         @if (!modelOf(f)) {
           <p class="pointer-events-none absolute bottom-1 start-1 rounded bg-surface/80 px-1.5 py-0.5 text-2xs text-ink-600">
             {{ f.createdAt | appDate }} · {{ f.name }}
           </p>
         }
-      } @else if (!loading()) {
+      } @else if (loading()) {
+        <app-loader block class="h-full" />
+      } @else {
         <div class="grid h-full place-items-center p-4 text-center">
           <div>
             <p class="text-sm text-ink-500">{{ (kind() === 'XRAY' ? 'PFILES.NO_XRAY' : 'PFILES.NO_INTRAORAL') | translate }}</p>

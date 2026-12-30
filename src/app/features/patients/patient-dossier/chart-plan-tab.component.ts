@@ -22,6 +22,7 @@ import { AssignedTreatmentsComponent } from './assigned-treatments.component';
 import { reportVisits } from './consultation-report.component';
 import type { Quote } from '../../../core/services/quote-api.service';
 import { QuotePrefill, blankLine, lineFromTreatment, plannedNotQuoted } from '../quotes/quote-logic';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 interface ToothGroup {
   fdi: string;
@@ -37,7 +38,7 @@ interface ToothGroup {
 @Component({
   selector: 'app-chart-plan-tab',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, TranslateModule, MoneyPipe, EmptyStateComponent, IconComponent, Dental3dChartComponent, GumStatusComponent, AssignedTreatmentsComponent],
+  imports: [LoaderComponent, NgTemplateOutlet, FormsModule, TranslateModule, MoneyPipe, EmptyStateComponent, IconComponent, Dental3dChartComponent, GumStatusComponent, AssignedTreatmentsComponent],
   template: `
     <h2 class="sr-only">{{ 'PATIENTS.DOSSIER.TAB.CHART' | translate }}</h2>
     <div class="cp-chart">
@@ -53,7 +54,7 @@ interface ToothGroup {
             (assignTreatment)="assigned().open(undefined, $event)"
           />
         } @placeholder {
-          <div class="cp-placeholder" aria-hidden="true"></div>
+          <app-loader block class="cp-placeholder" />
         }
       }
     </div>

@@ -18,6 +18,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
 import { SterilizationHandoff } from './sterilization-handoff.service';
 import { clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 export const PROGRAMS = ['134°C 18 min', '134°C 4 min (instruments emballés)', '121°C 30 min', 'Prion 134°C 18 min'];
 
@@ -48,7 +49,7 @@ export function eligible(items: readonly SterilItem[]): SterilItem[] {
 @Component({
   selector: 'app-sterilization-cycles',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PeriodPickerComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent, PeriodPickerComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="period.set($event)" [presets]="presets" />
@@ -80,7 +81,10 @@ export function eligible(items: readonly SterilItem[]): SterilItem[] {
               <td><span class="pill" [class]="'pill ' + tone(c.controlResult)">{{ 'STER.RESULTS.' + c.controlResult | translate }}</span><span class="block text-xs text-ink-500">{{ 'STER.CONTROL_TYPES.' + c.controlType | translate }}</span></td>
               <td class="cell-num">{{ c.itemCount }}</td>
             </tr>
-          } @empty { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'STER.CYCLES.EMPTY' | translate }}</td></tr> }
+          } @empty {
+            @if (cycles.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'STER.CYCLES.EMPTY' | translate }}</td></tr> }
+          }
         </tbody>
       </table>
     </div></div>

@@ -13,6 +13,7 @@ import { loadable } from '../../core/utils/loadable';
 import { LineDraft, completeLines, incompleteLines } from '../../shared/components/prescription/prescription-editor.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 interface TemplateForm {
   id: string | null;
@@ -36,7 +37,7 @@ const blankLine = (): LineDraft => ({ drug: '', form: '', dci: '', posology: '' 
 @Component({
   selector: 'app-prescription-templates',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, PageHeaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -47,7 +48,9 @@ const blankLine = (): LineDraft => ({ drug: '', form: '', dci: '', posology: '' 
 
       <section class="mb-8">
         <h2 class="section-title">{{ 'RX.CLINIC_TEMPLATES' | translate }}</h2>
-        @if (templates.data().length === 0 && !templates.loading()) {
+        @if (templates.data().length === 0 && templates.loading()) {
+        <app-loader block class="min-h-40" />
+      } @else if (templates.data().length === 0) {
           <p class="card p-6 text-center text-ink-500">{{ 'RX.NO_TEMPLATES' | translate }}</p>
         } @else {
           <ul class="card divide-y divide-ink-100">

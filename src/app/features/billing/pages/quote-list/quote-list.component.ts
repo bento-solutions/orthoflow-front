@@ -8,6 +8,7 @@ import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
+import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 const PILL: Record<QuoteState, string> = {
   DRAFT: 'pill-idle', SENT: 'pill-active', ACCEPTED: 'pill-done', REFUSED: 'pill-critical', CANCELLED: 'pill-idle', EXPIRED: 'pill-attention',
@@ -20,7 +21,7 @@ const PILL: Record<QuoteState, string> = {
 @Component({
   selector: 'app-quote-list',
   standalone: true,
-  imports: [AppDatePipe, MoneyPipe, FormsModule, RouterModule, TranslateModule, PageHeaderComponent, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, MoneyPipe, FormsModule, RouterModule, TranslateModule, PageHeaderComponent, IconComponent],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -66,7 +67,8 @@ const PILL: Record<QuoteState, string> = {
                 <td class="cell-num">{{ q.status === 'ACCEPTED' ? (q.acceptedTotal - q.invoicedTotal | money) : '—' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="py-6 text-center text-ink-500">{{ (all.loading() ? 'COMMON.LOADING' : 'QUOTE.EMPTY_ALL') | translate }}</td></tr>
+              @if (all.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="7" class="py-6 text-center text-ink-500">{{ 'QUOTE.EMPTY_ALL' | translate }}</td></tr> }
             }
           </tbody>
         </table>

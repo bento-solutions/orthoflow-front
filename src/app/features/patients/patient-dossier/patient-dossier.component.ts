@@ -46,6 +46,7 @@ import { SummaryTabComponent } from './summary-tab.component';
 import { VisitsTabComponent } from './visits-tab.component';
 import { followChartChanges } from '../../../core/services/follow-chart-changes';
 import { openChartWindow } from '../../dental-3d/chart-window/open-chart-window';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 export type DossierTab = 'voice' | 'summary' | 'chart' | 'visits' | 'imaging' | 'billing' | 'documents';
 
@@ -99,7 +100,7 @@ export function patientState(status: string | null | undefined, treatments: read
   selector: 'app-patient-dossier',
   standalone: true,
   imports: [
-    TranslateModule, IconComponent, VoiceSessionPanelComponent, VoiceSessionDockComponent, ConsultationPanelComponent,
+    LoaderComponent, TranslateModule, IconComponent, VoiceSessionPanelComponent, VoiceSessionDockComponent, ConsultationPanelComponent,
     ConsultationCockpitComponent, ConsultationDrawerComponent, ConsultationLogComponent, PatientAccountComponent, PatientDocumentsComponent,
     PatientFilesComponent, PatientPhotosComponent, TreatmentLogComponent, ChartPlanTabComponent, MedicalHistoryPanelComponent,
     PatientBannerComponent, SummaryTabComponent, VisitsTabComponent, PatientQuotesComponent,
@@ -256,7 +257,7 @@ export function patientState(status: string | null | undefined, treatments: read
       <app-medical-history-panel [open]="historyOpen()" [patientId]="patient.id" (closed)="historyOpen.set(false)" />
       }
       } @else {
-        <div class="loading"><p>{{ 'COMMON.LOADING' | translate }}</p></div>
+        <app-loader block class="min-h-[60vh]" [size]="72" />
       }
 
       <!-- The consultation: what is heard and what the system catches, beside the file while it
@@ -330,7 +331,6 @@ export function patientState(status: string | null | undefined, treatments: read
         grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 1rem; height: calc(100vh - 2rem); align-self: start;
       }
     }
-    .loading { display: flex; justify-content: center; padding: 4rem; color: var(--text-muted); }
     @media (max-width: 767.98px) { .dossier-tabs { gap: 1.25rem; } .dossier-top.is-compact .dossier-tabs { padding-inline: 1rem; } }
   `],
 })

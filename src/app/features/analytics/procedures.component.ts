@@ -9,6 +9,7 @@ import { MoneyPipe, NumPipe, PctPipe } from '../../shared/pipes/money.pipe';
 import { BreakdownComponent } from '../../shared/ui/breakdown.component';
 import { ExportMenuComponent } from '../../shared/ui/export-menu.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 const STATUSES = ['FINALIZED', 'DRAFT', 'CANCELLED', 'REFUNDED'] as const;
 
@@ -25,7 +26,7 @@ export function marginPercent(revenue: number, margin: number): number {
 @Component({
   selector: 'app-procedures',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, NumPipe, PctPipe, BreakdownComponent, ExportMenuComponent, PeriodPickerComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, NumPipe, PctPipe, BreakdownComponent, ExportMenuComponent, PeriodPickerComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="period.set($event)" [presets]="presets" />
@@ -71,6 +72,8 @@ export function marginPercent(revenue: number, margin: number): number {
           </tbody>
         </table>
       </div></div>
+    } @else if (data.loading()) {
+      <app-loader block />
     }
   `,
   styles: [`

@@ -4,6 +4,7 @@ import { FinanceApi } from '../../core/services/finance-api.service';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 interface MonthFigure {
   key: 'THIS_MONTH' | 'LAST_MONTH' | 'LAST_YEAR';
@@ -21,7 +22,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 @Component({
   selector: 'app-revenue-compare',
   standalone: true,
-  imports: [TranslateModule, MoneyPipe, CardHeaderComponent],
+  imports: [LoaderComponent, TranslateModule, MoneyPipe, CardHeaderComponent],
   template: `
     <section class="card px-4 pb-4 pt-3.5">
       <app-card-header icon="trending-up" [title]="'ANA.COMPARE.TITLE' | translate" [subtitle]="'ANA.COMPARE.SUB' | translate" expandTo="/finance" />
@@ -52,7 +53,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
           }
         </div>
       } @else {
-        <div class="skeleton mt-3 h-32 rounded-tab"></div>
+        <app-loader block class="mt-3 h-32" />
       }
     </section>
   `,

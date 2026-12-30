@@ -10,6 +10,7 @@ import { loadable } from '../../core/utils/loadable';
 import { CanDirective } from '../../shared/directives/can.directive';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * What patients wrote back on WhatsApp that the system could not act on by itself (a "1" or a "2"
@@ -18,7 +19,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-whatsapp-inbox',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, CanDirective, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, CanDirective, IconComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-center gap-4">
       <label class="flex items-center gap-1.5 text-sm font-semibold text-ink-700"><input type="checkbox" [ngModel]="unhandledOnly()" (ngModelChange)="unhandledOnly.set($event)" /> {{ 'COM.INBOX.UNHANDLED_ONLY' | translate }}</label>
@@ -44,7 +45,8 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
           }
         </li>
       } @empty {
-        <li class="py-10 text-center text-ink-500">{{ 'COM.INBOX.EMPTY' | translate }}</li>
+        @if (inbox.loading()) { <li><app-loader block /></li> }
+        @else { <li class="py-10 text-center text-ink-500">{{ 'COM.INBOX.EMPTY' | translate }}</li> }
       }
     </ul>
   `,

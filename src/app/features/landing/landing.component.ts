@@ -28,7 +28,7 @@ export class LandingPageComponent {
 
   readonly news = [
     { tag: 'Product', title: 'New AI integration for x-rays', href: '#', body: 'Speed up diagnostics with our new tools.' },
-    { tag: 'Company', title: 'OrthoFlow joins global tech summit', href: '#', body: 'Meet us in New York this fall.' },
+    { tag: 'Company', title: 'Vocaldent joins global tech summit', href: '#', body: 'Meet us in New York this fall.' },
     { tag: 'Tips', title: '5 ways to improve patient retention', href: '#', body: 'Simple steps for a better practice.' },
   ];
 

@@ -62,7 +62,7 @@ describe('TranslatedTitleStrategy', () => {
     const { translate, strategy, title } = setup();
     translate.use('fr');
     strategy.updateTitle(snapshot('SETTINGS', 'HOURS'));
-    expect(title.getTitle()).toBe('Horaires · Paramètres · OrthoFlow');
+    expect(title.getTitle()).toBe('Horaires · Paramètres · Vocaldent');
   });
 
   it('follows the language', () => {
@@ -70,13 +70,13 @@ describe('TranslatedTitleStrategy', () => {
     translate.use('fr');
     strategy.updateTitle(snapshot('SETTINGS', 'HOURS'));
     translate.use('en');
-    expect(title.getTitle()).toBe('Hours · Settings · OrthoFlow');
+    expect(title.getTitle()).toBe('Hours · Settings · Vocaldent');
   });
 
   it('never shows a raw key: until translations arrive, the product name will do', () => {
     const { translate, strategy, title } = setup();
     translate.use('fr');
     strategy.updateTitle(snapshot('NOT_LOADED_YET'));
-    expect(title.getTitle()).toBe('OrthoFlow');
+    expect(title.getTitle()).toBe('Vocaldent');
   });
 });

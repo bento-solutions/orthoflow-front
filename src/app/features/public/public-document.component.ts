@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { api } from '../../core/api/url';
 import { filenameFromDisposition } from '../../core/services/download.service';
 import { PublicShellComponent } from './public-shell.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * Public expiring document download page linked from automated WhatsApp messages
@@ -14,11 +15,11 @@ import { PublicShellComponent } from './public-shell.component';
 @Component({
   selector: 'app-public-document',
   standalone: true,
-  imports: [TranslateModule, PublicShellComponent],
+  imports: [LoaderComponent, TranslateModule, PublicShellComponent],
   template: `
     <app-public-shell clinic="">
       @if (state() === 'loading') {
-        <p class="py-16 text-center text-ink-500" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+        <app-loader block class="min-h-[50vh]" [size]="56" />
       } @else if (state() === 'invalid') {
         <section class="card card-pad text-center">
           <h1 class="text-xl font-bold text-ink-900">{{ 'PUB.INVALID_TITLE' | translate }}</h1>

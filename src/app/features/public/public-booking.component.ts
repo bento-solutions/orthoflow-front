@@ -8,6 +8,7 @@ import { LanguageService } from '../../core/services/language.service';
 import { isoDate } from '../../core/utils/format';
 import { PublicShellComponent, useClinicLanguage } from './public-shell.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type Step = 'type' | 'doctor' | 'time' | 'details' | 'done';
 type PublicType = PublicBookingInfo['types'][number];
@@ -75,11 +76,11 @@ export function isMobileViewport(): boolean {
 @Component({
   selector: 'app-public-booking',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, PublicShellComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, PublicShellComponent],
   template: `
     <app-public-shell [clinic]="info()?.clinicName ?? ''">
       @if (state() === 'loading') {
-        <p class="py-16 text-center text-ink-500" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+        <app-loader block class="min-h-[50vh]" [size]="56" />
       } @else if (state() === 'invalid' || !info()) {
         <section class="card card-pad text-center">
           <h1 class="text-xl font-bold text-ink-900">{{ 'PUB.INVALID_TITLE' | translate }}</h1>
@@ -123,7 +124,7 @@ export function isMobileViewport(): boolean {
         @if (step() === 'time') {
           <section aria-labelledby="step-time"><h2 id="step-time" class="mb-3 font-bold text-ink-900">{{ 'PUB.BOOK.STEP_TIME' | translate }}</h2>
             @if (error()) { <p class="mb-3 rounded-md bg-critical-50 p-3 text-sm text-critical-700" role="alert">{{ error() }}</p> }
-            @if (loadingDays()) { <p class="text-ink-500" role="status">{{ 'COMMON.LOADING' | translate }}</p> }
+            @if (loadingDays()) { <app-loader block /> }
             @for (day of dayList(); track day.day) {
               <div class="mb-4">
                 <h3 class="mb-1.5 text-sm font-semibold text-ink-700">{{ day.day + 'T12:00:00' | appDate:'long' }}</h3>

@@ -11,6 +11,7 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { MODEL_EXTENSIONS, ModelType, hasModelExtension, isModel, modelLabel } from '../patient-dossier/scan-model';
 import { ScanViewerComponent } from '../patient-dossier/scan-viewer.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /**
  * The patient's uploaded pictures, each with a type: X-ray, 3D intraoral scan or other
@@ -21,7 +22,7 @@ import { ScanViewerComponent } from '../patient-dossier/scan-viewer.component';
 @Component({
   selector: 'app-patient-files',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, IconComponent, ScanViewerComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ScanViewerComponent],
   template: `
     <section class="card p-4" aria-labelledby="pf-title">
       <header class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -33,7 +34,7 @@ import { ScanViewerComponent } from '../patient-dossier/scan-viewer.component';
               @for (c of categories; track c) { <option [value]="c">{{ 'PFILES.CAT.' + c | translate }}</option> }
             </select>
             <label class="btn btn-primary btn-sm cursor-pointer" [class.opacity-60]="uploading()">
-              <app-icon name="upload" [size]="14" />
+              @if (uploading()) { <app-loader [size]="16" /> } @else { <app-icon name="upload" [size]="14" /> }
               {{ (uploading() ? 'PFILES.UPLOADING' : 'PFILES.UPLOAD') | translate }}
               <input type="file" class="sr-only" multiple [accept]="accept()" [disabled]="uploading()" (change)="onPick($event)" />
             </label>
@@ -54,7 +55,7 @@ import { ScanViewerComponent } from '../patient-dossier/scan-viewer.component';
       </div>
 
       @if (loading()) {
-        <p class="text-sm text-ink-500">{{ 'COMMON.LOADING' | translate }}</p>
+        <app-loader block />
       } @else if (!shown().length) {
         <p class="text-sm text-ink-500">{{ 'PFILES.EMPTY' | translate }}</p>
       } @else {

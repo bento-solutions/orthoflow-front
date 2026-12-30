@@ -15,6 +15,7 @@ import { VoiceSettingsCardComponent } from '../components/voice-settings-card.co
 import { HandsFreeSettingsCardComponent } from '../components/hands-free-settings-card.component';
 import { AssistantPanelService } from '../../../core/assistant/assistant-panel.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** Passwords the server will accept: at least ten characters, and not the one it replaces. */
 export function passwordProblem(current: string, next: string, confirm: string): 'short' | 'same' | 'mismatch' | null {
@@ -43,7 +44,7 @@ export function describeDevice(userAgent: string | null | undefined): string {
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, VoiceSettingsCardComponent, HandsFreeSettingsCardComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, VoiceSettingsCardComponent, HandsFreeSettingsCardComponent],
   template: `
     <div class="grid gap-6 lg:grid-cols-2">
       <section class="card card-pad space-y-5">
@@ -116,7 +117,7 @@ export function describeDevice(userAgent: string | null | undefined): string {
                   @if (!s.current) { <button type="button" class="btn btn-ghost btn-sm" (click)="end(s)">{{ 'SET.ACCOUNT.END' | translate }}</button> }
                 </td>
               </tr>
-            }
+            } @empty { @if (sessions.loading()) { <tr><td colspan="5"><app-loader block /></td></tr> } }
           </tbody>
         </table>
       </div></div>

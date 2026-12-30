@@ -9,6 +9,7 @@ import {
   PERIO_REGIONS, PerioCondition, PerioRegion, PeriodontalAssessment,
 } from '../../../core/models/clinical-record.model';
 import { PerioChartComponent } from '../perio-chart/perio-chart.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const CONDITIONS: readonly PerioCondition[] = ['HEALTHY', 'GINGIVITIS', 'PERIODONTITIS'];
 /** The mouth as the dentist faces the patient: the patient's right is on the left. */
@@ -27,14 +28,14 @@ const MOUTH_ROWS: readonly (readonly PerioRegion[])[] = [
 @Component({
   selector: 'app-gum-status',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, NgTemplateOutlet, TranslateModule, PerioChartComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, NgTemplateOutlet, TranslateModule, PerioChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Its own chunk, loaded when the Gums tab is opened, not with every patient file (audit P4). -->
     @defer (on immediate) {
       <app-perio-chart [patientId]="patientId()" [patientName]="patientName()" [patientBirthDate]="patientBirthDate()" />
     } @loading (minimum 0ms) {
-      <p class="sub" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+      <app-loader block class="min-h-48" />
     }
 
     <section class="areas">

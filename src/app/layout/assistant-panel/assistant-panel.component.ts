@@ -7,6 +7,7 @@ import { ConsultationService } from '../../core/consultation/consultation.servic
 import { HandsFreePreferencesService } from '../../core/hands-free/hands-free-preferences.service';
 import { IconComponent, IconName } from '../../shared/ui/icon.component';
 import { AssistantStepsComponent } from './assistant-steps.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Codes with a sentence of their own under `ASSISTANT.ERROR`; any other reads as FAILED. */
 export const ERROR_CODES = ['NOT_SET_UP', 'OFF', 'NOT_ALLOWED', 'BUDGET_REACHED', 'BUSY', 'PROPOSAL_EXPIRED', 'UNKNOWN_FILE', 'STOPPED', 'MODEL_FAILED',
@@ -36,7 +37,7 @@ export function blocks(text: string): Block[] {
 @Component({
   selector: 'app-assistant-panel',
   standalone: true,
-  imports: [TranslateModule, IconComponent, AssistantStepsComponent],
+  imports: [LoaderComponent, TranslateModule, IconComponent, AssistantStepsComponent],
   template: `
     @if (panel.open()) {
       <aside class="assistant-panel animate-scale-in fixed z-[var(--z-drawer)] flex flex-col rounded-card bg-card shadow-xl outline-none"
@@ -128,8 +129,8 @@ export function blocks(text: string): Block[] {
           }
           @if (chat.busy()) {
             <div class="rounded-tab bg-surface p-4 shadow-xs">
-              <p class="flex items-center gap-2 text-base text-ink-900"><span class="ask-spinner" aria-hidden="true"></span>{{ workingKey() | translate }}</p>
-              @if (chat.progress().length) { <p class="caption mt-1.5 ps-[1.375rem]">{{ toolNames(chat.progress()) }}</p> }
+              <p class="flex items-center gap-2 text-base text-ink-900"><app-loader [size]="20" />{{ workingKey() | translate }}</p>
+              @if (chat.progress().length) { <p class="caption mt-1.5 ps-7">{{ toolNames(chat.progress()) }}</p> }
             </div>
           }
         </div>
@@ -142,7 +143,7 @@ export function blocks(text: string): Block[] {
             <ul class="mb-2 flex flex-wrap gap-1.5" [attr.aria-label]="'ASSISTANT.ATTACHED' | translate">
               @for (a of chat.attachments(); track a.id) {
                 <li class="attachment text-sm" [class.text-critical-700]="a.state === 'failed'">
-                  @if (a.state === 'uploading') { <span class="ask-spinner" aria-hidden="true"></span> } @else { <app-icon [name]="a.state === 'failed' ? 'alert-circle' : fileIcon(a.kind)" [size]="13" /> }
+                  @if (a.state === 'uploading') { <app-loader [size]="16" /> } @else { <app-icon [name]="a.state === 'failed' ? 'alert-circle' : fileIcon(a.kind)" [size]="13" /> }
                   <span class="max-w-[11rem] truncate" [title]="a.name">{{ a.name }}</span>
                   @if (a.error) { <span>· {{ errorKey(a.error) | translate }}</span> }
                   <button type="button" class="btn btn-ghost btn-icon btn-icon-xs" (click)="chat.detach(a.id)" [attr.aria-label]="('ASSISTANT.REMOVE' | translate) + ' ' + a.name"><app-icon name="close" [size]="11" /></button>
@@ -161,7 +162,7 @@ export function blocks(text: string): Block[] {
               @if (canDictate && !consultation.isRecording()) {
                 <button type="button" class="btn btn-ghost btn-icon h-8 min-h-8 w-8" [class.is-listening]="dictation.state() === 'listening'" [disabled]="!panel.ready() || dictation.state() === 'transcribing'"
                   (click)="dictate()" [attr.aria-pressed]="dictation.state() === 'listening'" [attr.aria-label]="'ASSISTANT.DICTATE' | translate" [title]="'ASSISTANT.DICTATE' | translate">
-                  @if (dictation.state() === 'transcribing') { <span class="ask-spinner" aria-hidden="true"></span> } @else { <app-icon [name]="dictation.state() === 'listening' ? 'stop-circle' : 'mic'" [size]="16" /> }
+                  @if (dictation.state() === 'transcribing') { <app-loader [size]="16" /> } @else { <app-icon [name]="dictation.state() === 'listening' ? 'stop-circle' : 'mic'" [size]="16" /> }
                 </button>
               }
               <span class="caption ms-1 min-w-0 truncate">{{ 'ASSISTANT.CHECK' | translate }}</span>
@@ -193,12 +194,9 @@ export function blocks(text: string): Block[] {
     .ask-input::placeholder { color: var(--text-muted); }
     /* The ring goes round the whole box, buttons included, not round the text alone. */
     .ask-input:focus, .ask-input:focus-visible { outline: none !important; box-shadow: none; }
-    .ask-spinner { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-full); border: 2px solid rgb(var(--ink-900) / 0.15); border-top-color: var(--action); animation: assistant-spin 0.8s linear infinite; }
-    @keyframes assistant-spin { to { transform: rotate(360deg); } }
     .chip-suggest { min-height: 1.875rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: rgb(var(--ink-900) / 0.05); font-size: var(--text-sm); font-weight: 500; color: var(--text); text-align: start; transition: background-color var(--dur-1) var(--ease-out); }
     .chip-suggest:hover:not(:disabled) { background: rgb(var(--ink-900) / 0.09); }
     .chip-suggest:disabled { opacity: 0.5; cursor: default; }
-    @media (prefers-reduced-motion: reduce) { .ask-spinner { animation: none; } }
     @media (max-width: 639px) { .assistant-panel { inset-inline: 0.5rem; width: auto; } }
   `],
 })

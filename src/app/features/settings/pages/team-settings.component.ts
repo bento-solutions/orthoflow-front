@@ -10,6 +10,7 @@ import { formState } from '../../../core/utils/form-state';
 import { loadable } from '../../../core/utils/loadable';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 interface Form {
   displayName: string;
@@ -30,7 +31,7 @@ const EMPTY: Form = { displayName: '', specialty: 'ORTHODONTICS', color: '#2563e
 @Component({
   selector: 'app-team-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, ModalComponent, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, ModalComponent, IconComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -78,7 +79,8 @@ const EMPTY: Form = { displayName: '', specialty: 'ORTHODONTICS', color: '#2563e
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'SET.TEAM.EMPTY' | translate }}</td></tr>
+                @if (team.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+                @else { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'SET.TEAM.EMPTY' | translate }}</td></tr> }
               }
             </tbody>
           </table>

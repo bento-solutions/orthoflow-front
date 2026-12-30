@@ -4,6 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ModelType, loadScanModel, modelLabel } from './scan-model';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** Where the camera starts: above the arch, looking down on the biting surfaces. */
 type View = 'occlusal' | 'front';
@@ -15,12 +16,12 @@ type View = 'occlusal' | 'front';
 @Component({
   selector: 'app-scan-viewer',
   standalone: true,
-  imports: [IconComponent, TranslateModule],
+  imports: [LoaderComponent, IconComponent, TranslateModule],
   host: { class: 'scan-viewer', '[class.expanded]': 'expanded()' },
   template: `
     <div #host class="stage" [attr.aria-label]="'PFILES.VIEWER_LABEL' | translate: { format: label() }" role="img"></div>
     @switch (state()) {
-      @case ('loading') { <div class="overlay" role="status">{{ 'PFILES.MODEL_LOADING' | translate }}</div> }
+      @case ('loading') { <div class="overlay" role="status"><div><app-loader class="mb-3" [size]="44" /><br />{{ 'PFILES.MODEL_LOADING' | translate }}</div></div> }
       @case ('failed') { <div class="overlay" role="alert">{{ 'PFILES.MODEL_FAILED' | translate }}</div> }
       @case ('no-webgl') { <div class="overlay" role="alert">{{ 'PFILES.NO_WEBGL' | translate }}</div> }
     }

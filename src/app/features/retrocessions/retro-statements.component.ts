@@ -18,6 +18,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 export function statementTone(status: Statement['status']): string {
   return { UNPAID: 'pill-attention', PARTIAL: 'pill-active', PAID: 'pill-done', VOID: 'pill-idle' }[status];
@@ -36,7 +37,7 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
 @Component({
   selector: 'app-retro-statements',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="field w-auto"><span class="label">{{ 'COMMON.PRACTITIONER' | translate }}</span>
@@ -66,7 +67,8 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
               <td><span class="pill" [class]="'pill ' + tone(s.status)">{{ 'RETRO.ST.STATUSES.' + s.status | translate }}</span></td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="py-8 text-center text-ink-500">{{ 'RETRO.ST.EMPTY' | translate }}</td></tr>
+            @if (list.loading()) { <tr><td colspan="8"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="8" class="py-8 text-center text-ink-500">{{ 'RETRO.ST.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

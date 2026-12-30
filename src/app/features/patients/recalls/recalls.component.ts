@@ -12,6 +12,7 @@ import { ExportMenuComponent } from '../../../shared/ui/export-menu.component';
 import { IconComponent } from '../../../shared/ui/icon.component';
 import { PatientDirectoryApi, RECALL_KINDS, RecallKind, RecallRow } from '../patient-directory-api.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const SORTS = ['last', 'remaining', 'name'] as const;
 
@@ -32,7 +33,7 @@ export function reminderOutcome(selected: number, queued: number): { queued: num
 @Component({
   selector: 'app-recalls',
   standalone: true,
-  imports: [PageHeaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ExportMenuComponent, CanDirective],
+  imports: [LoaderComponent, PageHeaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ExportMenuComponent, CanDirective],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -123,7 +124,7 @@ export function reminderOutcome(selected: number, queued: number): { queued: num
                       <p class="empty-title">{{ 'REC.EMPTY_TITLE' | translate }}</p>
                       <p class="empty-text">{{ 'REC.EMPTY_TEXT' | translate }}</p>
                     </div>
-                  }
+                  } @else { <app-loader block class="min-h-48" /> }
                 </td></tr>
               }
             </tbody>

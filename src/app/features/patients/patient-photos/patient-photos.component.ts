@@ -12,6 +12,7 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { DialogDirective } from '../../../shared/ui/dialog.directive';
 import { clinicNow } from '../../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 interface ViewSlot {
   view: PhotoView;
@@ -73,7 +74,7 @@ const RADIOGRAPH_VIEWS: readonly PhotoView[] = ['PANORAMIC_XRAY', 'LATERAL_CEPHA
 @Component({
   selector: 'app-patient-photos',
   standalone: true,
-  imports: [IconComponent, AppDatePipe, DialogDirective, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, AppDatePipe, DialogDirective, FormsModule, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'lightbox.set(null)' },
   template: `
@@ -116,7 +117,7 @@ const RADIOGRAPH_VIEWS: readonly PhotoView[] = ['PANORAMIC_XRAY', 'LATERAL_CEPHA
                   @if (docUrls().get(d.id); as url) {
                     <img [src]="url" [alt]="d.name" loading="lazy" />
                   } @else {
-                    <span class="frame-loading" aria-hidden="true"></span>
+                    <span class="frame-loading"><app-loader [size]="28" /></span>
                   }
                 </button>
                 <span class="doc-meta">
@@ -156,7 +157,7 @@ const RADIOGRAPH_VIEWS: readonly PhotoView[] = ['PANORAMIC_XRAY', 'LATERAL_CEPHA
       }
 
       @if (loading()) {
-        <p class="photos-sub">{{ 'COMMON.LOADING' | translate }}</p>
+        <app-loader block />
       } @else if (!series().length) {
         <div class="empty">
           <app-icon class="mi empty-icon" name="photo_camera" size="1em" />
@@ -248,13 +249,13 @@ const RADIOGRAPH_VIEWS: readonly PhotoView[] = ['PANORAMIC_XRAY', 'LATERAL_CEPHA
                           <img [src]="url" [alt]="'PATIENTS.PHOTOS.VIEWS.' + slot.view | translate" />
                         </button>
                       } @else if (hasPhoto(current, slot.view)) {
-                        <span class="frame-loading" aria-hidden="true"></span>
+                        <span class="frame-loading"><app-loader [size]="28" /></span>
                       } @else {
                         <img class="guide" [src]="'photo-guides/' + slot.guide + '.svg'" alt="" />
                       }
                       @if (busy().has(slot.view)) {
                         <span class="frame-busy" role="status">
-                          <span class="spinner" aria-hidden="true"></span>
+                          <app-loader [size]="32" />
                           <span class="sr-only">{{ 'PATIENTS.PHOTOS.UPLOADING' | translate }}</span>
                         </span>
                       }
@@ -391,12 +392,8 @@ const RADIOGRAPH_VIEWS: readonly PhotoView[] = ['PANORAMIC_XRAY', 'LATERAL_CEPHA
     .frame-btn { all: unset; display: block; width: 100%; height: 100%; cursor: zoom-in; }
     .frame-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
     .frame-loading, .frame-busy { position: absolute; inset: 0; display: grid; place-items: center; }
-    .frame-loading { background: linear-gradient(90deg, var(--surface-sunken), var(--surface-hover), var(--surface-sunken)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
-    .frame-busy { background: rgb(0 0 0 / 0.45); }
-    .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.4); border-top-color: rgb(var(--on-inverse)); animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes shimmer { to { background-position: -200% 0; } }
-    @media (prefers-reduced-motion: reduce) { .spinner, .frame-loading { animation: none; } }
+    .frame-loading { background: var(--surface-sunken); color: var(--text-muted); }
+    .frame-busy { background: rgb(0 0 0 / 0.45); color: rgb(var(--on-inverse)); }
 
     .slot-actions { display: flex; align-items: center; gap: 0.25rem; }
     .file-btn { cursor: pointer; }

@@ -16,6 +16,7 @@ import { BarcodeStripComponent } from '../../shared/ui/barcode-strip.component';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { DirectoryKpis, PatientDirectoryApi } from '../patients/patient-directory-api.service';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type Range = 'today' | 'week' | 'month';
 
@@ -47,7 +48,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
 @Component({
   selector: 'app-analytics-overview',
   standalone: true,
-  imports: [TranslateModule, CardHeaderComponent, LollipopChartComponent, RadarChartComponent, BarcodeStripComponent],
+  imports: [LoaderComponent, TranslateModule, CardHeaderComponent, LollipopChartComponent, RadarChartComponent, BarcodeStripComponent],
   template: `
     <!-- The period switch, at the end of the page's title row. -->
     <ng-template #rangeCtl>
@@ -68,17 +69,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
             }
           </app-card-header>
           @if (!financeReady()) {
-            <div class="mt-4 flex min-h-0 flex-1 gap-6" aria-hidden="true">
-              <div class="flex w-40 shrink-0 flex-col gap-3 pt-2">
-                <div class="skeleton h-12 w-28 rounded-full"></div>
-                <div class="skeleton skeleton-text w-24"></div>
-                <div class="skeleton mt-4 h-7 w-32 rounded-full"></div>
-                <div class="skeleton h-7 w-28 rounded-full"></div>
-              </div>
-              <div class="flex min-h-[14rem] flex-1 items-end gap-[6%] pb-8">
-                @for (h of [38, 62, 48, 80, 55, 70, 44, 60]; track $index) { <div class="skeleton flex-1 rounded-full" [style.height.%]="h"></div> }
-              </div>
-            </div>
+            <app-loader block class="min-h-[14rem] flex-1" />
           } @else {
             <div class="mt-4 flex min-h-0 flex-1 flex-col gap-6 sm:flex-row">
               <dl class="flex shrink-0 flex-col sm:w-40">
@@ -121,12 +112,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
           <app-card-header icon="armchair" [title]="'ANA.OVERVIEW.CHAIRS' | translate" [loading]="!chairsReady()"
                            [subtitle]="'ANA.OVERVIEW.CHAIRS_SUB' | translate: { range: rangeLabel(), count: chairs().length, target: targets.chairUtilization }" />
           @if (!chairsReady()) {
-            <div class="mt-4 flex min-h-0 flex-1 flex-col gap-4" aria-hidden="true">
-              <div class="skeleton h-12 w-28 rounded-full"></div>
-              <div class="grid flex-1 grid-cols-4 gap-3">
-                @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton min-h-[9rem] rounded-tab"></div> }
-              </div>
-            </div>
+            <app-loader block class="min-h-[14rem] flex-1" />
           } @else if (chairLoad(); as u) {
             <div class="mt-4 flex items-start justify-between gap-4">
               <div>
@@ -172,7 +158,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
               @if (chairsReady()) {
                 <app-radar-chart [axes]="radarAxes()" />
               } @else {
-                <div class="grid h-full place-items-center" aria-hidden="true"><div class="skeleton aspect-square h-[86%] rounded-full"></div></div>
+                <app-loader block class="h-full" />
               }
             </div>
             <ul class="min-w-0">

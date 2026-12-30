@@ -21,6 +21,7 @@ import { SessionReviewComponent } from '../../../features/patients/session-revie
 import { DentalChartState } from '../../../core/models/patient.model';
 import { ToothFinding } from '../../../core/models/clinical-record.model';
 import { PatientTreatment } from '../../../core/models/patient-treatment.model';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /**
  * The status line both the panel and the dock show, as a translation key.
@@ -65,7 +66,7 @@ interface ToothGroup {
 @Component({
   selector: 'app-voice-session-panel',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, TranslateModule, Dental3dChartComponent, DentalChartComponent, SessionReviewComponent],
+  imports: [LoaderComponent, IconComponent, CommonModule, FormsModule, TranslateModule, Dental3dChartComponent, DentalChartComponent, SessionReviewComponent],
   template: `
     <section class="vs" [attr.data-phase]="phase()">
       <header class="vs-head">
@@ -351,7 +352,7 @@ interface ToothGroup {
                 (selectedChange)="onToothPicked($event)"
               />
             } @placeholder {
-              <div class="vs-chart-placeholder" aria-hidden="true"></div>
+              <app-loader block class="vs-chart-placeholder" />
             }
           }
           @if (phase() === 'live' || phase() === 'interrupted') {

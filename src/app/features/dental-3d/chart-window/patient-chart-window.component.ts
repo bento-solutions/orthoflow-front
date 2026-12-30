@@ -29,6 +29,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { Dental3dChartComponent } from '../dental-3d-chart.component';
 import { PatientImagingPaneComponent } from '../../patients/patient-dossier/patient-imaging-pane.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** The four states the window counts, in the order the legend gives them. */
 const TILES: readonly { kind: MouthGroupKind; key: string }[] = [
@@ -72,7 +73,7 @@ export function ageOn(dateOfBirth: string | null | undefined, today = new Date()
 @Component({
   selector: 'app-patient-chart-window',
   standalone: true,
-  imports: [AppDatePipe, IconComponent, FormsModule, TranslateModule, ModalComponent, Dental3dChartComponent, PatientImagingPaneComponent],
+  imports: [LoaderComponent, AppDatePipe, IconComponent, FormsModule, TranslateModule, ModalComponent, Dental3dChartComponent, PatientImagingPaneComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'chart-window', '(document:keydown.escape)': 'onEscape($event)' },
   template: `
@@ -91,7 +92,7 @@ export function ageOn(dateOfBirth: string | null | undefined, today = new Date()
           </div>
         </div>
       } @else {
-        <p class="cw-loading" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+        <p class="cw-loading" role="status"><app-loader [size]="32" /><span class="sr-only">{{ 'COMMON.LOADING' | translate }}</span></p>
       }
       <div class="cw-actions">
         <button type="button" class="cw-btn" [class.on]="xrayBeside()" [attr.aria-pressed]="xrayBeside()" (click)="xrayBeside.set(!xrayBeside())"

@@ -10,6 +10,7 @@ import { loadable } from '../../core/utils/loadable';
 import { NumPipe } from '../../shared/pipes/money.pipe';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Five characters for a rating out of five: "★★★☆☆". The number is always beside it, since a glyph alone says little to a screen reader. */
 export function stars(rating: number | null | undefined): string {
@@ -30,7 +31,7 @@ export function shares(distribution: readonly number[]): number[] {
 @Component({
   selector: 'app-surveys',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, NumPipe, PeriodPickerComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, NumPipe, PeriodPickerComponent],
   template: `
     <div class="anim-rise">
       <div class="mb-4 flex flex-wrap items-end gap-3">
@@ -84,6 +85,8 @@ export function shares(distribution: readonly number[]): number[] {
             <li class="py-8 text-center text-ink-500">{{ 'SURV.EMPTY' | translate }}</li>
           }
         </ul>
+      } @else if (report.loading()) {
+        <app-loader block />
       }
     </div>
   `,

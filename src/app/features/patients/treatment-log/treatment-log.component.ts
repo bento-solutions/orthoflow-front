@@ -10,6 +10,7 @@ import { LanguageService } from '../../../core/services/language.service';
 import { PassportLanguage, TreatmentPassportService } from '../../../core/services/treatment-passport.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const LANGUAGES: readonly PassportLanguage[] = ['fr', 'en', 'ar'];
 
@@ -24,7 +25,7 @@ const LANGUAGES: readonly PassportLanguage[] = ['fr', 'en', 'ar'];
 @Component({
   selector: 'app-treatment-log',
   standalone: true,
-  imports: [IconComponent, AppDatePipe, FormsModule, TranslateModule, TreatmentChartComponent],
+  imports: [LoaderComponent, IconComponent, AppDatePipe, FormsModule, TranslateModule, TreatmentChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -152,7 +153,7 @@ const LANGUAGES: readonly PassportLanguage[] = ['fr', 'en', 'ar'];
         }
       </section>
     } @else if (mode() === 'full' && service.loading()) {
-      <p class="muted">{{ 'COMMON.LOADING' | translate }}</p>
+      <app-loader block />
     }
   `,
   styles: [`

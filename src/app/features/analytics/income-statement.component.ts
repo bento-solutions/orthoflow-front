@@ -8,6 +8,7 @@ import { loadable } from '../../core/utils/loadable';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { ExportMenuComponent } from '../../shared/ui/export-menu.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type Row = IncomeStatement['rows'][number];
 
@@ -30,7 +31,7 @@ export function amountsOf(row: { amounts: readonly number[] | null }): readonly 
 @Component({
   selector: 'app-income-statement',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, ExportMenuComponent, PeriodPickerComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, ExportMenuComponent, PeriodPickerComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="period.set($event)" [presets]="presets" />
@@ -67,6 +68,8 @@ export function amountsOf(row: { amounts: readonly number[] | null }): readonly 
         </table>
       </div></div>
       @if (d.notes.length) { <ul class="mt-3 space-y-1 text-xs text-ink-500">@for (n of d.notes; track $index) { <li>{{ n }}</li> }</ul> }
+    } @else if (data.loading()) {
+      <app-loader block />
     }
   `,
 })

@@ -10,11 +10,12 @@ import { LanguageService } from '../../core/services/language.service';
 import { ToastService } from '../../core/services/toast.service';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
 import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-upload';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 @Component({
   selector: 'app-onboarding',
   standalone: true,
-  imports: [BrandMarkComponent, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, BrandMarkComponent, CommonModule, FormsModule, TranslateModule],
   template: `
     <main class="h-screen w-screen bg-[rgb(var(--ink-50))] text-ink-800 flex flex-col justify-between items-center overflow-hidden p-6 relative select-none">
       
@@ -26,7 +27,7 @@ import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-
       <header class="w-full max-w-md flex justify-between items-center z-10 shrink-0">
         <div class="flex items-center gap-2">
           <app-brand-mark [size]="32" />
-          <span class="font-extrabold tracking-tight text-ink-900 text-base">OrthoFlow</span>
+          <span class="text-lg font-medium tracking-[-0.02em] text-ink-900">Vocaldent</span>
         </div>
         
         <div class="flex items-center gap-4">
@@ -194,7 +195,7 @@ import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-
                   </div>
                   <div class="space-y-1.5">
                     <label for="onboarding-accountEmail" class="block text-xs font-bold text-ink-500 uppercase tracking-wider">{{ 'ONBOARDING.UI.EMAIL' | translate }} <span aria-hidden="true">*</span></label>
-                    <input id="onboarding-accountEmail" type="email" [(ngModel)]="accountEmail" placeholder="doctor@orthoflow.com" autocomplete="username"
+                    <input id="onboarding-accountEmail" type="email" [(ngModel)]="accountEmail" placeholder="doctor@example.com" autocomplete="username"
                       class="input w-full" />
                   </div>
                   <div class="grid grid-cols-2 gap-3">
@@ -454,7 +455,7 @@ import { readAndValidateLogo, LogoValidationError } from '../../core/utils/logo-
             </div>
 
             <div class="pt-4 flex flex-col items-center gap-3">
-              <div class="h-6 w-6 animate-spin rounded-full border-2 border-solid border-petrol-600 border-e-transparent" role="status"></div>
+              <app-loader [size]="44" />
               <span class="text-xs text-ink-500 tracking-wider uppercase">{{ 'ONBOARDING.UI.LOADING' | translate }}</span>
             </div>
           </div>

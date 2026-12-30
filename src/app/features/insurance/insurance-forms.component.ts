@@ -12,6 +12,7 @@ import { refreshOnLive } from '../../core/services/live-refresh';
 import { PermissionService } from '../../core/services/permission.service';
 import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type FormAction = 'printed' | 'handed-over' | 'refresh' | 'void';
 
@@ -24,7 +25,7 @@ type FormAction = 'printed' | 'handed-over' | 'refresh' | 'void';
 @Component({
   selector: 'app-insurance-forms',
   standalone: true,
-  imports: [AppDatePipe, MoneyPipe, RouterLink, TranslateModule, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, MoneyPipe, RouterLink, TranslateModule, IconComponent],
   template: `
     <div class="anim-rise">
       <div class="seg mb-4" role="group" [attr.aria-label]="'INSURANCE.STATUS_FILTER' | translate">
@@ -35,7 +36,9 @@ type FormAction = 'printed' | 'handed-over' | 'refresh' | 'void';
         }
       </div>
 
-      @if (rows.data().length === 0 && !rows.loading()) {
+      @if (rows.data().length === 0 && rows.loading()) {
+        <app-loader block class="min-h-40" />
+      } @else if (rows.data().length === 0) {
         <p class="card p-6 text-center text-ink-500">{{ ('INSURANCE.EMPTY.' + status()) | translate }}</p>
       } @else {
         <ul class="card divide-y divide-ink-100">

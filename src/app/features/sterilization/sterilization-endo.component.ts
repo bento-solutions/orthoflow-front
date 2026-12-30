@@ -11,6 +11,7 @@ import { loadable } from '../../core/utils/loadable';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { stateTone } from './item-actions.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type KitFile = EndoKit['files'][number];
 
@@ -27,7 +28,7 @@ export function wear(file: Pick<KitFile, 'atLimit' | 'nearLimit'>): 'LIMIT' | 'N
 @Component({
   selector: 'app-sterilization-endo',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-ink-600">{{ 'STER.ENDO.HINT' | translate }}</p>
@@ -67,7 +68,7 @@ export function wear(file: Pick<KitFile, 'atLimit' | 'nearLimit'>): 'LIMIT' | 'N
           </div>
         </article>
       } @empty {
-        @if (!kits.loading()) { <div class="empty"><span class="empty-icon"><app-icon name="shield" [size]="20" /></span><p class="empty-title">{{ 'STER.ENDO.EMPTY' | translate }}</p><p class="empty-text">{{ 'STER.ENDO.EMPTY_TEXT' | translate }}</p></div> }
+        @if (!kits.loading()) { <div class="empty"><span class="empty-icon"><app-icon name="shield" [size]="20" /></span><p class="empty-title">{{ 'STER.ENDO.EMPTY' | translate }}</p><p class="empty-text">{{ 'STER.ENDO.EMPTY_TEXT' | translate }}</p></div> } @else { <app-loader block /> }
       }
     </div>
 

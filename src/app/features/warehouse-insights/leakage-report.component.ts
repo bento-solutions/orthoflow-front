@@ -8,6 +8,7 @@ import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
 import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehouse-insights-api.service';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * Where the stock went: what the bill of materials expected, against what really left
@@ -26,7 +27,7 @@ import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehous
   selector: 'app-leakage-report',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslateModule, MoneyPipe, NumPipe, IconComponent, PeriodPickerComponent],
+  imports: [LoaderComponent, TranslateModule, MoneyPipe, NumPipe, IconComponent, PeriodPickerComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="onPeriod($event)" [presets]="presets" />
@@ -141,7 +142,7 @@ import { LeakageByDoctor, LeakageReport, WarehouseInsightsApi } from './warehous
         </section>
       }
     } @else if (report.loading()) {
-      <p class="px-5 py-10 text-center text-sm text-ink-500">{{ 'COMMON.LOADING' | translate }}</p>
+      <app-loader block class="min-h-48" />
     }
   `,
 })

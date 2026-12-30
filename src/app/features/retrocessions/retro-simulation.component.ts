@@ -15,6 +15,7 @@ import { ExportMenuComponent } from '../../shared/ui/export-menu.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PeriodPickerComponent } from '../../shared/ui/period-picker.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Toggles `value` in a list, keeping the order of {@code all} so the same choices always produce the same request. */
 export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]): T[] {
@@ -37,7 +38,7 @@ export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]):
 @Component({
   selector: 'app-retro-simulation',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, ExportMenuComponent, ModalComponent, PeriodPickerComponent, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, MoneyPipe, ExportMenuComponent, ModalComponent, PeriodPickerComponent, CanDirective],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <app-period-picker [value]="period()" (valueChange)="period.set($event)" [presets]="presets" />
@@ -122,6 +123,8 @@ export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]):
       } @empty {
         <p class="py-8 text-center text-ink-500">{{ 'RETRO.SIM.EMPTY' | translate }}</p>
       }
+    } @else if (sim.loading()) {
+      <app-loader block />
     }
 
     <app-modal [open]="validating() !== null" [title]="'RETRO.SIM.VALIDATE_TITLE' | translate" size="sm" [dismissable]="!busy()" (closed)="validating.set(null)">

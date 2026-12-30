@@ -18,6 +18,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { FrontDeskApi, URGENCIES, WaitingEntry } from './front-desk-api.service';
 import { fromClinicInput } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 const URGENCY_PILL: Record<string, string> = { URGENT: 'pill-critical', HIGH: 'pill-attention', NORMAL: 'pill-idle', LOW: 'pill-idle' };
@@ -40,7 +41,7 @@ export function formatWeekdays(days: Iterable<number>): string | undefined {
 @Component({
   selector: 'app-waiting-list',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -70,7 +71,8 @@ export function formatWeekdays(days: Iterable<number>): string | undefined {
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'FD.LIST.EMPTY' | translate }}</td></tr>
+              @if (entries.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
+              @else { <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'FD.LIST.EMPTY' | translate }}</td></tr> }
             }
           </tbody>
         </table>

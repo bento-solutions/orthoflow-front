@@ -13,6 +13,7 @@ import { loadable } from '../../core/utils/loadable';
 import { CanDirective } from '../../shared/directives/can.directive';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 const LANGS = ['fr', 'en', 'ar'] as const;
 
@@ -37,7 +38,7 @@ export function unknownPlaceholders(text: string): string[] {
 @Component({
   selector: 'app-templates',
   standalone: true,
-  imports: [FormsModule, TranslateModule, CanDirective, IconComponent, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, CanDirective, IconComponent, ModalComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="field w-auto"><span class="label">{{ 'COM.TPL.PURPOSE' | translate }}</span>
@@ -77,7 +78,8 @@ export function unknownPlaceholders(text: string): string[] {
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="py-8 text-center text-ink-500">{{ 'COM.TPL.EMPTY' | translate }}</td></tr>
+            @if (templates.loading()) { <tr><td colspan="5"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="5" class="py-8 text-center text-ink-500">{{ 'COM.TPL.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

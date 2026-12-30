@@ -11,6 +11,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { DuplicatePair, Insurer, MergePreview, PatientDirectoryApi } from '../patient-directory-api.service';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type Side = 'TARGET' | 'SOURCE';
 type Person = DuplicatePair['first'];
@@ -49,7 +50,7 @@ export function preferSourceFields(choices: Record<string, Side>, differences: R
 @Component({
   selector: 'app-patient-duplicates',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, RouterLink, TranslateModule, IconComponent, ModalComponent],
   template: `
     <div class="anim-rise">
       <div class="space-y-4" [attr.aria-busy]="pairs.loading()">
@@ -92,7 +93,7 @@ export function preferSourceFields(choices: Record<string, Side>, differences: R
               <p class="empty-title">{{ 'PAT.DUP.EMPTY_TITLE' | translate }}</p>
               <p class="empty-text">{{ 'PAT.DUP.EMPTY_TEXT' | translate }}</p>
             </div>
-          }
+          } @else { <app-loader block /> }
         }
       </div>
     </div>
@@ -165,7 +166,7 @@ export function preferSourceFields(choices: Record<string, Side>, differences: R
             {{ 'PAT.DUP.MERGE.IRREVERSIBLE' | translate }}
           </label>
         } @else {
-          <p class="py-6 text-center text-ink-500" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+          <app-loader block />
         }
       }
       <div modal-footer>

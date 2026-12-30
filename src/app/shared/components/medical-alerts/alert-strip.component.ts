@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { AlertsState, MedicalAlert } from '../../../core/services/clinical-record.service';
 import { IconComponent } from '../../ui/icon.component';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /**
  * The patient's medical alerts as a row of chips: red for allergies, amber for conditions and
@@ -13,7 +14,7 @@ import { IconComponent } from '../../ui/icon.component';
 @Component({
   selector: 'app-alert-strip',
   standalone: true,
-  imports: [TranslateModule, IconComponent],
+  imports: [LoaderComponent, TranslateModule, IconComponent],
   template: `
     <button type="button" class="strip" [class.compact]="compact()" [disabled]="!editable()" (click)="open.emit()"
             [title]="editable() ? ('ALERTS.OPEN' | translate) : ''">
@@ -42,7 +43,7 @@ import { IconComponent } from '../../ui/icon.component';
           <span class="chip unknown"><app-icon name="help-circle" [size]="14" [strokeWidth]="2" />{{ 'ALERTS.NOT_ASKED' | translate }}</span>
         }
         @default {
-          <span class="chip quiet">{{ 'ALERTS.LOADING' | translate }}</span>
+          <span class="chip quiet"><app-loader [size]="16" />{{ 'ALERTS.LOADING' | translate }}</span>
         }
       }
       @if (editable()) { <span class="sr-only">— {{ 'ALERTS.OPEN' | translate }}</span> }

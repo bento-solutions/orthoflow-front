@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { formState } from '../../../core/utils/form-state';
 import { loadable } from '../../../core/utils/loadable';
 import { ModalComponent } from '../../../shared/ui/modal.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type Note = Wire<'NoteView'>;
 
@@ -21,7 +22,7 @@ type Note = Wire<'NoteView'>;
 @Component({
   selector: 'app-help-notes-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, ModalComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, ModalComponent],
   template: `
     <section class="card">
       <div class="card-head">
@@ -46,7 +47,7 @@ type Note = Wire<'NoteView'>;
             </div>
             <button type="button" class="btn btn-secondary btn-sm shrink-0" (click)="open(n)">{{ 'COMMON.EDIT' | translate }}</button>
           </li>
-        }
+        } @empty { @if (notes.loading()) { <li><app-loader block /></li> } }
       </ul>
     </section>
 

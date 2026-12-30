@@ -9,6 +9,7 @@ import { ConsultationMode } from '../../../core/consultation/consultation.model'
 import { InputLanguageService } from '../../../core/voice/input-language.service';
 import { INPUT_LANGUAGES } from '../../../core/voice/language-filter';
 import { VoiceOrchestratorService } from '../../../core/voice/voice-orchestrator.service';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /** What the drawer shows: before the start, while recording, while the end is analysed. */
 export type DrawerState = 'ready' | 'recording' | 'analysing';
@@ -32,7 +33,7 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
 @Component({
   selector: 'app-consultation-drawer',
   standalone: true,
-  imports: [IconComponent, NgTemplateOutlet, TranslateModule],
+  imports: [LoaderComponent, IconComponent, NgTemplateOutlet, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as s) {
@@ -146,7 +147,7 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
           @case ('analysing') {
             @if (c.analysis(); as a) {
               <div class="cd-analysis" role="status" aria-live="polite" data-analysis [attr.data-step]="a.step">
-                <app-icon class="mi cd-spin" name="autorenew" size="1em" />
+                <app-loader [size]="26" />
                 <strong>{{ 'CONSULTATION.ANALYSIS_TITLE' | translate }}</strong>
                 <span class="cd-step">
                   @switch (a.step) {
@@ -271,8 +272,6 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
     .cd-analysis { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .625rem; min-height: 2.75rem; }
     .cd-step { color: rgb(var(--on-inverse-muted)); }
     .cd-analysis progress { flex: 1 1 8rem; height: .5rem; accent-color: rgb(var(--positive-500)); }
-    .cd-spin { font-size: var(--text-xl); animation: cd-spin 1.4s linear infinite; }
-    @keyframes cd-spin { to { transform: rotate(360deg); } }
 
     .cd button:focus-visible, .cd select:focus-visible, .cd input:focus-visible { outline: 2px solid var(--focus-ring-inverse); outline-offset: 2px; }
     .cd-info input:focus-visible { outline-color: var(--focus-ring); }
@@ -288,7 +287,7 @@ type RecordingAlert = 'mic-off' | 'suspended' | 'error' | 'service' | 'paused' |
       .cd[data-drawer='recording'] .cd-end { flex: 1 1 0; min-width: 0; justify-content: center; white-space: normal; line-height: 1.2; }
     }
     @media (max-width: 379.98px) { .cd-chip .cd-label { display: none; } }
-    @media (prefers-reduced-motion: reduce) { .cd-rec.live .cd-dot, .cd-spin { animation: none; } .cd-meter span { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .cd-rec.live .cd-dot { animation: none; } .cd-meter span { transition: none; } }
   `],
 })
 export class ConsultationDrawerComponent {

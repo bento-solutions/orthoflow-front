@@ -2,21 +2,22 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>OrthoFlow</title>
+  <title>Vocaldent</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OrthoFlow is the dental practice platform you can run by voice: charting, scheduling, billing and patient records in one place.">
-  <meta name="application-name" content="OrthoFlow">
+  <meta name="description" content="Vocaldent is the dental practice platform you can run by voice: charting, scheduling, billing and patient records in one place.">
+  <meta name="application-name" content="Vocaldent">
   <!-- A clinical app behind a sign-in: nothing here belongs in a search index, and the public
        booking and document links carry tokens. Link previews (below) still work. -->
   <meta name="robots" content="noindex, nofollow">
   <!-- Patient numbers, dates and amounts must not turn into phone or address links on iOS. -->
   <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
 
-  <!-- Icons: SVG for every modern browser, ICO for the rest, PNG for home screens. -->
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="favicon.ico" sizes="48x48">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- Icons: the tab's is drawn for each size, a scaled one blurs on ordinary screens. The ?v makes
+       browsers that kept the previous logo ask again. -->
+  <link rel="icon" href="favicon.ico?v=2" sizes="16x16 24x24 32x32 48x48">
+  <link rel="icon" href="icons/icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
 
   <!-- Browser chrome follows the page's own frame colour in each scheme. -->
@@ -26,23 +27,23 @@
 
   <!-- Installed as an app (home screen, dock). -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="OrthoFlow">
+  <meta name="apple-mobile-web-app-title" content="Vocaldent">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <!-- Link previews (iMessage, WhatsApp, Slack, LinkedIn, X). Crawlers need absolute URLs;
        nginx writes this site's own origin over __ORIGIN__ when it serves the page (nginx.conf). -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="OrthoFlow">
-  <meta property="og:title" content="OrthoFlow · Dental practice software you can run by voice">
+  <meta property="og:site_name" content="Vocaldent">
+  <meta property="og:title" content="Vocaldent · Dental practice software you can run by voice">
   <meta property="og:description" content="Charting, scheduling, billing and patient records in one place, hands-free in the chair.">
   <meta property="og:url" content="__ORIGIN__/">
   <meta property="og:image" content="__ORIGIN__/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="OrthoFlow: the dental practice platform you can run by voice">
+  <meta property="og:image:alt" content="Vocaldent: the dental practice platform you can run by voice">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="OrthoFlow · Dental practice software you can run by voice">
+  <meta name="twitter:title" content="Vocaldent · Dental practice software you can run by voice">
   <meta name="twitter:description" content="Charting, scheduling, billing and patient records in one place, hands-free in the chair.">
   <meta name="twitter:image" content="__ORIGIN__/og-image.jpg">
 
@@ -58,49 +59,39 @@
     body { background: linear-gradient(180deg, #97ABBF 0%, #E6EAEF 68%) fixed, #E6EAEF; }
     html[data-theme='dark'] body { background: linear-gradient(180deg, #2A3644 0%, #14181D 68%) fixed, #14181D; }
     .of-boot {
-      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-family: Urbanist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
       animation: of-boot-in 360ms ease-out 120ms both;
     }
-    .of-boot svg { width: 72px; height: 72px; filter: drop-shadow(0 10px 24px rgba(18, 20, 23, 0.28)); }
-    .of-boot-bar { position: relative; width: 120px; height: 3px; overflow: hidden; border-radius: 999px; background: rgba(21, 22, 23, 0.10); }
-    html[data-theme='dark'] .of-boot-bar { background: rgba(255, 255, 255, 0.10); }
-    .of-boot-bar::after {
-      content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit;
-      background: linear-gradient(90deg, #6F8BE0, #B8CBF7);
-      animation: of-boot-slide 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-    }
+    .of-boot svg { width: 92px; height: auto; fill: #151617; }
+    html[data-theme='dark'] .of-boot svg { fill: #fff; }
     .of-boot-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     @keyframes of-boot-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    @keyframes of-boot-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
     @media (prefers-reduced-motion: reduce) {
       .of-boot { animation: none; }
-      .of-boot-bar::after { animation: none; width: 100%; opacity: 0.6; }
     }
+    /* loader:start (the animated logo, here and in <app-loader>; written by tools/brand/loader.mjs) */
+    .vd-loader rect{animation:vd-open 3s linear infinite,var(--v) 3s linear infinite}
+    @keyframes vd-open{0%{transform:translateX(calc(var(--x)*1))}2%{transform:translateX(calc(var(--x)*.993))}3.3%{transform:translateX(calc(var(--x)*.971))}4.7%{transform:translateX(calc(var(--x)*.93))}6%{transform:translateX(calc(var(--x)*.866))}7%{transform:translateX(calc(var(--x)*.805))}8.3%{transform:translateX(calc(var(--x)*.709))}13.7%{transform:translateX(calc(var(--x)*.266))}15%{transform:translateX(calc(var(--x)*.173))}16.3%{transform:translateX(calc(var(--x)*.1))}17.3%{transform:translateX(calc(var(--x)*.058))}18.7%{transform:translateX(calc(var(--x)*.021))}20%{transform:translateX(calc(var(--x)*.004))}21.7%{transform:none}83.3%{transform:none}85%{transform:translateX(calc(var(--x)*.009))}86%{transform:translateX(calc(var(--x)*.032))}86.7%{transform:translateX(calc(var(--x)*.058))}87.3%{transform:translateX(calc(var(--x)*.093))}88.3%{transform:translateX(calc(var(--x)*.163))}90%{transform:translateX(calc(var(--x)*.317))}93.7%{transform:translateX(calc(var(--x)*.717))}94.7%{transform:translateX(calc(var(--x)*.809))}95.7%{transform:translateX(calc(var(--x)*.886))}96.7%{transform:translateX(calc(var(--x)*.942))}97.7%{transform:translateX(calc(var(--x)*.978))}98.7%{transform:translateX(calc(var(--x)*.995))}100%{transform:translateX(calc(var(--x)*1))}}
+    @keyframes vd-0{0%{y:12.7px;height:2.6px}11.3%{y:12.69px;height:2.62px}12.7%{y:12.59px;height:2.83px}13.7%{y:12.34px;height:3.33px}14.7%{y:11.86px;height:4.29px}15.7%{y:11.12px;height:5.76px}16.7%{y:10.17px;height:7.66px}19.3%{y:7.38px;height:13.25px}21%{y:5.94px;height:16.12px}22%{y:5.25px;height:17.51px}23%{y:4.69px;height:18.61px}24%{y:4.34px;height:19.33px}24.7%{y:4.24px;height:19.51px}25.3%{y:4.3px;height:19.39px}26%{y:4.53px;height:18.94px}27%{y:5.21px;height:17.58px}28%{y:6.23px;height:15.54px}30.7%{y:9.51px;height:8.98px}31.7%{y:10.39px;height:7.21px}32.3%{y:10.72px;height:6.57px}32.7%{y:10.78px;height:6.44px}33.3%{y:10.69px;height:6.61px}33.7%{y:10.54px;height:6.92px}34.3%{y:10.01px;height:7.99px}34.7%{y:9.63px;height:8.73px}35.3%{y:8.7px;height:10.6px}36.3%{y:6.92px;height:14.15px}38.3%{y:2.99px;height:22px}39.3%{y:1.43px;height:25.09px}40%{y:.71px;height:26.47px}40.3%{y:.47px;height:26.92px}41%{y:.23px;height:27.31px}41.7%{y:.31px;height:27.03px}42%{y:.47px;height:26.65px}42.7%{y:.97px;height:25.5px}43.7%{y:2.07px;height:23.03px}45.7%{y:4.54px;height:17.41px}46.7%{y:5.46px;height:15.17px}47.7%{y:6.02px;height:13.62px}48.3%{y:6.2px;height:12.98px}49%{y:6.24px;height:12.6px}50.7%{y:5.98px;height:12.38px}55%{y:4.96px;height:12.82px}58.7%{y:4.53px;height:13.02px}82.3%{y:4.59px;height:12.88px}84%{y:5.13px;height:12.21px}85.3%{y:5.96px;height:11.15px}86.7%{y:7.1px;height:9.7px}90.3%{y:10.7px;height:5.14px}92.3%{y:12.07px;height:3.39px}93.3%{y:12.46px;height:2.91px}94.7%{y:12.68px;height:2.63px}100%{y:12.7px;height:2.6px}}
+    @keyframes vd-1{0%{y:12.7px;height:2.6px}13.3%{y:12.69px;height:2.62px}14.7%{y:12.62px;height:2.76px}15.7%{y:12.44px;height:3.12px}17%{y:11.88px;height:4.24px}18%{y:11.17px;height:5.65px}19%{y:10.26px;height:7.49px}21.3%{y:7.87px;height:12.25px}23%{y:6.53px;height:14.94px}24%{y:5.96px;height:16.08px}25%{y:5.54px;height:16.93px}26%{y:5.26px;height:17.49px}27%{y:5.13px;height:17.73px}28.3%{y:5.3px;height:17.41px}29%{y:5.55px;height:16.9px}29.7%{y:5.92px;height:16.16px}31%{y:6.98px;height:14.03px}33.3%{y:9.43px;height:9.14px}34.3%{y:10.35px;height:7.3px}35.3%{y:10.94px;height:6.11px}36.3%{y:11.06px;height:5.88px}36.7%{y:10.98px;height:6.05px}37.3%{y:10.62px;height:6.76px}38.3%{y:9.64px;height:8.73px}39.3%{y:8.21px;height:11.57px}41.3%{y:4.84px;height:18.24px}42.3%{y:3.39px;height:21.03px}43%{y:2.67px;height:22.37px}43.3%{y:2.4px;height:22.85px}43.7%{y:2.2px;height:23.19px}44.3%{y:1.99px;height:23.47px}45%{y:2.02px;height:23.24px}46%{y:2.44px;height:22.09px}48.3%{y:4.1px;height:17.89px}49.3%{y:4.63px;height:16.4px}50.3%{y:4.88px;height:15.45px}51.3%{y:4.85px;height:15.08px}52.7%{y:4.47px;height:15.25px}57%{y:2.74px;height:17.15px}60.7%{y:2.07px;height:17.93px}79.7%{y:2px;height:18px}81.3%{y:2.21px;height:17.7px}82.7%{y:2.82px;height:16.82px}84%{y:3.91px;height:15.26px}85.3%{y:5.4px;height:13.11px}89%{y:10.09px;height:6.36px}90.3%{y:11.4px;height:4.48px}91.3%{y:12.08px;height:3.49px}92.3%{y:12.49px;height:2.9px}93.3%{y:12.67px;height:2.64px}100%{y:12.7px;height:2.6px}}
+    @keyframes vd-2{0%{y:12.7px;height:2.6px}15.3%{y:12.69px;height:2.62px}18%{y:12.51px;height:2.99px}19.3%{y:12.09px;height:3.81px}20.3%{y:11.55px;height:4.9px}21.3%{y:10.82px;height:6.37px}24%{y:8.6px;height:10.79px}25.3%{y:7.78px;height:12.44px}27%{y:7.19px;height:13.61px}28.7%{y:6.98px;height:14.04px}30.7%{y:7.08px;height:13.83px}31.7%{y:7.3px;height:13.4px}32.7%{y:7.66px;height:12.69px}34.3%{y:8.6px;height:10.8px}36.7%{y:10.38px;height:7.23px}37.7%{y:11.04px;height:5.92px}38.7%{y:11.44px;height:5.11px}39.7%{y:11.5px;height:5.01px}40.7%{y:11.14px;height:5.72px}41.7%{y:10.37px;height:7.26px}42.7%{y:9.25px;height:9.5px}44.7%{y:6.58px;height:14.84px}45.3%{y:5.77px;height:16.45px}46.3%{y:4.8px;height:18.4px}47.3%{y:4.18px;height:19.63px}48%{y:3.97px;height:20.07px}48.7%{y:3.88px;height:20.24px}51.7%{y:4.07px;height:19.86px}53%{y:3.88px;height:20.24px}54.3%{y:3.38px;height:21.24px}57.7%{y:1.54px;height:24.91px}59.7%{y:.69px;height:26.63px}62%{y:.14px;height:27.72px}65%{y:0px;height:28px}78.3%{y:0px;height:28px}79.3%{y:.08px;height:27.84px}80%{y:.24px;height:27.51px}80.7%{y:.54px;height:26.93px}81.3%{y:.97px;height:26.06px}82%{y:1.55px;height:24.9px}82.7%{y:2.26px;height:23.48px}84%{y:4.03px;height:19.94px}86.7%{y:8.17px;height:11.66px}87.7%{y:9.6px;height:8.79px}88.3%{y:10.44px;height:7.12px}89%{y:11.15px;height:5.7px}90%{y:11.96px;height:4.07px}91%{y:12.46px;height:3.09px}92%{y:12.67px;height:2.67px}100%{y:12.7px;height:2.6px}}
+    @keyframes vd-3{0%{y:12.7px;height:2.6px}16%{y:12.7px;height:2.6px}20.7%{y:12.56px;height:2.87px}22%{y:12.31px;height:3.39px}23%{y:11.96px;height:4.08px}26.3%{y:10.28px;height:7.44px}27.7%{y:9.75px;height:8.5px}29%{y:9.45px;height:9.1px}30.3%{y:9.35px;height:9.3px}33.3%{y:9.48px;height:9.04px}35.7%{y:9.8px;height:8.39px}37.3%{y:10.3px;height:7.4px}41%{y:11.79px;height:4.42px}42%{y:12px;height:3.99px}43%{y:12.01px;height:3.98px}43.7%{y:11.88px;height:4.23px}44.7%{y:11.48px;height:5px}45.7%{y:10.88px;height:6.15px}47.7%{y:9.46px;height:8.8px}48.7%{y:8.86px;height:9.86px}49.7%{y:8.45px;height:10.53px}50.7%{y:8.25px;height:10.75px}52%{y:8.27px;height:10.44px}55.3%{y:8.76px;height:8.72px}57%{y:8.76px;height:8.36px}64%{y:8.03px;height:8.97px}78.7%{y:8.09px;height:8.88px}80%{y:8.36px;height:8.51px}81.3%{y:8.84px;height:7.86px}86.7%{y:11.71px;height:3.94px}89%{y:12.5px;height:2.87px}91%{y:12.7px;height:2.61px}100%{y:12.7px;height:2.6px}}
+    @media (prefers-reduced-motion:reduce){.vd-loader rect{animation:none}}
+    /* loader:end */
   </style>
 </head>
 <body>
   <app-root>
     <div class="of-boot" role="status">
-      <svg viewBox="0 0 512 512" aria-hidden="true">
-        <defs>
-          <linearGradient id="of-boot-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2F37"/><stop offset="1" stop-color="#121417"/></linearGradient>
-          <linearGradient id="of-boot-g" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#F2F6FF"/><stop offset="0.55" stop-color="#B8CBF7"/><stop offset="1" stop-color="#6F8BE0"/></linearGradient>
-          <linearGradient id="of-boot-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
-          <mask id="of-boot-m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path fill="none" stroke="#000" stroke-width="5" d="M8 47C20 40 30 40 40 46C46 49.6 54 49.6 60 46C70 40 80 40 92 47"/></mask>
-        </defs>
-        <rect width="512" height="512" rx="116" fill="url(#of-boot-t)"/>
-        <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="url(#of-boot-r)" stroke-width="6"/>
-        <g transform="translate(256 258) scale(4.05) translate(-50 -52)"><path mask="url(#of-boot-m)" fill="url(#of-boot-g)" d="M30 22C21.5 22 16 29 16 38.5C16 48 20.5 54.5 23.5 62.5C26.5 71 27.5 83 33 83C38.5 83 39.5 72.5 41.5 66C43.3 60.2 45.5 57.5 50 57.5C54.5 57.5 56.7 60.2 58.5 66C60.5 72.5 61.5 83 67 83C72.5 83 73.5 71 76.5 62.5C79.5 54.5 84 48 84 38.5C84 29 78.5 22 70 22C62.5 22 58 26.5 50 26.5C42 26.5 37.5 22 30 22Z"/></g>
-      </svg>
-      <div class="of-boot-bar" aria-hidden="true"></div>
-      <span class="of-boot-sr">OrthoFlow…</span>
+      <svg class="vd-loader" viewBox="0 0 34 28" aria-hidden="true"><rect x="0" y="8" width="2.6" height="9" rx="1.3" style="--x:15.7px;--v:vd-3"/><rect x="5.2" y="0" width="2.6" height="28" rx="1.3" style="--x:10.5px;--v:vd-2"/><rect x="10.4" y="2" width="2.6" height="18" rx="1.3" style="--x:5.3px;--v:vd-1"/><rect x="15.6" y="4.5" width="2.6" height="13" rx="1.3" style="--x:.1px;--v:vd-0"/><rect x="20.8" y="2" width="2.6" height="18" rx="1.3" style="--x:-5.1px;--v:vd-1"/><rect x="26" y="0" width="2.6" height="28" rx="1.3" style="--x:-10.3px;--v:vd-2"/><rect x="31.2" y="8" width="2.6" height="9" rx="1.3" style="--x:-15.5px;--v:vd-3"/></svg>
+      <span class="of-boot-sr">Vocaldent…</span>
     </div>
   </app-root>
   <noscript>
     <p style="position:fixed;inset:auto 0 15vh;margin:0;text-align:center;font:500 15px/1.5 system-ui,sans-serif;color:#2B2E31">
-      OrthoFlow a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.<br>
-      OrthoFlow needs JavaScript. Turn it on in your browser, then reload the page.
+      Vocaldent a besoin de JavaScript. Activez-le dans votre navigateur, puis rechargez la page.<br>
+      Vocaldent needs JavaScript. Turn it on in your browser, then reload the page.
     </p>
   </noscript>
 </body>

@@ -3,7 +3,7 @@
     "UPLOADING_FILE": "Envoi du fichier",
     "UPLOADING_FILES": "{{count}} fichiers",
     "UPLOAD_STAY": "Restez sur cet écran jusqu’à la fin de l’envoi.",
-    "WELCOME": "Bienvenue sur OrthoFlow",
+    "WELCOME": "Bienvenue sur Vocaldent",
     "DASHBOARD": "Tableau de bord",
     "OVERVIEW": "Vue d'ensemble",
     "PATIENTS": "Patients",
@@ -580,13 +580,13 @@
     }
   },
   "AUTH": {
-    "SIGN_IN_TITLE": "Connectez-vous à OrthoFlow",
+    "SIGN_IN_TITLE": "Connectez-vous à Vocaldent",
     "SIGN_IN_SUBTITLE": "Entrez vos identifiants pour accéder à votre cabinet.",
     "EMAIL_LABEL": "Adresse e-mail",
     "PASSWORD_LABEL": "Mot de passe",
     "SIGN_IN_BUTTON": "Se connecter",
     "VISUAL_TITLE": "La plateforme la plus fiable pour votre cabinet.",
-    "VISUAL_SUBTITLE": "Rejoignez des milliers d'orthodontistes qui ont simplifié leur flux de travail avec OrthoFlow.",
+    "VISUAL_SUBTITLE": "Rejoignez des milliers d'orthodontistes qui ont simplifié leur flux de travail avec Vocaldent.",
     "EMAIL_ERROR": "Saisissez une adresse e-mail valide.",
     "PASSWORD_ERROR": "Le mot de passe est requis.",
     "SIGNING_IN": "Connexion en cours...",
@@ -764,7 +764,7 @@
     "LEGEND": "Signification des couleurs"
   },
   "ONBOARDING": {
-    "WELCOME_TITLE": "Personnalisons OrthoFlow",
+    "WELCOME_TITLE": "Personnalisons Vocaldent",
     "WELCOME_DESC": "Configurez l'identité de votre cabinet en deux étapes simples. Ce logo et ce nom apparaîtront sur vos factures, rapports et barre latérale.",
     "LIVE_PREVIEW": "Aperçu de la marque en direct",
     "PREVIEW_SIDEBAR": "Branding de la barre latérale",
@@ -785,7 +785,7 @@
     "FORM_ENTERPRISE_SUBTITLE": "Saisissez des détails facultatifs pour préremplir automatiquement vos devis, factures et reçus.",
     "COMPLETE_BUTTON": "Terminer la configuration",
     "CELEBRATE_TITLE": "Espace de travail personnalisé !",
-    "CELEBRATE_DESC": "Bienvenue sur OrthoFlow ! {{name}} a été configuré comme votre identité clinique principale.",
+    "CELEBRATE_DESC": "Bienvenue sur Vocaldent ! {{name}} a été configuré comme votre identité clinique principale.",
     "REDIRECTING": "Redirection vers votre tableau de bord...",
     "ACCOUNT_CREATION": "Créer un Compte",
     "ACCOUNT_CREATION_DESC": "Cet utilisateur deviendra l'administrateur de la clinique et pourra gérer d'autres utilisateurs.",
@@ -805,7 +805,7 @@
     "BUSINESS_PHONE": "Téléphone professionnel",
     "UI": {
       "HELLO": "Bonjour",
-      "WELCOME": "Bienvenue sur OrthoFlow.",
+      "WELCOME": "Bienvenue sur Vocaldent.",
       "GET_STARTED": "Commencer",
       "WHO": "Qui êtes-vous ?",
       "WHO_HINT": "Choisissez votre rôle principal pour configurer votre espace de travail.",
@@ -815,7 +815,7 @@
       "ROLE_ASSISTANT_HINT": "Gérez les rendez-vous, les formalités administratives et l'accueil des patients.",
       "CONTINUE": "Continuer",
       "CREATE_ACCOUNT": "Créez votre compte",
-      "CREATE_ACCOUNT_HINT": "C'est avec ce compte que vous vous connecterez à OrthoFlow.",
+      "CREATE_ACCOUNT_HINT": "C'est avec ce compte que vous vous connecterez à Vocaldent.",
       "GO_TO_LOGIN": "Aller à la connexion",
       "LOGIN": "Connexion",
       "HAVE_ACCOUNT": "Vous avez déjà un compte ?",
@@ -1949,7 +1949,7 @@
     "MENU_OFF": "Pas activée pour ce cabinet. Demandez à l'administrateur du cabinet.",
     "HIDE_INTRO": "Ne plus demander : j'informe chaque patient avant de lancer l'enregistrement",
     "SHOW_INTRO_AGAIN": "Redemander « Patient informé » avant chaque consultation",
-    "MENU_OFF_ADMIN": "Pas activée pour ce cabinet. Demandez au support OrthoFlow de l'activer : elle se règle sur le serveur.",
+    "MENU_OFF_ADMIN": "Pas activée pour ce cabinet. Demandez au support Vocaldent de l'activer : elle se règle sur le serveur.",
     "REVIEW_BUTTON": "Relire la consultation",
     "DRAWER": {
       "MODE_DEFERRED": "Analyse à la fin",
@@ -2224,8 +2224,8 @@
       "PRIVATE": "Assureur privé / complémentaire",
       "FORM": "Feuille de soins à remplir",
       "FORM_DEFAULT": "Automatique : {{form}}",
-      "FORM_GENERIC": "Relevé des actes (OrthoFlow)",
-      "FORM_HINT": "Si OrthoFlow ne connaît pas la feuille de l'organisme, il imprime un relevé des actes à joindre à la feuille du patient.",
+      "FORM_GENERIC": "Relevé des actes (Vocaldent)",
+      "FORM_HINT": "Si Vocaldent ne connaît pas la feuille de l'organisme, il imprime un relevé des actes à joindre à la feuille du patient.",
       "ACTIVE": "Proposé dans la fiche patient"
     },
     "LOGO_TOO_BIG": "Le logo ne doit pas dépasser 500 Ko.",
@@ -3833,7 +3833,7 @@
     "NO_NOTE": "Pas de note d'aide pour cet écran. Choisissez un sujet plus bas, ou posez votre question.",
     "PAGE_TOUR": "Visite guidée de cet écran",
     "WELCOME_TOUR": "Visite de bienvenue",
-    "ASK": "Demander à OrthoFlow",
+    "ASK": "Demander à Vocaldent",
     "QUESTION": "Comment faire pour… ?",
     "PRIVACY": "N'écrivez aucun nom ni donnée de patient : seule la question est envoyée.",
     "SEND": "Poser la question",
@@ -3852,7 +3852,7 @@
       "INVOICE": "Comment créer une facture ?"
     },
     "ASK_ANOTHER": "Poser une autre question",
-    "LEARN": "Découvrir OrthoFlow",
+    "LEARN": "Découvrir Vocaldent",
     "PAGE_TOUR_SUB": "Ce que vous voyez ici, pas à pas",
     "WELCOME_TOUR_SUB": "Les écrans principaux en deux minutes",
     "REPLAY_SUB": "Tableau de bord, dossier patient et voix, pas à pas",
@@ -4038,7 +4038,7 @@
   },
   "INSURANCE": {
     "TITLE": "Feuilles de soins (assurance)",
-    "GENERIC": "Relevé OrthoFlow",
+    "GENERIC": "Relevé Vocaldent",
     "SINGLE_USE": "Formulaire numéroté",
     "NEW": "Nouvelle feuille de soins",
     "MISSING_TITLE": "À compléter :",
@@ -4688,7 +4688,7 @@
       "BORN": "Date de naissance",
       "CHART_DATE": "Date de la charte",
       "PRACTITIONER": "Praticien",
-      "GENERATED": "Imprimé depuis OrthoFlow le {{date}}",
+      "GENERATED": "Imprimé depuis Vocaldent le {{date}}",
       "BLOCKED": "Le navigateur a bloqué la fenêtre d’impression. Autorisez les fenêtres pop-up pour ce site, puis réessayez."
     },
     "VIEW": {
@@ -5170,7 +5170,7 @@
     "ASK_NOW": "Renseigner les antécédents"
   },
   "FIRST_RUN": {
-    "TITLE": "Bienvenue dans OrthoFlow",
+    "TITLE": "Bienvenue dans Vocaldent",
     "TEXT": "Trois choses à connaître, en deux minutes. Le guide ouvre le dossier d’un de vos patients pour vous le montrer, sans rien y modifier.",
     "RESUME_TITLE": "Reprendre la prise en main",
     "RESUME_TEXT": "Il vous reste la suite du guide : le dossier patient et la voix. Une minute suffit.",

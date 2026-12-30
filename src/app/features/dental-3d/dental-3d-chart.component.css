@@ -116,12 +116,9 @@
 .d3-face:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; z-index: 3; }
 
 .d3-overlay {
-  position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; gap: .5rem;
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem;
   font-size: var(--text-base); color: var(--text-muted); background: var(--surface);
 }
-.d3-spinner { width: 1.125rem; height: 1.125rem; border: 2px solid var(--border-strong); border-top-color: var(--action); border-radius: 50%; animation: d3-spin .9s linear infinite; }
-@keyframes d3-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .d3-spinner { animation: none; } }
 
 .d3-legend { display: flex; flex-wrap: wrap; gap: .25rem .875rem; font-size: var(--text-xs); color: var(--text-muted-on-tint); }
 .d3-key { display: inline-flex; align-items: center; gap: .3125rem; }

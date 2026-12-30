@@ -7,6 +7,7 @@ import { MoneyPipe, NumPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { OrderForecast, OrderSuggestion, WarehouseInsightsApi } from './warehouse-insights-api.service';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * What to order next month, with the argument for each number attached.
@@ -20,7 +21,7 @@ import { clinicNow } from '../../core/utils/clinic-clock';
   selector: 'app-order-forecast',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, TranslateModule, MoneyPipe, NumPipe, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, NumPipe, IconComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="field w-auto">
@@ -32,6 +33,8 @@ import { clinicNow } from '../../core/utils/clinic-clock';
           <p class="text-2xs font-bold uppercase tracking-wider text-ink-500">{{ 'WH.FC.TOTAL' | translate }}</p>
           <p class="text-2xl font-extrabold tabular-nums text-ink-900">{{ f.totalEstimatedCost | money }}</p>
         </div>
+      } @else if (forecast.loading()) {
+        <app-loader block />
       }
     </div>
 
@@ -93,7 +96,7 @@ import { clinicNow } from '../../core/utils/clinic-clock';
         </div></div>
       </section>
     } @else if (forecast.loading()) {
-      <p class="px-5 py-10 text-center text-sm text-ink-500">{{ 'COMMON.LOADING' | translate }}</p>
+      <app-loader block class="min-h-48" />
     }
   `,
 })

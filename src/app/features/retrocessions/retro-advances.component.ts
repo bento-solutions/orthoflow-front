@@ -15,6 +15,7 @@ import { ModalComponent } from '../../shared/ui/modal.component';
 import { PAYOUT_METHODS, payoutMethodLabel } from './payout-method';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * Money advanced to a doctor against what they will be owed. An advance is deducted from the next
@@ -24,7 +25,7 @@ import { clinicNow } from '../../core/utils/clinic-clock';
 @Component({
   selector: 'app-retro-advances',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
   template: `
     <div class="mb-4 flex justify-end"><button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openNew()"><app-icon name="plus" [size]="15" /> {{ 'RETRO.ADV.NEW' | translate }}</button></div>
     <div class="table-wrap" [attr.aria-busy]="advances.loading()"><div class="table-scroll">
@@ -48,7 +49,8 @@ import { clinicNow } from '../../core/utils/clinic-clock';
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'RETRO.ADV.EMPTY' | translate }}</td></tr>
+            @if (advances.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="6" class="py-8 text-center text-ink-500">{{ 'RETRO.ADV.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

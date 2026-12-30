@@ -14,6 +14,7 @@ import { HelpPanelService } from '../../core/services/help-panel.service';
 import { CommandRegistryService } from '../../core/services/command-registry.service';
 import { LanguageService } from '../../core/services/language.service';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /**
  * The help panel behind the "?" button: a box to ask a question, and the guided tours. Answers
@@ -24,7 +25,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-help-panel',
   standalone: true,
-  imports: [FormsModule, TranslateModule, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent],
   template: `
     @if (help.open()) {
       <aside class="help-panel animate-scale-in fixed z-[var(--z-drawer)] flex flex-col rounded-card bg-card shadow-xl outline-none" role="dialog" aria-modal="false" [attr.aria-labelledby]="'help-title'" tabindex="-1" #panel>
@@ -49,7 +50,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
                 <span class="caption flex min-w-0 items-center gap-1"><app-icon name="shield" [size]="12" />{{ 'HELP.PRIVACY_SHORT' | translate }}</span>
                 <button type="submit" class="btn btn-primary btn-icon ms-auto h-8 w-8 min-h-8" [disabled]="asking() || question().trim().length < 3"
                   [attr.aria-label]="(asking() ? 'HELP.ASKING' : 'HELP.SEND') | translate" [title]="(asking() ? 'HELP.ASKING' : 'HELP.SEND') | translate">
-                  @if (asking()) { <span class="ask-spinner" aria-hidden="true"></span> } @else { <app-icon name="arrow-up-right" [size]="15" /> }
+                  @if (asking()) { <app-loader [size]="16" /> } @else { <app-icon name="arrow-up-right" [size]="15" /> }
                 </button>
               </div>
             </form>
@@ -75,7 +76,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
                       @else { <ul class="mb-2 list-disc space-y-1 ps-5 text-base text-ink-900 last:mb-0">@for (i of b.items; track $index) { <li>{{ i }}</li> }</ul> }
                     }
                   } @else if (noteLoading()) {
-                    <div class="space-y-2" aria-hidden="true"><div class="skeleton h-3 w-full"></div><div class="skeleton h-3 w-4/5"></div><div class="skeleton h-3 w-3/5"></div></div>
+                    <app-loader block />
                   } @else {
                     <p class="text-base text-ink-700">{{ 'HELP.NO_ANSWER' | translate }}</p>
                   }
@@ -136,15 +137,12 @@ import { IconComponent } from '../../shared/ui/icon.component';
     .ask-input { display: block; width: 100%; min-height: 4.5rem; resize: none; border: 0; background: transparent; padding: 0.875rem 1rem 0.375rem; font: inherit; font-size: var(--text-base); line-height: var(--leading-snug); color: var(--text); outline: none; }
     .ask-input::placeholder { color: var(--text-muted); }
     .ask-input:focus, .ask-input:focus-visible { outline: none; box-shadow: none; }
-    .ask-spinner { width: 0.875rem; height: 0.875rem; border-radius: var(--radius-full); border: 2px solid rgb(var(--white) / 0.35); border-top-color: rgb(var(--white)); animation: help-spin 0.8s linear infinite; }
-    @keyframes help-spin { to { transform: rotate(360deg); } }
     .chip-suggest { height: 1.875rem; padding-inline: 0.75rem; border-radius: var(--radius-full); background: rgb(var(--ink-900) / 0.05); font-size: var(--text-sm); font-weight: 500; color: var(--text); transition: background-color var(--dur-1) var(--ease-out); }
     .chip-suggest:hover { background: rgb(var(--ink-900) / 0.09); }
     .help-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.625rem 0.75rem; border-radius: var(--radius-tab); text-align: start; transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
     .help-row:hover { background: var(--surface-raised); box-shadow: var(--shadow-xs); }
     .help-row:hover .icon-circle { background: var(--surface-inverse); color: var(--text-inverse); }
     .help-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-    @media (prefers-reduced-motion: reduce) { .ask-spinner { animation: none; } }
   `],
 })
 export class HelpPanelComponent {

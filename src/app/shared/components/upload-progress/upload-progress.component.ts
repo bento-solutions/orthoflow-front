@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { UploadProgressService } from '../../../core/uploads/upload-progress';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /**
  * The bar shown while any file uploads, wherever it was started from: a thin bar across the
@@ -10,7 +11,7 @@ import { UploadProgressService } from '../../../core/uploads/upload-progress';
 @Component({
   selector: 'app-upload-progress',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [LoaderComponent, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (uploads.active()) {
@@ -20,7 +21,7 @@ import { UploadProgressService } from '../../../core/uploads/upload-progress';
       <div class="upload-card" role="status" aria-live="polite">
         <div class="flex items-center justify-between gap-3">
           <p class="truncate text-sm font-bold text-ink-900">
-            {{ 'COMMON.UPLOADING_FILE' | translate }}
+            <app-loader class="me-1.5" [size]="18" />{{ 'COMMON.UPLOADING_FILE' | translate }}
             @if (uploads.label()) { <span class="font-medium text-ink-600">· {{ uploads.label() }}</span> }
             @else if (uploads.count() > 1) { <span class="font-medium text-ink-600">· {{ 'COMMON.UPLOADING_FILES' | translate: { count: uploads.count() } }}</span> }
           </p>

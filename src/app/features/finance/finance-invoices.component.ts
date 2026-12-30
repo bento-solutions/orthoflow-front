@@ -18,6 +18,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { Invoice, PaymentMethod } from '../billing/models/billing.model';
 import { InvoiceService } from '../billing/services/invoice.service';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** How the reference reads an invoice: money in, money still to come, money late. */
 type MoneyState = 'paid' | 'pending' | 'overdue' | 'draft' | 'cancelled';
@@ -46,7 +47,7 @@ const todayIso = () => {
 @Component({
   selector: 'app-finance-invoices',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslateModule, AppDatePipe, MoneyPipe, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent,
+  imports: [LoaderComponent, FormsModule, RouterLink, TranslateModule, AppDatePipe, MoneyPipe, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent,
     MoneyBarComponent, AssistantPillComponent, IconComponent],
   template: `
     <app-page-header />
@@ -114,7 +115,8 @@ const todayIso = () => {
                       <td><span class="pill" [class]="'pill ' + pill(r.state)">{{ 'FIN.INV.STATE.' + r.state | translate }}</span></td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ 'FIN.INV.NONE' | translate }}</td></tr>
+                    @if (invoices.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
+                    @else { <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ 'FIN.INV.NONE' | translate }}</td></tr> }
                   }
                 </tbody>
               </table>

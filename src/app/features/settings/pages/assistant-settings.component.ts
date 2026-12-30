@@ -10,6 +10,7 @@ import { ApiErrors } from '../../../core/services/api-error.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { IconComponent } from '../../../shared/ui/icon.component';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 type Settings = Wire<'AssistantSettingsView'>;
 type Autonomy = Settings['autonomy'];
@@ -20,7 +21,7 @@ export const AUTONOMY_LEVELS: readonly Autonomy[] = ['ASK', 'STANDARD', 'FULL'];
 @Component({
   selector: 'app-assistant-settings',
   standalone: true,
-  imports: [FormsModule, TranslateModule, MoneyPipe, IconComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, MoneyPipe, IconComponent],
   template: `
     @if (settings(); as s) {
       <form class="space-y-6" (ngSubmit)="save()">
@@ -86,7 +87,7 @@ export const AUTONOMY_LEVELS: readonly Autonomy[] = ['ASK', 'STANDARD', 'FULL'];
         <div class="flex justify-end"><button type="submit" class="btn btn-primary" [disabled]="saving() || budget() === null">{{ 'COMMON.SAVE' | translate }}</button></div>
       </form>
     } @else {
-      <div class="card card-pad space-y-3" aria-hidden="true"><div class="skeleton h-4 w-1/3"></div><div class="skeleton h-4 w-2/3"></div></div>
+      <app-loader block class="card min-h-40" />
     }
   `,
 })

@@ -24,6 +24,7 @@ import {
   seatCentreInRoom,
   snap,
 } from './furniture-geometry';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 /** A module as the designer holds it: the stored shape plus a key that survives being unsaved. */
 interface PlacedModule {
@@ -65,7 +66,7 @@ type Mode = 'live' | 'edit';
   selector: 'app-waiting-room-designer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, TranslateModule, IconComponent, WaitingRoomFurnitureComponent, SeatMarkerComponent],
+  imports: [LoaderComponent, AppDatePipe, TranslateModule, IconComponent, WaitingRoomFurnitureComponent, SeatMarkerComponent],
   template: `
     <section class="card">
       <div class="card-head flex-wrap gap-3">
@@ -91,7 +92,8 @@ type Mode = 'live' | 'edit';
             } @else {
               <button type="button" class="btn btn-ghost btn-sm ms-2" (click)="cancelEditing()">{{ 'COMMON.CANCEL' | translate }}</button>
               <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="save()">
-                {{ (saving() ? 'COMMON.LOADING' : 'FD.WR.SAVE') | translate }}
+                @if (saving()) { <app-loader [size]="16" /> }
+                {{ 'FD.WR.SAVE' | translate }}
               </button>
             }
           }

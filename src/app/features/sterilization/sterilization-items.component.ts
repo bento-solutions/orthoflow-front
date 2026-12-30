@@ -15,6 +15,7 @@ import { ItemActionsComponent, stateTone } from './item-actions.component';
 import { SterilizationHandoff } from './sterilization-handoff.service';
 import { Router } from '@angular/router';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Which of the chosen ids still exist in the list (an item can be retired or filtered away between selecting and printing). */
 export function stillListed(selected: ReadonlySet<string>, items: readonly Pick<SterilItem, 'id'>[]): string[] {
@@ -42,7 +43,7 @@ const blankItem = (): ItemForm => ({ code: '', name: '', kind: 'INSTRUMENT', ser
 @Component({
   selector: 'app-sterilization-items',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, ItemActionsComponent],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, ItemActionsComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="search"><span class="sr-only">{{ 'COMMON.SEARCH' | translate }}</span><app-icon name="search" [size]="16" />
@@ -90,7 +91,8 @@ const blankItem = (): ItemForm => ({ code: '', name: '', kind: 'INSTRUMENT', ser
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'STER.ITEMS.EMPTY' | translate }}</td></tr>
+            @if (items.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'STER.ITEMS.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

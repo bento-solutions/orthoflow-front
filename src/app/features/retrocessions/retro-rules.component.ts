@@ -15,6 +15,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 export interface RuleForm {
   practitionerId: string;
@@ -70,7 +71,7 @@ export function ruleProblem(f: RuleForm): string | null {
 @Component({
   selector: 'app-retro-rules',
   standalone: true,
-  imports: [AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
+  imports: [LoaderComponent, AppDatePipe, FormsModule, TranslateModule, MoneyPipe, IconComponent, ModalComponent, CanDirective],
   template: `
     <div class="mb-4 flex justify-end"><button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openNew()"><app-icon name="plus" [size]="15" /> {{ 'RETRO.RULES.NEW' | translate }}</button></div>
     <div class="table-wrap" [attr.aria-busy]="rules.loading()"><div class="table-scroll">
@@ -97,7 +98,8 @@ export function ruleProblem(f: RuleForm): string | null {
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'RETRO.RULES.EMPTY' | translate }}</td></tr>
+            @if (rules.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }
+            @else { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'RETRO.RULES.EMPTY' | translate }}</td></tr> }
           }
         </tbody>
       </table>

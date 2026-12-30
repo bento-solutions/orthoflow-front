@@ -8,6 +8,7 @@ import { NumPipe } from '../../shared/pipes/money.pipe';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { stateTone } from './item-actions.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** Whether anything on the dashboard needs a person: a failed control is the one thing that must never wait. */
 export function needsAttention(d: Pick<SterilDashboard, 'lubricationDue' | 'shelfLifeExceeded' | 'pendingControls' | 'endoAlerts'>): boolean {
@@ -22,7 +23,7 @@ export function needsAttention(d: Pick<SterilDashboard, 'lubricationDue' | 'shel
 @Component({
   selector: 'app-sterilization-dashboard',
   standalone: true,
-  imports: [AppDatePipe, RouterLink, TranslateModule, NumPipe, IconComponent],
+  imports: [LoaderComponent, AppDatePipe, RouterLink, TranslateModule, NumPipe, IconComponent],
   template: `
     @if (data.data(); as d) {
       <section class="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" [attr.aria-busy]="data.loading()" [attr.aria-label]="'STER.DASH.COUNTS' | translate">
@@ -59,6 +60,8 @@ export function needsAttention(d: Pick<SterilDashboard, 'lubricationDue' | 'shel
               <li class="px-4 py-2.5 text-sm"><strong>{{ a.kitName }}</strong> — {{ a.modelName }} <span class="text-critical-700">{{ a.useCount }} / {{ a.maxUses }}</span></li> }</ul></section>
         }
       </div>
+    } @else if (data.loading()) {
+      <app-loader block />
     }
   `,
   styles: [`

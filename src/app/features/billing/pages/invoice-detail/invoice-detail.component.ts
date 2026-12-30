@@ -16,11 +16,12 @@ import { LanguageService } from '../../../../core/services/language.service';
 import { PatientService } from '../../../../core/services/patient.service';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
+import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [IconComponent, AppDatePipe, MoneyPipe, CommonModule, RouterModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, AppDatePipe, MoneyPipe, CommonModule, RouterModule, FormsModule, TranslateModule],
   template: `
     @if (invoice(); as inv) {
       <div class="invoice-detail-container">
@@ -266,7 +267,7 @@ import { AppDatePipe } from '../../../../shared/pipes/app-date.pipe';
         </div>
       </div>
     } @else {
-      <div class="loading">{{ 'BILLING.LOADING_INVOICE' | translate }}</div>
+      <app-loader block class="min-h-[50vh]" [size]="56" label="BILLING.LOADING_INVOICE" />
     }
   `,
   styles: [`

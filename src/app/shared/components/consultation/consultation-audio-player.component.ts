@@ -4,6 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ConsultationApiService } from '../../../core/consultation/consultation-api.service';
 import { ConsultationAudioDto } from '../../../core/consultation/consultation.model';
+import { LoaderComponent } from '../../ui/loader.component';
 
 /** How far before a line's time to start: a line is timed when it was transcribed, a few seconds after it was said. */
 export const SEEK_LEAD_MS = 4_000;
@@ -24,7 +25,7 @@ export function audioOffsetSeconds(at: number, startedAt: number, leadMs = SEEK_
 @Component({
   selector: 'app-consultation-audio-player',
   standalone: true,
-  imports: [IconComponent, TranslateModule],
+  imports: [LoaderComponent, IconComponent, TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (url(); as src) {
@@ -32,7 +33,7 @@ export function audioOffsetSeconds(at: number, startedAt: number, leadMs = SEEK_
              [attr.aria-label]="'CONSULTATION.LOG_AUDIO' | translate"></audio>
     } @else {
       <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading()" data-audio-listen>
-        <app-icon class="mi text-base" name="play_arrow" size="1em" />
+        @if (loading()) { <app-loader [size]="16" /> } @else { <app-icon class="mi text-base" name="play_arrow" size="1em" /> }
         {{ (loading() ? 'COMMON.LOADING' : 'CONSULTATION.DOCS_LISTEN') | translate }}
       </button>
     }

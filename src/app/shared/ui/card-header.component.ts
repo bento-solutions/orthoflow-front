@@ -16,7 +16,7 @@ import { IconComponent, IconName } from './icon.component';
       <div class="min-w-0">
         <h2 class="card-title truncate">{{ title() }}</h2>
         @if (loading()) {
-          <p class="card-sub" aria-hidden="true"><span class="skeleton skeleton-text inline-block w-full min-w-[3rem] align-middle"></span></p>
+          <p class="card-sub" aria-hidden="true">&nbsp;</p>
         } @else if (subtitle()) { <p class="card-sub truncate">{{ subtitle() }}</p> }
       </div>
       <div class="ms-auto flex min-w-0 items-center gap-2">
@@ -38,6 +38,6 @@ export class CardHeaderComponent {
   /** Where the "open" circle leads. */
   readonly expandTo = input<string | null>(null);
   readonly expandLabel = input('');
-  /** While the card's figures load, the subtitle line is a placeholder of the same height. */
+  /** While the card's figures load, the subtitle line is kept empty (the card itself shows the loader). */
   readonly loading = input(false);
 }

@@ -34,6 +34,7 @@ import { VisitState, visitState } from '../../shared/ui/visit-state';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { clinicDate, clinicIso, clinicNow } from '../../core/utils/clinic-clock';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 type Tab = 'today' | 'week' | 'room' | 'list' | 'absences';
 
@@ -84,7 +85,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
 @Component({
   selector: 'app-front-desk',
   standalone: true,
-  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, DayTimelineComponent, AvatarComponent, RouterLink, MoneyPipe, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
+  imports: [LoaderComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, VisitChipComponent, DayTimelineComponent, AvatarComponent, RouterLink, MoneyPipe, AppDatePipe, FormsModule, TranslateModule, IconComponent, ModalComponent, PatientPickerComponent, WaitingListComponent, AbsencesComponent, WaitingRoomDesignerComponent],
   template: `
     <app-page-header />
 
@@ -194,7 +195,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
           </section>
         </div>
       } @else if (board.loading()) {
-        <div class="p-4"><div class="skeleton h-40" aria-busy="true"></div></div>
+        <app-loader block class="min-h-48" />
       }
     }
 
@@ -287,7 +288,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
           <app-waiting-room-designer class="block" [highlighted]="highlight()" (changed)="reload()" (seatPicked)="highlight.set($event)" />
         </div>
       } @else if (board.loading()) {
-        <div class="p-4"><div class="skeleton h-40" aria-busy="true"></div></div>
+        <app-loader block class="min-h-48" />
       }
     }
 
@@ -307,7 +308,8 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
           </div>
         </div>
         <div class="overflow-x-auto" [attr.aria-busy]="week.loading()">
-          <app-day-timeline [rows]="weekRows()" [visits]="weekVisits()" [dayStart]="weekBounds().start" [dayEnd]="weekBounds().end" [minWidth]="82" (pick)="openVisit($event.id)" />
+          @if (week.loading() && !week.data().length) { <app-loader block class="min-h-48" /> }
+          @else { <app-day-timeline [rows]="weekRows()" [visits]="weekVisits()" [dayStart]="weekBounds().start" [dayEnd]="weekBounds().end" [minWidth]="82" (pick)="openVisit($event.id)" /> }
         </div>
       </div>
     }

@@ -29,6 +29,7 @@ import { PageLabelService } from '../../../core/services/page-label.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { formatNumber } from '../../../core/utils/format';
+import { LoaderComponent } from '../../../shared/ui/loader.component';
 
 const PAGE_SIZE = 25;
 const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 'last'] as const;
@@ -45,7 +46,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 @Component({
   selector: 'app-patient-list',
   standalone: true,
-  imports: [PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, NewPatientDialogComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
+  imports: [LoaderComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, NewPatientDialogComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -223,18 +224,20 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
               } @empty {
                 <tr>
                   <td colspan="9" class="!p-0">
+                    @if (directory.loading()) { <app-loader block class="min-h-48" /> } @else {
                     <div class="empty">
                       <span class="empty-icon"><app-icon name="users" [size]="20" /></span>
                       @if (filtered()) {
                         <p class="empty-title">{{ 'PATIENTS.NO_MATCHES' | translate }}</p>
                         <p class="empty-text">{{ 'PATIENTS.NO_MATCHES_HINT' | translate }}</p>
                         <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">{{ 'COMMON.CLEAR_FILTERS' | translate }}</button>
-                      } @else if (!directory.loading()) {
+                      } @else {
                         <p class="empty-title">{{ 'PATIENTS.EMPTY_TITLE' | translate }}</p>
                         <p class="empty-text">{{ 'PATIENTS.EMPTY_TEXT' | translate }}</p>
                         <button type="button" class="btn btn-primary btn-sm" (click)="newOpen.set(true)"><app-icon name="user-plus" [size]="15" /> {{ 'PATIENTS.ADD' | translate }}</button>
                       }
                     </div>
+                    }
                   </td>
                 </tr>
               }

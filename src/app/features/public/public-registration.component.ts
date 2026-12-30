@@ -8,6 +8,7 @@ import { LanguageService } from '../../core/services/language.service';
 import { formState } from '../../core/utils/form-state';
 import { isoDate } from '../../core/utils/format';
 import { PublicShellComponent, useClinicLanguage } from './public-shell.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 
 export interface RegistrationFields {
   firstName: string;
@@ -80,11 +81,11 @@ export function registrationRequest(f: RegistrationFields, language: string, web
 @Component({
   selector: 'app-public-registration',
   standalone: true,
-  imports: [FormsModule, TranslateModule, PublicShellComponent],
+  imports: [LoaderComponent, FormsModule, TranslateModule, PublicShellComponent],
   template: `
     <app-public-shell [clinic]="info()?.clinicName ?? ''">
       @if (state() === 'loading') {
-        <p class="py-16 text-center text-ink-500" role="status">{{ 'COMMON.LOADING' | translate }}</p>
+        <app-loader block class="min-h-[50vh]" [size]="56" />
       } @else if (state() === 'invalid' || !info()) {
         <section class="card card-pad text-center">
           <h1 class="text-xl font-bold text-ink-900">{{ 'PUB.INVALID_TITLE' | translate }}</h1>

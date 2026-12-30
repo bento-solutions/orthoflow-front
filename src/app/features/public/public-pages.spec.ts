@@ -6,7 +6,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntakeApi } from '../../core/services/intake-api.service';
 import { LanguageService } from '../../core/services/language.service';
-import { PublicBookingComponent, normalizeE164, slotMoment, typeName } from './public-booking.component';
+import { PublicBookingComponent, normalizeE164, typeName } from './public-booking.component';
 import { BLANK_REGISTRATION, PublicRegistrationComponent, cleanEmail, isMinor, registrationRequest } from './public-registration.component';
 import { PublicSurveyComponent } from './public-survey.component';
 import { useClinicLanguage } from './public-shell.component';
@@ -17,13 +17,6 @@ describe('public page helpers', () => {
     expect(typeName(type, 'en')).toBe('Check-up');
     expect(typeName(type, 'ar')).toBe('فحص');
     expect(typeName({ ...type, nameEn: '' }, 'en')).toBe('Contrôle');
-  });
-
-  it('sends a free time as a moment in the clinic\'s zone', () => {
-    // A fixed UTC+1 zone: Morocco's offset outside Ramadan depends on the runtime's time-zone data.
-    expect(slotMoment('2026-10-06', '09:30', 'Africa/Lagos')).toBe('2026-10-06T09:30:00+01:00');
-    expect(slotMoment('2026-03-01', '09:30', 'Africa/Casablanca')).toBe('2026-03-01T09:30:00+00:00');
-    expect(slotMoment('2026-10-06', '09:30', null)).toBe('2026-10-06T09:30:00');
   });
 
   it('knows who is a minor on a given day', () => {
@@ -160,7 +153,7 @@ describe('public pages', () => {
       await settleUi(fixture);
 
       expect(api['bookWithTokenDirect']).toHaveBeenCalledWith('tok123', expect.objectContaining({
-        appointmentTypeId: 'ty1', practitionerId: undefined, startsAt: '2026-10-07T09:30:00+01:00',
+        appointmentTypeId: 'ty1', practitionerId: undefined, startsAtLocal: '2026-10-07T09:30:00',
         fullName: 'Nadia Zniber', phone: '+212655443322', countryCode: '+212', consent: true, website: '', language: 'fr',
       }));
       expect(document.body.textContent).toContain('RDV4821');

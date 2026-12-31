@@ -19,6 +19,7 @@ import { DirectoryKpis, DirectoryPage, DirectoryQuery, DirectoryRow, Insurer, Pa
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { FolderTab, FolderTabsComponent } from '../../../shared/ui/folder-tabs.component';
 import { CardHeaderComponent } from '../../../shared/ui/card-header.component';
+import { DetailPanelComponent } from '../../../shared/ui/detail-panel.component';
 import { AvatarComponent } from '../../../shared/ui/avatar.component';
 import { SegmentedProgressComponent } from '../../../shared/ui/segmented-progress.component';
 import { NextUpCardComponent } from '../../../shared/ui/next-up-card.component';
@@ -46,7 +47,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 @Component({
   selector: 'app-patient-list',
   standalone: true,
-  imports: [LoaderComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, NewPatientDialogComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
+  imports: [LoaderComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, DetailPanelComponent, AvatarComponent, SegmentedProgressComponent, NextUpCardComponent, AssistantPillComponent, MiniToothChartComponent, NewPatientDialogComponent, AppDatePipe, NgTemplateOutlet, RouterModule, FormsModule, TranslateModule, IconComponent, StatusPillComponent, MoneyPipe, NumPipe],
   template: `
     <div class="anim-rise">
       <app-page-header>
@@ -260,7 +261,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
 
       <!-- The selected patient at a glance; the file itself is one press away. -->
       @if (selected(); as sp) {
-        <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="sp.firstName + ' ' + sp.lastName">
+        <app-detail-panel [title]="sp.firstName + ' ' + sp.lastName" [open]="detailOpen() && sp.id === selectedId()" (closed)="detailOpen.set(false)"><ng-template>
           <app-next-up-card class="h-[10.9375rem]" [eyebrow]="panelEyebrow(sp)" [name]="sp.firstName + ' ' + sp.lastName"
                             [lines]="panelLines(sp)" [actionLabel]="'PAT.PANEL.OPEN_FILE' | translate" (action)="navigateToPatient(sp.id)" />
           <div class="grid grid-cols-3 gap-3 px-1 pb-5 pt-6">
@@ -291,7 +292,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
             </p>
             <p class="caption mt-1"><span class="ltr-data">{{ sp.phone }}</span></p>
           </section>
-        </aside>
+        </ng-template></app-detail-panel>
       }
       </div>
     </div>
@@ -431,7 +432,9 @@ export class PatientListComponent {
     { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
 
   /** The row whose summary the side panel shows. A row opens the file from its name, or with a double click. */
-  private readonly selectedId = signal<string | null>(null);
+  protected readonly selectedId = signal<string | null>(null);
+  /** On a phone the panel is a sheet, open once a row is tapped, and only for that patient: never for the first row it falls back to. */
+  protected readonly detailOpen = signal(false);
   protected readonly selected = computed(() => this.rows().find((r) => r.id === this.selectedId()) ?? this.rows()[0] ?? null);
 
   protected readonly statusTabs = computed<FolderTab[]>(() => {
@@ -460,6 +463,7 @@ export class PatientListComponent {
 
   protected select(patient: DirectoryRow): void {
     this.selectedId.set(patient.id);
+    this.detailOpen.set(true);
   }
 
   /** A percentage as ten segments. */

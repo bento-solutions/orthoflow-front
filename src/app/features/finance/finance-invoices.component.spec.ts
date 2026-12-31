@@ -70,5 +70,11 @@ describe('FinanceInvoicesComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.querySelector('[aria-modal=true]')?.textContent).toContain('INV-2');
+
+    // It leaves the list: the sheet closes rather than turning to the first invoice.
+    (fixture.componentInstance as unknown as { query: { set(v: string): void } }).query.set('omar');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.querySelector('[aria-modal=true]')).toBeNull();
   });
 });

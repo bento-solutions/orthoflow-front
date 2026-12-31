@@ -5,15 +5,18 @@ import { IconComponent } from '../../ui/icon.component';
 
 /**
  * Prominent emergency bypass button rendered on every public patient page.
- * Sticky full-width on mobile so a patient in acute pain never has to scroll
- * through booking slots; opens a two-action panel (Call / WhatsApp URGENT).
+ * On a phone it is full width, in the page and near its top: a patient in acute pain sees it on
+ * arrival, without scrolling through booking slots, and it lies over nothing. Elsewhere it floats in
+ * the corner. It opens a two-action panel (Call / WhatsApp URGENT).
+ *
+ * Where it is in the page matters on a phone, so whoever draws it puts it above the content.
  */
 @Component({
   selector: 'app-emergency-button',
   standalone: true,
   imports: [TranslateModule, IconComponent],
   template: `
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:inset-x-auto sm:bottom-5 sm:end-5 sm:p-0">
+    <div class="dock pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 sm:inset-x-auto sm:bottom-5 sm:end-5 sm:p-0">
       <button
         type="button"
         data-testid="emergency-trigger"
@@ -105,6 +108,13 @@ import { IconComponent } from '../../ui/icon.component';
       </div>
     }
   `,
+  styles: [`
+    /* A phone, either way up: floating, the button lay over the page's text, fields and buttons. */
+    @media (max-width: 639.98px), (pointer: coarse) and (max-height: 500px) {
+      .dock { position: static; padding: 0.5rem 0.75rem; }
+      .dock button { width: 100%; min-height: 2.75rem; }
+    }
+  `],
 })
 export class EmergencyButtonComponent implements OnInit {
   private readonly publicConfig = inject(PublicConfigService);

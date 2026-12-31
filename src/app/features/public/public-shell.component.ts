@@ -27,10 +27,11 @@ const LANGS = [{ code: 'fr', label: 'Français' }, { code: 'en', label: 'English
           </div>
         </div>
       </header>
-      <main id="main" class="mx-auto max-w-2xl px-4 py-6 pb-24 sm:pb-6">
+      <!-- Before the content: on a phone it takes its place here, on a wider screen it floats in the corner. -->
+      <app-emergency-button class="mx-auto block max-w-2xl" />
+      <main id="main" class="mx-auto max-w-2xl px-4 py-6">
         <ng-content />
       </main>
-      <app-emergency-button />
     </div>
   `,
   // The buttons look as they did; on a touch screen what answers to the finger is 44 px tall.

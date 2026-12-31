@@ -86,8 +86,6 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
           </button>
         </form>
       }
-      <!-- Room under the last control, so it can be scrolled clear of the emergency bar across a phone's foot. -->
-      <div class="h-10 sm:hidden" aria-hidden="true"></div>
     </app-auth-layout>
   `,
 })

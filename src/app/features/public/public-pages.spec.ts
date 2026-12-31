@@ -12,6 +12,8 @@ import { PublicBookingComponent, normalizeE164, typeName } from './public-bookin
 import { BLANK_REGISTRATION, PublicRegistrationComponent, cleanEmail, isMinor, registrationRequest } from './public-registration.component';
 import { PublicSurveyComponent } from './public-survey.component';
 import { useClinicLanguage } from './public-shell.component';
+import { PublicConfigService } from '../../core/services/public-config.service';
+import { PublicShellComponent } from './public-shell.component';
 
 describe('public page helpers', () => {
   it('names an appointment type in the visitor\'s language, falling back to French', () => {
@@ -342,5 +344,15 @@ describe('public pages', () => {
       await mount(PublicSurveyComponent);
       expect(document.body.textContent).toContain('PUB.SURVEY.USED');
     });
+  });
+
+  it('puts the emergency button above the page, where a phone shows it first and it covers nothing', async () => {
+    setup(PublicShellComponent);
+    TestBed.overrideProvider(PublicConfigService, {
+      useValue: { ensureLoaded: async () => undefined, baileysPhone: () => '', telHref: () => null, whatsappEmergencyHref: () => null },
+    });
+    const el = (await mount(PublicShellComponent)).nativeElement as HTMLElement;
+    const button = el.querySelector('app-emergency-button')!;
+    expect(button.compareDocumentPosition(el.querySelector('main')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

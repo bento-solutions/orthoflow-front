@@ -15,7 +15,7 @@ import { EarconService } from '../voice/earcon.service';
 import { SpeechFeedbackService } from '../voice/speech-feedback.service';
 import { VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
 import { HandsFreePreferencesService } from './hands-free-preferences.service';
-import { HOTKEY_ACTIONS, HotkeyAction, comboOf } from './hotkeys';
+import { HOTKEY_ACTIONS, HotkeyAction, LoneModifierPress, comboOf, writesHere } from './hotkeys';
 import { NameSpotter, nameLocale } from './name-spotter';
 import { answerOf, calledWith, forAssistant, opensAsAnswer } from './wake-name';
 
@@ -103,6 +103,7 @@ export class HandsFreeService {
   private nameHeard: (() => void) | null = null;
   private queue: Promise<void> = Promise.resolve();
   private queued = 0;
+  private readonly lone = new LoneModifierPress();
 
   constructor() {
     this.capture.setUtteranceHandler(clip => this.onClip(clip));
@@ -419,11 +420,23 @@ export class HandsFreeService {
   /** Carries out the hotkey pressed, if it is one; true when the key was ours. */
   onKey(event: KeyboardEvent): boolean {
     if (!this.active() || this.prefs.choosingKeys()) return false;
+    this.lone.down(event);
     const combo = comboOf(event);
+    if (combo && writesHere(combo, event.target)) return false;
     const { hotkeys } = this.prefs.preferences();
     const action = combo && HOTKEY_ACTIONS.find(a => hotkeys[a].combo === combo);
     return !!action && (event.repeat || this.act(action));
   }
+
+  /** Talking may be one Ctrl, Alt, Shift or Cmd key on its own, which only its release tells. */
+  onKeyUp(event: KeyboardEvent): boolean {
+    const code = this.lone.up(event);
+    if (!code || !this.active() || this.prefs.choosingKeys() || this.prefs.preferences().hotkeys.talk.combo !== code) return false;
+    return this.act('talk');
+  }
+
+  /** The key held down goes with something else: a Ctrl+click, another window. */
+  readonly forgetKey = (): void => this.lone.cancel();
 
   act(action: HotkeyAction): boolean {
     switch (action) {

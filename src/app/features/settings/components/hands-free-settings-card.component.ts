@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { HandsFreePreferencesService } from '../../../core/hands-free/hands-free-preferences.service';
-import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, HotkeyAction, HotkeyProblem, hotkeyOf, hotkeyProblem } from '../../../core/hands-free/hotkeys';
+import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, Hotkey, HotkeyAction, HotkeyProblem, LoneModifierPress, hotkeyOf, hotkeyProblem, isMac, loneModifier } from '../../../core/hands-free/hotkeys';
 import { LocalSpeech, NameSpotter, nameLocale } from '../../../core/hands-free/name-spotter';
 import { nameProblem } from '../../../core/hands-free/wake-name';
 import { LanguageService } from '../../../core/services/language.service';
@@ -68,7 +68,7 @@ import { IconComponent } from '../../../shared/ui/icon.component';
           @for (action of actions; track action) {
             <li class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-base text-ink-900">{{ 'HANDS_FREE.KEY.' + action.toUpperCase() | translate }}</span>
-              <button type="button" class="btn btn-secondary btn-sm" [class.is-active]="editing() === action" (click)="edit(action, $event)" (blur)="editing.set(null)" (keydown)="onKey($event, action)"
+              <button type="button" class="btn btn-secondary btn-sm" [class.is-active]="editing() === action" (click)="edit(action, $event)" (blur)="editing.set(null)" (keydown)="onKey($event, action)" (keyup)="onKeyUp($event, action)"
                 [attr.aria-label]="('HANDS_FREE.KEY.' + action.toUpperCase() | translate) + ' : ' + (prefs.preferences().hotkeys[action] | hotkeyLabel)">
                 @if (editing() === action) { {{ 'HANDS_FREE.PRESS' | translate }} } @else { <kbd>{{ prefs.preferences().hotkeys[action] | hotkeyLabel }}</kbd> }
               </button>
@@ -92,6 +92,7 @@ export class HandsFreeSettingsCardComponent {
   protected readonly nameError = signal<ReturnType<typeof nameProblem>>(null);
   /** Null until the browser has answered. */
   protected readonly local = signal<LocalSpeech | null>(null);
+  private readonly lone = new LoneModifierPress();
   private readonly locale = computed(() => nameLocale(this.language.currentLang()));
 
   constructor() {
@@ -128,6 +129,7 @@ export class HandsFreeSettingsCardComponent {
     if (this.editing() !== action || event.key === 'Tab') return;
     event.preventDefault();
     event.stopPropagation();
+    this.lone.down(event);
     if (event.key === 'Escape') {
       this.editing.set(null);
       return;
@@ -138,7 +140,22 @@ export class HandsFreeSettingsCardComponent {
     const problem = hotkeyProblem(event, action, hotkeys);
     this.keyError.set(problem);
     if (problem) return;
-    this.prefs.set({ hotkeys: { ...hotkeys, [action]: hotkey } });
+    this.choose(action, hotkey);
+  }
+
+  /** Ctrl, Alt, Shift or Cmd pressed and released alone, which only talking may be. */
+  protected onKeyUp(event: KeyboardEvent, action: HotkeyAction): void {
+    const code = this.lone.up(event);
+    if (this.editing() !== action || action !== 'talk' || !code) return;
+    event.preventDefault();
+    // The Windows key opens the Start menu.
+    if (loneModifier(code)?.key === 'Meta' && !isMac()) return this.keyError.set('RESERVED');
+    this.keyError.set(null);
+    this.choose(action, { combo: code, label: code });
+  }
+
+  private choose(action: HotkeyAction, hotkey: Hotkey): void {
+    this.prefs.set({ hotkeys: { ...this.prefs.preferences().hotkeys, [action]: hotkey } });
     this.editing.set(null);
   }
 

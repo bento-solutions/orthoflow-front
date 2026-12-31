@@ -117,12 +117,16 @@ export class HandsFreeBarComponent {
   constructor() {
     // Before anything on the page: these keys must not also press the button that has the focus.
     const onKey = (event: KeyboardEvent) => {
-      if (!this.service.onKey(event)) return;
+      if (!(event.type === 'keyup' ? this.service.onKeyUp(event) : this.service.onKey(event))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     };
-    window.addEventListener('keydown', onKey, true);
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('keydown', onKey, true));
+    const listening = new AbortController();
+    const options = { capture: true, passive: false, signal: listening.signal };
+    window.addEventListener('keydown', onKey, options);
+    window.addEventListener('keyup', onKey, options);
+    for (const other of ['pointerdown', 'wheel', 'blur']) window.addEventListener(other, this.service.forgetKey, { ...options, passive: true });
+    inject(DestroyRef).onDestroy(() => listening.abort());
   }
 
   protected errorKey(code: string): string {

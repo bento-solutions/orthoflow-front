@@ -5812,7 +5812,7 @@
     "SPEAK": "Lire les réponses à voix haute",
     "SPEAK_HINT": "Avec la voix de cet ordinateur : les noms des patients n'en sortent pas.",
     "HOTKEYS": "Raccourcis clavier",
-    "HOTKEYS_HINT": "Cliquez sur un raccourci, puis appuyez sur les touches voulues. Une pédale qui envoie F13 à F24 convient aussi. Ils fonctionnent quand Vocaldent est la fenêtre active.",
+    "HOTKEYS_HINT": "Cliquez sur un raccourci, puis appuyez sur les touches voulues. Une pédale qui envoie F13 à F24 convient aussi. Ils fonctionnent quand Vocaldent est la fenêtre active. « Parler maintenant » peut être une seule touche : Ctrl, Alt ou Maj, pressée puis relâchée, ou une lettre. Une lettre ne lance rien pendant que vous écrivez dans un champ.",
     "KEY": {
       "TALK": "Parler maintenant",
       "LISTEN": "Écouter le nom, ou arrêter",
@@ -5824,7 +5824,9 @@
       "SHIFT": "Maj",
       "SPACE": "Espace",
       "ENTER": "Entrée",
-      "BACKSPACE": "Retour arrière"
+      "BACKSPACE": "Retour arrière",
+      "LEFT": "{{key}} de gauche",
+      "RIGHT": "{{key}} de droite"
     },
     "KEY_ERROR": {
       "NO_MODIFIER": "Ajoutez Ctrl, Alt ou Cmd, ou utilisez une touche de fonction.",

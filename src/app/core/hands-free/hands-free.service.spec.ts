@@ -213,6 +213,32 @@ describe('HandsFreeService', () => {
     expect([service.state(), service.problem()]).toEqual(['standby', null]);
   });
 
+  it('is opened by one key alone, a letter outside a field or Ctrl when it is released', async () => {
+    here.update(h => ({ ...h, listening: false }));
+    await settle(10);
+    const letter = { code: 'KeyG', key: 'g', ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false, timeStamp: 0 };
+    own.update(o => ({ ...o, hotkeys: { ...o.hotkeys, talk: { combo: 'KeyG', label: 'G' } } }));
+    expect(service.onKey({ ...letter, target: document.createElement('textarea') } as unknown as KeyboardEvent)).toBe(false);
+    expect(service.onKey(letter as KeyboardEvent)).toBe(true);
+    await settle(10);
+    expect(service.state()).toBe('listening');
+    service.act('cancel');
+    expect(service.state()).toBe('keys');
+
+    own.update(o => ({ ...o, hotkeys: { ...o.hotkeys, talk: { combo: 'ControlRight', label: 'ControlRight' } } }));
+    const ctrl = { ...letter, code: 'ControlRight', key: 'Control', ctrlKey: true } as KeyboardEvent;
+    expect(service.onKey(ctrl)).toBe(false);
+    expect(service.state()).toBe('keys');
+    expect(service.onKeyUp({ ...ctrl, timeStamp: 80 } as KeyboardEvent)).toBe(true);
+    await settle(10);
+    expect(service.state()).toBe('listening');
+    service.act('cancel');
+
+    service.onKey(ctrl);
+    service.forgetKey();
+    expect(service.onKeyUp({ ...ctrl, timeStamp: 80 } as KeyboardEvent)).toBe(false);
+  });
+
   it('leaves the keys alone while a hotkey is being chosen', () => {
     choosingKeys.set('talk');
     const key = { code: 'KeyL', key: 'L', ctrlKey: true, shiftKey: true } as KeyboardEvent;

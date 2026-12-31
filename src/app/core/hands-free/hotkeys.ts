@@ -26,6 +26,57 @@ const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
 const RESERVED_WITH_CTRL = new Set([...'acvxzypstnwqrlfdhjkou0+-=', 'tab']);
 const RESERVED_WITH_CTRL_SHIFT = new Set([...'tnwqrijcpvbdmo', 'delete', 'tab']);
 const RESERVED_ALONE = new Set(['F1', 'F3', 'F5', 'F6', 'F7', 'F10', 'F11', 'F12']);
+/** Keys that already move, press, erase or enter a figure (dental and gum charts) when pressed alone. */
+const BUSY_KEY = /^(?:Enter|Escape|Tab|Space|Backspace|Delete|Arrow\w+|Home|End|Page\w+|NumLock|ScrollLock|Digit\d|Numpad\w+)$/;
+/** Bleeding, plaque and suppuration in the gum chart; rotate, invert and zoom in the X-ray viewer; the browser's quick find. */
+const BUSY_CHARACTER = new Set([...`bpsri+-=/'`]);
+const LONE_MODIFIER = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
+/** Held longer than this, a modifier was meant for something else. */
+const LONE_MS = 1000;
+
+export const isMac = (): boolean => /mac|iphone|ipad/i.test(navigator.platform);
+
+/** The modifier key a hotkey is made of when it is pressed on its own, and its side of the keyboard. */
+export function loneModifier(combo: string): { key: 'Control' | 'Alt' | 'Shift' | 'Meta'; side: 'Left' | 'Right' } | null {
+  const [, key, side] = LONE_MODIFIER.exec(combo) ?? [];
+  return key ? { key, side } as ReturnType<typeof loneModifier> : null;
+}
+
+/**
+ * Notices a Ctrl, Alt, Shift or Cmd key pressed and released by itself. Only the release tells: until
+ * then it may be the start of Ctrl+C, a Ctrl+click or a capital letter.
+ */
+export class LoneModifierPress {
+  private code: string | null = null;
+  private since = 0;
+
+  down(e: Keys & Pick<KeyboardEvent, 'repeat' | 'timeStamp'>): void {
+    if (e.repeat) return;
+    const held = [e.ctrlKey, e.altKey, e.shiftKey, e.metaKey].filter(Boolean).length;
+    // AltGr types characters, and Windows reports it as Ctrl and Alt.
+    this.code = LONE_MODIFIER.test(e.code) && held === 1 && e.key !== 'AltGraph' ? e.code : null;
+    this.since = e.timeStamp;
+  }
+
+  /** The key, when it was pressed alone. */
+  up(e: Pick<KeyboardEvent, 'code' | 'timeStamp'>): string | null {
+    const code = this.code;
+    this.code = null;
+    return code === e.code && e.timeStamp - this.since < LONE_MS ? code : null;
+  }
+
+  /** The mouse was used, or the window left, while it was down. */
+  cancel(): void {
+    this.code = null;
+  }
+}
+
+/** Whether a key pressed here writes or picks from a list, so that a hotkey of one plain key gives way to it. */
+export function writesHere(combo: string, target: EventTarget | null): boolean {
+  if (combo.includes('+') || FUNCTION_KEY.test(combo) || !(target instanceof Element)) return false;
+  return !!target.closest('input:not([type=button], [type=submit], [type=checkbox], [type=radio], [type=file], [type=range]), textarea, select,'
+    + ' [contenteditable]:not([contenteditable=false]), [role=textbox], [role=combobox], [role=listbox], [role=menu]');
+}
 
 /** The keys held down, as they are kept; null while only modifiers are. */
 export function comboOf(e: Keys): string | null {
@@ -38,17 +89,21 @@ export function hotkeyOf(e: Keys): Hotkey | null {
   if (!combo) return null;
   const letter = e.code.match(/^(?:Key|Digit)(.)$/)?.[1];
   // With Alt or Shift held the key reports another character than the one printed on it.
-  const label = letter ? (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : letter) : e.code;
+  const printed = !e.shiftKey && !e.altKey && e.key.trim().length === 1 ? e.key : e.code;
+  const label = letter ? (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : letter) : printed;
   return { combo, label };
 }
 
-/** Why these keys cannot be used, or null when they can. */
+/** Why these keys cannot be used, or null when they can. Only talking may be a plain key: pressed by accident, it changes nothing. */
 export function hotkeyProblem(e: Keys, action: HotkeyAction, current: Hotkeys): HotkeyProblem | null {
   const combo = comboOf(e);
   if (!combo) return 'NO_MODIFIER';
   const ctrl = e.ctrlKey || e.metaKey;
-  if (!ctrl && !e.altKey && !FUNCTION_KEY.test(e.code)) return 'NO_MODIFIER';
   const key = e.key.toLowerCase();
+  if (!ctrl && !e.altKey && !FUNCTION_KEY.test(e.code)) {
+    if (action !== 'talk' || e.shiftKey) return 'NO_MODIFIER';
+    return BUSY_KEY.test(e.code) || BUSY_CHARACTER.has(key) ? 'RESERVED' : null;
+  }
   if (FUNCTION_KEY.test(e.code) && RESERVED_ALONE.has(e.code)) return 'RESERVED';
   if (e.altKey && !ctrl && ['ArrowLeft', 'ArrowRight', 'F4', 'Tab', 'Home'].includes(e.code)) return 'RESERVED';
   if (ctrl && !e.altKey && (e.shiftKey ? RESERVED_WITH_CTRL_SHIFT : RESERVED_WITH_CTRL).has(key)) return 'RESERVED';

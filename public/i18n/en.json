@@ -5812,7 +5812,7 @@
     "SPEAK": "Read the answers aloud",
     "SPEAK_HINT": "With this computer's own voice: patients' names do not leave it.",
     "HOTKEYS": "Hotkeys",
-    "HOTKEYS_HINT": "Click a hotkey, then press the keys you want. A foot pedal that sends F13 to F24 works too. They work while Vocaldent is the active window.",
+    "HOTKEYS_HINT": "Click a hotkey, then press the keys you want. A foot pedal that sends F13 to F24 works too. They work while Vocaldent is the active window. “Speak now” can be a single key: Ctrl, Alt or Shift, pressed and released, or a letter. A letter does nothing while you are typing in a field.",
     "KEY": {
       "TALK": "Speak now",
       "LISTEN": "Listen for the name, or stop",
@@ -5824,7 +5824,9 @@
       "SHIFT": "Shift",
       "SPACE": "Space",
       "ENTER": "Enter",
-      "BACKSPACE": "Backspace"
+      "BACKSPACE": "Backspace",
+      "LEFT": "Left {{key}}",
+      "RIGHT": "Right {{key}}"
     },
     "KEY_ERROR": {
       "NO_MODIFIER": "Add Ctrl, Alt or Cmd, or use a function key.",

@@ -244,8 +244,9 @@ export interface PatientState {
     @media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
       :host(.is-compact) .pb { min-height: 0; padding-block: .25rem; }
       :host(.is-compact) .pb-row { flex-wrap: nowrap; }
-      :host(.is-compact) .pb-who { flex: 1 1 0; max-width: none; }
     }
+    /* Only upright: a phone on its side shows the alerts beside the name, and the name keeps its own width. */
+    @media (max-width: 767.98px) { :host(.is-compact) .pb-who { flex: 1 1 0; max-width: none; } }
   `],
 })
 export class PatientBannerComponent {

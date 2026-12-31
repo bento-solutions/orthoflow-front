@@ -1,8 +1,16 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { analyticsHomeGuard } from './features/analytics/analytics-tabs';
 import { onboardingGuard } from './core/guards/onboarding.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { PermissionService } from './core/services/permission.service';
+
+async function firstSettingsTab(): Promise<string> {
+  const permissions = inject(PermissionService);
+  await permissions.ready();
+  return permissions.can('SETTINGS_MANAGE') ? 'practice' : permissions.can('USERS_MANAGE') ? 'users' : 'import';
+}
 
 export const routes: Routes = [
   {
@@ -149,9 +157,10 @@ export const routes: Routes = [
         path: 'settings',
         title: 'COMMON.SETTINGS',
         loadComponent: () => import('./features/settings/settings-layout.component').then(m => m.SettingsLayoutComponent),
-        canActivate: [permissionGuard('SETTINGS_MANAGE', 'USERS_MANAGE')],
+        canActivate: [permissionGuard('SETTINGS_MANAGE', 'USERS_MANAGE', 'DATA_IMPORT')],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'practice' },
+          // The first tab this person may open: an assistant has only the import.
+          { path: '', pathMatch: 'full', redirectTo: firstSettingsTab },
           {
             path: 'practice',
             title: 'SET.TABS.PRACTICE',
@@ -205,6 +214,12 @@ export const routes: Routes = [
             title: 'SET.TABS.INSURERS',
             canActivate: [permissionGuard('SETTINGS_MANAGE')],
             loadComponent: () => import('./features/settings/pages/insurers-settings.component').then(m => m.InsurersSettingsComponent),
+          },
+          {
+            path: 'import',
+            title: 'SET.TABS.IMPORT',
+            canActivate: [permissionGuard('DATA_IMPORT')],
+            loadComponent: () => import('./features/settings/import/import-settings.component').then(m => m.ImportSettingsComponent),
           },
         ],
       },

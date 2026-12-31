@@ -55,7 +55,9 @@ export class UploadProgressService {
  * Dictation sends each spoken phrase as a small clip while the dentist talks. That is not a
  * file the user chose to upload, and a bar flashing on every sentence would be noise.
  */
-const isBackgroundUpload = (url: string): boolean => url.includes('/voice/') && url.endsWith('/transcribe');
+const isBackgroundUpload = (url: string): boolean => (url.includes('/voice/') && url.endsWith('/transcribe'))
+  // Settings › Import sends the same file again at each correction, and says itself what it is doing.
+  || /\/imports(\/check|\/problems)?$/.test(url.split('?')[0]);
 
 function fileName(body: FormData): string {
   for (const [, value] of body.entries()) {

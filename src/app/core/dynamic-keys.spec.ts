@@ -54,7 +54,21 @@ const has = (key: string): boolean => {
   return typeof node === 'string';
 };
 
+const IMPORT_KINDS = ['PATIENTS', 'APPOINTMENTS', 'TREATMENTS', 'STOCK', 'SUPPLIERS'];
+const counts = (keys: readonly string[]): string[] => keys.flatMap(k => [`${k}_ONE`, `${k}_MANY`]);
+
 const FAMILIES: Record<string, readonly string[]> = {
+  'IMPORT.KINDS': IMPORT_KINDS.flatMap(k => [`${k}.NAME`, `${k}.LIST`]),
+  'IMPORT.GO': counts(IMPORT_KINDS),
+  'IMPORT.ADDED': counts(IMPORT_KINDS),
+  'IMPORT': counts(['UPDATED']),
+  'IMPORT.CHECK': [...counts(['ADD_PATIENTS', 'LEFT_OUT', 'REMOVED']), 'NONE_READY', 'NONE_EXISTS', 'NONE_PROBLEM', 'NONE_REMOVED'],
+  'IMPORT.DONE': [...counts(['EXISTING', 'LEFT_OUT']), ...IMPORT_KINDS.map(k => `SEE_${k}`)],
+  'IMPORT.UNDO': counts(['REMOVED', 'KEPT']),
+  'IMPORT.WHERE': ['SOFTWARE', 'EXCEL', 'PHONE', 'CALENDAR', 'PAPER'].flatMap(w => [`${w}_Q`, `${w}_A`]),
+  'IMPORT.VISIT': ['SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'],
+  'IMPORT.SEX': ['M', 'F'],
+  'IMPORT.SUPPLIER': ['SUPPLIER', 'LAB'],
   'SET.USERS.ROLES': ['ADMIN', 'DOCTOR', 'ASSISTANT'],
   'STOCK.MOVEMENT_TYPES': ['IN', 'OUT', 'ADJUSTMENT', 'RETURN', 'WRITE_OFF'],
   'STOCK.CATEGORIES': ['ANESTHESIA', 'CONSUMABLES', 'ORTHODONTIC_PARTS', 'HYGIENE', 'INSTRUMENTS', 'MEDICATION'],

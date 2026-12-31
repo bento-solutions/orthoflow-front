@@ -1604,6 +1604,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listImports"];
+        put?: never;
+        post: operations["startImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importKinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importProblems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/insurance-forms": {
         parameters: {
             query?: never;
@@ -7990,6 +8102,136 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        ImportCheck: {
+            columns: components["schemas"]["ImportFileColumn"][];
+            counts: components["schemas"]["ImportCounts"];
+            fields: components["schemas"]["ImportField"][];
+            /** @enum {string} */
+            kind: "PATIENTS" | "APPOINTMENTS" | "TREATMENTS" | "STOCK" | "SUPPLIERS";
+            lines: components["schemas"]["ImportCheckedLine"][];
+            /** Format: int32 */
+            missingPatients: number;
+            /** Format: int32 */
+            priceChanges: number;
+            /** Format: int32 */
+            sheet: number;
+            sheets: components["schemas"]["ImportSheet"][];
+            sure: boolean;
+            titled: boolean;
+        };
+        ImportCheckedLine: {
+            messages: components["schemas"]["ImportMessage"][];
+            /** Format: int32 */
+            number: number;
+            raw: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            status: "READY" | "UPDATE" | "EXISTS" | "PROBLEM" | "REMOVED" | "HEADING";
+            values: {
+                [key: string]: string;
+            };
+        };
+        ImportCounts: {
+            /** Format: int32 */
+            exists: number;
+            /** Format: int32 */
+            problem: number;
+            /** Format: int32 */
+            ready: number;
+            /** Format: int32 */
+            removed: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            update: number;
+            /** Format: int32 */
+            warnings: number;
+        };
+        ImportField: {
+            key: string;
+            label: string;
+            required: boolean;
+        };
+        ImportFileColumn: {
+            field?: string;
+            guessed: boolean;
+            /** Format: int32 */
+            index: number;
+            reserved: boolean;
+            samples: string[];
+            title: string;
+        };
+        ImportJob: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            existing: number;
+            /** Format: int32 */
+            failed: number;
+            failedLines: number[];
+            fileName: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PATIENTS" | "APPOINTMENTS" | "TREATMENTS" | "STOCK" | "SUPPLIERS";
+            /** Format: int32 */
+            leftOut: number;
+            /** Format: date-time */
+            startedAt: string;
+            startedBy?: string;
+            /** @enum {string} */
+            status: "RUNNING" | "DONE" | "INTERRUPTED" | "UNDONE";
+            /** Format: int32 */
+            total: number;
+            undoable: boolean;
+            /** Format: date-time */
+            undoneAt?: string;
+            /** Format: int32 */
+            undoneKept?: number;
+            /** Format: int32 */
+            undoneRemoved?: number;
+            /** Format: int32 */
+            updated: number;
+        };
+        ImportKindInfo: {
+            allowed: boolean;
+            fields: components["schemas"]["ImportField"][];
+            /** @enum {string} */
+            kind: "PATIENTS" | "APPOINTMENTS" | "TREATMENTS" | "STOCK" | "SUPPLIERS";
+        };
+        ImportMessage: {
+            blocking: boolean;
+            field?: string;
+            text: string;
+        };
+        ImportOptions: {
+            corrections?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            createPatients?: boolean;
+            /** @enum {string} */
+            kind?: "PATIENTS" | "APPOINTMENTS" | "TREATMENTS" | "STOCK" | "SUPPLIERS";
+            mapping?: {
+                [key: string]: string;
+            };
+            removed?: number[];
+            /** Format: int32 */
+            sheet?: number;
+            swapNames?: boolean;
+            updateExisting?: boolean;
+        };
+        ImportSheet: {
+            /** Format: int32 */
+            index: number;
+            /** Format: int32 */
+            lines: number;
+            name: string;
+        };
         InboxRow: {
             body?: string;
             fromLandingPage?: boolean;
@@ -9508,7 +9750,7 @@ export interface components {
         PermissionMatrix: {
             all?: string[];
             byRole?: {
-                [key: string]: ("PATIENT_READ" | "PATIENT_WRITE" | "PATIENT_DELETE" | "PATIENT_MERGE" | "CLINICAL_READ" | "CLINICAL_WRITE" | "AGENDA_VIEW" | "AGENDA_MANAGE" | "WAITING_ROOM_MANAGE" | "BILLING_READ" | "BILLING_WRITE" | "FINANCE_VIEW" | "FINANCE_MANAGE" | "EXPENSES_MANAGE" | "RETROCESSION_VIEW" | "RETROCESSION_MANAGE" | "STOCK_READ" | "STOCK_WRITE" | "LAB_ORDERS_MANAGE" | "TASKS_MANAGE" | "TASKS_ADMIN" | "MESSAGING_SEND" | "MESSAGING_VIEW" | "BOOKING_REVIEW" | "SURVEYS_VIEW" | "ANALYTICS_VIEW" | "STERILIZATION_MANAGE" | "SETTINGS_MANAGE" | "USERS_MANAGE")[];
+                [key: string]: ("PATIENT_READ" | "PATIENT_WRITE" | "PATIENT_DELETE" | "PATIENT_MERGE" | "CLINICAL_READ" | "CLINICAL_WRITE" | "AGENDA_VIEW" | "AGENDA_MANAGE" | "WAITING_ROOM_MANAGE" | "BILLING_READ" | "BILLING_WRITE" | "FINANCE_VIEW" | "FINANCE_MANAGE" | "EXPENSES_MANAGE" | "RETROCESSION_VIEW" | "RETROCESSION_MANAGE" | "STOCK_READ" | "STOCK_WRITE" | "LAB_ORDERS_MANAGE" | "TASKS_MANAGE" | "TASKS_ADMIN" | "MESSAGING_SEND" | "MESSAGING_VIEW" | "BOOKING_REVIEW" | "SURVEYS_VIEW" | "ANALYTICS_VIEW" | "STERILIZATION_MANAGE" | "DATA_IMPORT" | "SETTINGS_MANAGE" | "USERS_MANAGE")[];
             };
             customised?: ("ADMIN" | "DOCTOR" | "ASSISTANT")[];
         };
@@ -10351,7 +10593,7 @@ export interface components {
             optedIn?: boolean;
         };
         SetPermissions: {
-            permissions: ("PATIENT_READ" | "PATIENT_WRITE" | "PATIENT_DELETE" | "PATIENT_MERGE" | "CLINICAL_READ" | "CLINICAL_WRITE" | "AGENDA_VIEW" | "AGENDA_MANAGE" | "WAITING_ROOM_MANAGE" | "BILLING_READ" | "BILLING_WRITE" | "FINANCE_VIEW" | "FINANCE_MANAGE" | "EXPENSES_MANAGE" | "RETROCESSION_VIEW" | "RETROCESSION_MANAGE" | "STOCK_READ" | "STOCK_WRITE" | "LAB_ORDERS_MANAGE" | "TASKS_MANAGE" | "TASKS_ADMIN" | "MESSAGING_SEND" | "MESSAGING_VIEW" | "BOOKING_REVIEW" | "SURVEYS_VIEW" | "ANALYTICS_VIEW" | "STERILIZATION_MANAGE" | "SETTINGS_MANAGE" | "USERS_MANAGE")[];
+            permissions: ("PATIENT_READ" | "PATIENT_WRITE" | "PATIENT_DELETE" | "PATIENT_MERGE" | "CLINICAL_READ" | "CLINICAL_WRITE" | "AGENDA_VIEW" | "AGENDA_MANAGE" | "WAITING_ROOM_MANAGE" | "BILLING_READ" | "BILLING_WRITE" | "FINANCE_VIEW" | "FINANCE_MANAGE" | "EXPENSES_MANAGE" | "RETROCESSION_VIEW" | "RETROCESSION_MANAGE" | "STOCK_READ" | "STOCK_WRITE" | "LAB_ORDERS_MANAGE" | "TASKS_MANAGE" | "TASKS_ADMIN" | "MESSAGING_SEND" | "MESSAGING_VIEW" | "BOOKING_REVIEW" | "SURVEYS_VIEW" | "ANALYTICS_VIEW" | "STERILIZATION_MANAGE" | "DATA_IMPORT" | "SETTINGS_MANAGE" | "USERS_MANAGE")[];
         };
         Simulation: {
             filters?: components["schemas"]["Filters"];
@@ -14433,6 +14675,207 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportJob"][];
+                };
+            };
+        };
+    };
+    startImport: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    options?: components["schemas"]["ImportOptions"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportJob"];
+                };
+            };
+        };
+    };
+    checkImport: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    options?: components["schemas"]["ImportOptions"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportCheck"];
+                };
+            };
+        };
+    };
+    importKinds: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportKindInfo"][];
+                };
+            };
+        };
+    };
+    importProblems: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    options?: components["schemas"]["ImportOptions"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    importTemplate: {
+        parameters: {
+            query: {
+                kind: "PATIENTS" | "APPOINTMENTS" | "TREATMENTS" | "STOCK" | "SUPPLIERS";
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    importJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportJob"];
+                };
+            };
+        };
+    };
+    undoImport: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportJob"];
+                };
             };
         };
     };

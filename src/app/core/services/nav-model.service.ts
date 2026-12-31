@@ -72,7 +72,7 @@ export class NavModel {
     {
       key: 'NAV.SYSTEM',
       items: [
-        { key: 'COMMON.SETTINGS', path: '/settings', icon: 'settings', permission: ['SETTINGS_MANAGE', 'USERS_MANAGE'] },
+        { key: 'COMMON.SETTINGS', path: '/settings', icon: 'settings', permission: ['SETTINGS_MANAGE', 'USERS_MANAGE', 'DATA_IMPORT'] },
         { key: 'NAV.ACCOUNT', path: '/account', icon: 'user' },
       ],
     },

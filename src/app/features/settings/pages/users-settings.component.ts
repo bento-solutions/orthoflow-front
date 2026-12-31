@@ -31,7 +31,7 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
   { key: 'MONEY', permissions: ['BILLING_READ', 'BILLING_WRITE', 'FINANCE_VIEW', 'FINANCE_MANAGE', 'EXPENSES_MANAGE', 'RETROCESSION_VIEW', 'RETROCESSION_MANAGE'] },
   { key: 'STOCK', permissions: ['STOCK_READ', 'STOCK_WRITE'] },
   { key: 'TEAM', permissions: ['TASKS_MANAGE', 'TASKS_ADMIN', 'MESSAGING_SEND', 'MESSAGING_VIEW', 'SURVEYS_VIEW', 'ANALYTICS_VIEW'] },
-  { key: 'ADMIN', permissions: ['SETTINGS_MANAGE', 'USERS_MANAGE'] },
+  { key: 'ADMIN', permissions: ['DATA_IMPORT', 'SETTINGS_MANAGE', 'USERS_MANAGE'] },
 ];
 
 /**

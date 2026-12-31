@@ -1970,7 +1970,8 @@
       "HELP": "Textes d'aide",
       "AGENDA": "Agenda",
       "INSURERS": "Assurances",
-      "ASSISTANT": "Assistant"
+      "ASSISTANT": "Assistant",
+      "IMPORT": "Importer"
     },
     "TEAM": {
       "TITLE": "Équipe soignante",
@@ -2071,7 +2072,8 @@
         "SURVEYS_VIEW": "Voir les enquêtes de satisfaction",
         "ANALYTICS_VIEW": "Voir les analyses",
         "SETTINGS_MANAGE": "Modifier les paramètres",
-        "USERS_MANAGE": "Gérer utilisateurs et droits"
+        "USERS_MANAGE": "Gérer utilisateurs et droits",
+        "DATA_IMPORT": "Importer des données depuis un fichier"
       }
     },
     "ACCOUNT": {
@@ -4034,7 +4036,8 @@
     "THEME": "Basculer clair / sombre",
     "TAX_SIMULATION": "Simulateur d'impôt sur le revenu",
     "ASSISTANT": "Demander à l'assistant",
-    "ASSISTANT_SETTINGS": "Réglages de l'assistant"
+    "ASSISTANT_SETTINGS": "Réglages de l'assistant",
+    "IMPORT": "Importer des données"
   },
   "INSURANCE": {
     "TITLE": "Feuilles de soins (assurance)",
@@ -5847,6 +5850,194 @@
       "NOT_HEARD": "Je n'ai pas compris. Répétez.",
       "TAP": "Cliquez sur la page pour activer le micro",
       "CONSULTATION": "Dites « Calypso, assistant… »"
+    }
+  },
+  "IMPORT": {
+    "TITLE": "Importer vos données",
+    "HINT": "Vos patients, rendez-vous, tarifs ou stock sont déjà dans un fichier ? Déposez-le ici, Vocaldent s'occupe du reste.",
+    "DROP": "Déposez votre fichier ici",
+    "CHOOSE": "Choisir un fichier sur l'ordinateur",
+    "FORMATS": "Excel, Word, PDF, CSV, contacts du téléphone, agenda Google ou Outlook",
+    "SAFE": "Rien n'est enregistré avant que vous disiez oui, et vous pourrez tout retirer après.",
+    "READING": "Lecture du fichier…",
+    "TOO_BIG": "Ce fichier est trop gros (15 Mo au maximum). Partagez la liste en plusieurs fichiers et importez-les l'un après l'autre.",
+    "PASTE": {
+      "OPEN": "Coller une liste copiée",
+      "TITLE": "Coller une liste",
+      "HINT": "Dans Excel, sélectionnez votre tableau avec les titres et copiez-le (Ctrl + C). Cliquez ensuite dans le cadre et collez (Ctrl + V).",
+      "PLACEHOLDER": "Collez ici",
+      "GO": "Continuer",
+      "NAME": "Liste collée"
+    },
+    "WHERE": {
+      "TITLE": "Où trouver mon fichier ?",
+      "SOFTWARE_Q": "J'utilise un autre logiciel dentaire",
+      "SOFTWARE_A": "1. Ouvrez la liste des patients dans ce logiciel.\n2. Cherchez « Exporter », « Export Excel » ou « Imprimer en PDF », souvent dans le menu Fichier ou Outils.\n3. Enregistrez le fichier sur le Bureau, puis déposez-le ici.\n\nSi vous ne trouvez pas, demandez au vendeur du logiciel « un export Excel des patients ».",
+      "EXCEL_Q": "Ma liste est dans Excel ou Word",
+      "EXCEL_A": "Déposez le fichier tel quel. L'ordre des colonnes et leurs titres n'ont pas d'importance : Vocaldent les reconnaît.",
+      "PHONE_Q": "Mes patients sont dans mon téléphone",
+      "PHONE_A": "Android : application Contacts › Organiser (ou Paramètres) › Exporter vers un fichier.\niPhone : application Contacts › Listes › gardez le doigt appuyé sur une liste › Exporter.\n\nEnvoyez-vous le fichier par e-mail, enregistrez-le sur l'ordinateur, puis déposez-le ici. Vous pourrez retirer les contacts qui ne sont pas des patients.",
+      "CALENDAR_Q": "Mes rendez-vous sont dans Google Agenda ou Outlook",
+      "CALENDAR_A": "Google Agenda, sur l'ordinateur : Paramètres › Importer et exporter › Exporter. Ouvrez le dossier téléchargé et déposez ici le fichier qui se termine par .ics.\nOutlook : Fichier › Enregistrer le calendrier.\n\nImportez d'abord vos patients, puis vos rendez-vous.",
+      "PAPER_Q": "Je n'ai que du papier",
+      "PAPER_A": "Téléchargez le modèle Excel, écrivez une ligne par patient, enregistrez, puis déposez-le ici. Le nom et le prénom suffisent pour commencer."
+    },
+    "TEMPLATES": {
+      "TITLE": "Modèles Excel à remplir",
+      "HINT": "Pas de fichier ? Partez d'un modèle déjà prêt.",
+      "GET": "Télécharger"
+    },
+    "KINDS": {
+      "PATIENTS": {
+        "NAME": "Patients",
+        "LIST": "une liste de patients"
+      },
+      "APPOINTMENTS": {
+        "NAME": "Rendez-vous",
+        "LIST": "une liste de rendez-vous"
+      },
+      "TREATMENTS": {
+        "NAME": "Tarifs",
+        "LIST": "une liste de tarifs"
+      },
+      "STOCK": {
+        "NAME": "Stock",
+        "LIST": "une liste de produits en stock"
+      },
+      "SUPPLIERS": {
+        "NAME": "Fournisseurs",
+        "LIST": "une liste de fournisseurs"
+      }
+    },
+    "GO": {
+      "PATIENTS_ONE": "Ajouter {{count}} patient",
+      "PATIENTS_MANY": "Ajouter {{count}} patients",
+      "APPOINTMENTS_ONE": "Ajouter {{count}} rendez-vous",
+      "APPOINTMENTS_MANY": "Ajouter {{count}} rendez-vous",
+      "TREATMENTS_ONE": "Ajouter {{count}} acte",
+      "TREATMENTS_MANY": "Ajouter {{count}} actes",
+      "STOCK_ONE": "Ajouter {{count}} produit",
+      "STOCK_MANY": "Ajouter {{count}} produits",
+      "SUPPLIERS_ONE": "Ajouter {{count}} fournisseur",
+      "SUPPLIERS_MANY": "Ajouter {{count}} fournisseurs"
+    },
+    "ADDED": {
+      "PATIENTS_ONE": "{{count}} patient ajouté",
+      "PATIENTS_MANY": "{{count}} patients ajoutés",
+      "APPOINTMENTS_ONE": "{{count}} rendez-vous ajouté",
+      "APPOINTMENTS_MANY": "{{count}} rendez-vous ajoutés",
+      "TREATMENTS_ONE": "{{count}} acte ajouté",
+      "TREATMENTS_MANY": "{{count}} actes ajoutés",
+      "STOCK_ONE": "{{count}} produit ajouté",
+      "STOCK_MANY": "{{count}} produits ajoutés",
+      "SUPPLIERS_ONE": "{{count}} fournisseur ajouté",
+      "SUPPLIERS_MANY": "{{count}} fournisseurs ajoutés"
+    },
+    "UPDATED_ONE": "{{count}} tarif mis à jour",
+    "UPDATED_MANY": "{{count}} tarifs mis à jour",
+    "CHECK": {
+      "FOUND": "C'est {{list}}",
+      "ASK": "Est-ce {{list}} ?",
+      "WHAT": "Ce que contient le fichier",
+      "NOT_THIS": "Ce n'est pas ça ?",
+      "OTHER_FILE": "Autre fichier",
+      "SHEET": "Feuille du fichier",
+      "TABLE": "Tableau",
+      "READY": "prêts",
+      "READY_HINT": "Seront ajoutés à Vocaldent",
+      "EXISTS": "déjà là",
+      "EXISTS_HINT": "Laissés tels quels, sans doublon",
+      "PROBLEM": "à corriger",
+      "PROBLEM_HINT": "Une information manque ou n'est pas bonne",
+      "ADD_PATIENTS_ONE": "Créer aussi le patient qui manque",
+      "ADD_PATIENTS_MANY": "Créer aussi les patients qui manquent ({{count}} rendez-vous)",
+      "ADD_PATIENTS_ON": "Créer aussi les patients qui manquent",
+      "ADD_PATIENTS_HINT": "Une fiche sera créée avec leur nom et leur téléphone.",
+      "NEW_PRICES": "Remplacer les anciens prix par ceux du fichier",
+      "NEW_PRICES_HINT": "Certains actes sont déjà dans vos tarifs à un autre prix.",
+      "FIX_HINT": "Complétez ici ce qui manque, ou corrigez plus tard :",
+      "DOWNLOAD": "télécharger ces lignes dans Excel",
+      "DOWNLOAD_NAME": "a-corriger",
+      "LINE": "Ligne {{n}}",
+      "LINE_SHORT": "Ligne",
+      "REMOVE": "Ne pas importer",
+      "PUT_BACK": "Remettre",
+      "MORE": "Et {{count}} autres lignes, prises en compte aussi.",
+      "NONE_READY": "Aucune ligne prête pour le moment.",
+      "NONE_EXISTS": "Aucune de ces lignes n'est déjà dans Vocaldent.",
+      "NONE_PROBLEM": "Rien à corriger.",
+      "NONE_REMOVED": "Aucune ligne retirée.",
+      "NAMES": "Nom : {{last}}, prénom : {{first}}.",
+      "SWAP": "C'est l'inverse",
+      "REMOVED_ONE": "{{count}} ligne retirée",
+      "REMOVED_MANY": "{{count}} lignes retirées",
+      "RECHECKING": "Vérification…",
+      "LEFT_OUT_ONE": "La ligne à corriger ne sera pas importée.",
+      "LEFT_OUT_MANY": "Les {{count}} lignes à corriger ne seront pas importées.",
+      "UNDO_LATER": "Vous pourrez tout retirer après.",
+      "CHOOSE_FIRST": "Dites d'abord ce que contient le fichier"
+    },
+    "COLUMNS": {
+      "TITLE": "Colonnes du fichier",
+      "ALL": "toutes reconnues",
+      "UNUSED": "non utilisées : {{names}}",
+      "HINT": "À gauche, les colonnes de votre fichier. À droite, ce qu'elles deviennent dans Vocaldent. Changez seulement ce qui n'est pas bon.",
+      "NOT_USED": "Ne pas utiliser",
+      "UNNAMED": "Colonne {{n}}",
+      "RESERVED": "Réservé au médecin : non importé avec votre compte"
+    },
+    "SEX": {
+      "M": "Homme",
+      "F": "Femme"
+    },
+    "SUPPLIER": {
+      "SUPPLIER": "Fournisseur",
+      "LAB": "Laboratoire"
+    },
+    "VISIT": {
+      "SCHEDULED": "Prévu",
+      "CONFIRMED": "Confirmé",
+      "COMPLETED": "Terminé",
+      "CANCELLED": "Annulé",
+      "NO_SHOW": "Absent"
+    },
+    "RUN": {
+      "TITLE": "Import en cours…",
+      "PROGRESS": "{{done}} sur {{total}}",
+      "LEAVE": "Vous pouvez continuer à travailler : l'import se poursuit tout seul."
+    },
+    "DONE": {
+      "INTERRUPTED": "L'import s'est arrêté avant la fin. Déposez à nouveau le même fichier : seul ce qui manque sera ajouté.",
+      "EXISTING_ONE": "{{count}} ligne était déjà là.",
+      "EXISTING_MANY": "{{count}} lignes étaient déjà là.",
+      "LEFT_OUT_ONE": "{{count}} ligne n'a pas été importée.",
+      "LEFT_OUT_MANY": "{{count}} lignes n'ont pas été importées.",
+      "FAILED": "{{count}} non enregistrées (lignes {{lines}}). Déposez à nouveau le fichier pour réessayer.",
+      "SEE_PATIENTS": "Voir les patients",
+      "SEE_APPOINTMENTS": "Voir l'agenda",
+      "SEE_TREATMENTS": "Voir les tarifs",
+      "SEE_STOCK": "Voir le stock",
+      "SEE_SUPPLIERS": "Voir le stock",
+      "ANOTHER": "Importer un autre fichier",
+      "DOWNLOAD": "Télécharger les lignes à corriger"
+    },
+    "UNDO": {
+      "BUTTON": "Retirer",
+      "ASK": "Retirer ce qui vient d'être importé",
+      "CONFIRM": "{{what}} : tout ce que cet import a ajouté sera retiré de Vocaldent. Ce que vous avez modifié ou utilisé depuis sera gardé.",
+      "YES": "Oui, tout retirer",
+      "DONE": "Import retiré",
+      "REMOVED_ONE": "{{count}} élément retiré.",
+      "REMOVED_MANY": "{{count}} éléments retirés.",
+      "KEPT_ONE": "{{count}} gardé, car il a servi depuis.",
+      "KEPT_MANY": "{{count}} gardés, car ils ont servi depuis.",
+      "TITLE": "Retirer cet import ?",
+      "NO": "Non, garder"
+    },
+    "HISTORY": {
+      "TITLE": "Imports précédents",
+      "UNDONE": "Retiré",
+      "INTERRUPTED": "Interrompu"
     }
   }
 }

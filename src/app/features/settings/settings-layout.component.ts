@@ -20,6 +20,7 @@ const TABS: Tab[] = [
   { path: 'assistant', key: 'SET.TABS.ASSISTANT', permission: ['SETTINGS_MANAGE'] },
   { path: 'help-notes', key: 'SET.TABS.HELP', permission: ['SETTINGS_MANAGE'] },
   { path: 'insurers', key: 'SET.TABS.INSURERS', permission: ['SETTINGS_MANAGE'] },
+  { path: 'import', key: 'SET.TABS.IMPORT', permission: ['DATA_IMPORT'] },
 ];
 
 /** The frame around the settings pages: a heading and the tabs this person may open. */

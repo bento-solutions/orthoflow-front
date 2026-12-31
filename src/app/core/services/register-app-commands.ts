@@ -66,11 +66,12 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     nav('nav.surveys', 'CMD.SURVEYS', '/surveys', 'sentiment_satisfied', ['satisfaction', 'feedback', 'enquêtes', 'avis', 'استطلاعات'], ['SURVEYS_VIEW']),
 
     // ── Settings and account ───────────────────────────────────────────
-    nav('nav.settings', 'CMD.SETTINGS', '/settings', 'settings', ['preferences', 'configuration', 'paramètres', 'réglages', 'الإعدادات'], ['SETTINGS_MANAGE', 'USERS_MANAGE']),
+    nav('nav.settings', 'CMD.SETTINGS', '/settings', 'settings', ['preferences', 'configuration', 'paramètres', 'réglages', 'الإعدادات'], ['SETTINGS_MANAGE', 'USERS_MANAGE', 'DATA_IMPORT']),
     nav('nav.settings.hours', 'CMD.OPENING_HOURS', '/settings/hours', 'schedule', ['opening hours', 'horaires', 'heures d\'ouverture', 'ساعات العمل'], ['SETTINGS_MANAGE']),
     nav('nav.settings.team', 'CMD.TEAM', '/settings/team', 'groups', ['practitioners', 'doctors', 'équipe', 'praticiens', 'الفريق'], ['SETTINGS_MANAGE']),
     nav('nav.settings.users', 'CMD.USERS', '/settings/users', 'manage_accounts', ['users', 'permissions', 'roles', 'utilisateurs', 'droits', 'المستخدمون'], ['USERS_MANAGE']),
     nav('nav.settings.assistant', 'CMD.ASSISTANT_SETTINGS', '/settings/assistant', 'sparkle', ['ai', 'ia', 'chat', 'assistant', 'budget', 'المساعد'], ['SETTINGS_MANAGE']),
+    nav('nav.settings.import', 'CMD.IMPORT', '/settings/import', 'upload', ['import', 'importer', 'excel', 'csv', 'liste de patients', 'fichier', 'migration', 'استيراد'], ['DATA_IMPORT']),
     nav('nav.account', 'CMD.ACCOUNT', '/account', 'account_circle', ['profile', 'password', 'mon compte', 'mot de passe', 'حسابي']),
   ];
 

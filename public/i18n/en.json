@@ -1970,7 +1970,8 @@
       "HELP": "Help texts",
       "AGENDA": "Agenda",
       "INSURERS": "Insurers",
-      "ASSISTANT": "Assistant"
+      "ASSISTANT": "Assistant",
+      "IMPORT": "Import"
     },
     "TEAM": {
       "TITLE": "Care team",
@@ -2071,7 +2072,8 @@
         "SURVEYS_VIEW": "View satisfaction surveys",
         "ANALYTICS_VIEW": "View analytics",
         "SETTINGS_MANAGE": "Change settings",
-        "USERS_MANAGE": "Manage users and permissions"
+        "USERS_MANAGE": "Manage users and permissions",
+        "DATA_IMPORT": "Import data from a file"
       }
     },
     "ACCOUNT": {
@@ -4034,7 +4036,8 @@
     "THEME": "Switch light / dark",
     "TAX_SIMULATION": "Income tax simulator",
     "ASSISTANT": "Ask the assistant",
-    "ASSISTANT_SETTINGS": "Assistant settings"
+    "ASSISTANT_SETTINGS": "Assistant settings",
+    "IMPORT": "Import data"
   },
   "INSURANCE": {
     "TITLE": "Care forms (insurance)",
@@ -5847,6 +5850,194 @@
       "NOT_HEARD": "I did not catch that. Say it again.",
       "TAP": "Click the page to turn the microphone on",
       "CONSULTATION": "Say “Calypso, assistant…”"
+    }
+  },
+  "IMPORT": {
+    "TITLE": "Import your data",
+    "HINT": "Your patients, appointments, prices or stock are already in a file? Drop it here, Vocaldent does the rest.",
+    "DROP": "Drop your file here",
+    "CHOOSE": "Choose a file on this computer",
+    "FORMATS": "Excel, Word, PDF, CSV, phone contacts, Google or Outlook calendar",
+    "SAFE": "Nothing is saved before you say yes, and you can take it all out afterwards.",
+    "READING": "Reading the file…",
+    "TOO_BIG": "This file is too big (15 MB at most). Split the list into several files and import them one after the other.",
+    "PASTE": {
+      "OPEN": "Paste a copied list",
+      "TITLE": "Paste a list",
+      "HINT": "In Excel, select your table with its titles and copy it (Ctrl + C). Then click in the box and paste (Ctrl + V).",
+      "PLACEHOLDER": "Paste here",
+      "GO": "Continue",
+      "NAME": "Pasted list"
+    },
+    "WHERE": {
+      "TITLE": "Where do I find my file?",
+      "SOFTWARE_Q": "I use another dental software",
+      "SOFTWARE_A": "1. Open the patient list in that software.\n2. Look for \"Export\", \"Export to Excel\" or \"Print to PDF\", often in the File or Tools menu.\n3. Save the file on the Desktop, then drop it here.\n\nIf you cannot find it, ask the software's vendor for \"an Excel export of the patients\".",
+      "EXCEL_Q": "My list is in Excel or Word",
+      "EXCEL_A": "Drop the file in as it is. The order of the columns and their titles do not matter: Vocaldent recognises them.",
+      "PHONE_Q": "My patients are in my phone",
+      "PHONE_A": "Android: Contacts app › Organise (or Settings) › Export to file.\niPhone: Contacts app › Lists › press and hold a list › Export.\n\nSend the file to yourself by e-mail, save it on the computer, then drop it here. You can take out the contacts who are not patients.",
+      "CALENDAR_Q": "My appointments are in Google Calendar or Outlook",
+      "CALENDAR_A": "Google Calendar, on the computer: Settings › Import & export › Export. Open the downloaded folder and drop in the file that ends with .ics.\nOutlook: File › Save Calendar.\n\nImport your patients first, then your appointments.",
+      "PAPER_Q": "I only have paper",
+      "PAPER_A": "Download the Excel template, write one line per patient, save it, then drop it here. A last name and a first name are enough to start."
+    },
+    "TEMPLATES": {
+      "TITLE": "Excel templates to fill in",
+      "HINT": "No file? Start from a ready-made template.",
+      "GET": "Download"
+    },
+    "KINDS": {
+      "PATIENTS": {
+        "NAME": "Patients",
+        "LIST": "a list of patients"
+      },
+      "APPOINTMENTS": {
+        "NAME": "Appointments",
+        "LIST": "a list of appointments"
+      },
+      "TREATMENTS": {
+        "NAME": "Prices",
+        "LIST": "a price list"
+      },
+      "STOCK": {
+        "NAME": "Stock",
+        "LIST": "a stock list"
+      },
+      "SUPPLIERS": {
+        "NAME": "Suppliers",
+        "LIST": "a list of suppliers"
+      }
+    },
+    "GO": {
+      "PATIENTS_ONE": "Add {{count}} patient",
+      "PATIENTS_MANY": "Add {{count}} patients",
+      "APPOINTMENTS_ONE": "Add {{count}} appointment",
+      "APPOINTMENTS_MANY": "Add {{count}} appointments",
+      "TREATMENTS_ONE": "Add {{count}} treatment",
+      "TREATMENTS_MANY": "Add {{count}} treatments",
+      "STOCK_ONE": "Add {{count}} item",
+      "STOCK_MANY": "Add {{count}} items",
+      "SUPPLIERS_ONE": "Add {{count}} supplier",
+      "SUPPLIERS_MANY": "Add {{count}} suppliers"
+    },
+    "ADDED": {
+      "PATIENTS_ONE": "{{count}} patient added",
+      "PATIENTS_MANY": "{{count}} patients added",
+      "APPOINTMENTS_ONE": "{{count}} appointment added",
+      "APPOINTMENTS_MANY": "{{count}} appointments added",
+      "TREATMENTS_ONE": "{{count}} treatment added",
+      "TREATMENTS_MANY": "{{count}} treatments added",
+      "STOCK_ONE": "{{count}} item added",
+      "STOCK_MANY": "{{count}} items added",
+      "SUPPLIERS_ONE": "{{count}} supplier added",
+      "SUPPLIERS_MANY": "{{count}} suppliers added"
+    },
+    "UPDATED_ONE": "{{count}} price updated",
+    "UPDATED_MANY": "{{count}} prices updated",
+    "CHECK": {
+      "FOUND": "This is {{list}}",
+      "ASK": "Is this {{list}}?",
+      "WHAT": "What the file holds",
+      "NOT_THIS": "Not right?",
+      "OTHER_FILE": "Another file",
+      "SHEET": "Sheet of the file",
+      "TABLE": "Table",
+      "READY": "ready",
+      "READY_HINT": "Will be added to Vocaldent",
+      "EXISTS": "already there",
+      "EXISTS_HINT": "Left as they are, no duplicates",
+      "PROBLEM": "to fix",
+      "PROBLEM_HINT": "Something is missing or wrong",
+      "ADD_PATIENTS_ONE": "Also create the missing patient",
+      "ADD_PATIENTS_MANY": "Also create the missing patients ({{count}} appointments)",
+      "ADD_PATIENTS_ON": "Also create the missing patients",
+      "ADD_PATIENTS_HINT": "A file will be created with their name and phone number.",
+      "NEW_PRICES": "Replace the old prices with those of the file",
+      "NEW_PRICES_HINT": "Some treatments are already in your price list at another price.",
+      "FIX_HINT": "Fill in what is missing here, or fix it later:",
+      "DOWNLOAD": "download these lines in Excel",
+      "DOWNLOAD_NAME": "to-fix",
+      "LINE": "Line {{n}}",
+      "LINE_SHORT": "Line",
+      "REMOVE": "Do not import",
+      "PUT_BACK": "Put back",
+      "MORE": "And {{count}} more lines, also taken into account.",
+      "NONE_READY": "No line is ready yet.",
+      "NONE_EXISTS": "None of these lines is already in Vocaldent.",
+      "NONE_PROBLEM": "Nothing to fix.",
+      "NONE_REMOVED": "No line taken out.",
+      "NAMES": "Last name: {{last}}, first name: {{first}}.",
+      "SWAP": "It's the other way round",
+      "REMOVED_ONE": "{{count}} line taken out",
+      "REMOVED_MANY": "{{count}} lines taken out",
+      "RECHECKING": "Checking…",
+      "LEFT_OUT_ONE": "The line to fix will not be imported.",
+      "LEFT_OUT_MANY": "The {{count}} lines to fix will not be imported.",
+      "UNDO_LATER": "You can take it all out afterwards.",
+      "CHOOSE_FIRST": "First say what the file holds"
+    },
+    "COLUMNS": {
+      "TITLE": "Columns of the file",
+      "ALL": "all recognised",
+      "UNUSED": "not used: {{names}}",
+      "HINT": "On the left, the columns of your file. On the right, what they become in Vocaldent. Change only what is wrong.",
+      "NOT_USED": "Do not use",
+      "UNNAMED": "Column {{n}}",
+      "RESERVED": "For the doctor only: not imported with your account"
+    },
+    "SEX": {
+      "M": "Male",
+      "F": "Female"
+    },
+    "SUPPLIER": {
+      "SUPPLIER": "Supplier",
+      "LAB": "Laboratory"
+    },
+    "VISIT": {
+      "SCHEDULED": "Scheduled",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "No-show"
+    },
+    "RUN": {
+      "TITLE": "Importing…",
+      "PROGRESS": "{{done}} of {{total}}",
+      "LEAVE": "You can go on working: the import carries on by itself."
+    },
+    "DONE": {
+      "INTERRUPTED": "The import stopped before the end. Drop the same file again: only what is missing will be added.",
+      "EXISTING_ONE": "{{count}} line was already there.",
+      "EXISTING_MANY": "{{count}} lines were already there.",
+      "LEFT_OUT_ONE": "{{count}} line was not imported.",
+      "LEFT_OUT_MANY": "{{count}} lines were not imported.",
+      "FAILED": "{{count}} not saved (lines {{lines}}). Drop the file in again to retry.",
+      "SEE_PATIENTS": "See the patients",
+      "SEE_APPOINTMENTS": "See the agenda",
+      "SEE_TREATMENTS": "See the prices",
+      "SEE_STOCK": "See the stock",
+      "SEE_SUPPLIERS": "See the stock",
+      "ANOTHER": "Import another file",
+      "DOWNLOAD": "Download the lines to fix"
+    },
+    "UNDO": {
+      "BUTTON": "Take out",
+      "ASK": "Take out what was just imported",
+      "CONFIRM": "{{what}}: everything this import added will be taken out of Vocaldent. What you have changed or used since will be kept.",
+      "YES": "Yes, take it all out",
+      "DONE": "Import taken out",
+      "REMOVED_ONE": "{{count}} item taken out.",
+      "REMOVED_MANY": "{{count}} items taken out.",
+      "KEPT_ONE": "{{count}} kept, because it has been used since.",
+      "KEPT_MANY": "{{count}} kept, because they have been used since.",
+      "TITLE": "Take this import out?",
+      "NO": "No, keep it"
+    },
+    "HISTORY": {
+      "TITLE": "Past imports",
+      "UNDONE": "Taken out",
+      "INTERRUPTED": "Interrupted"
     }
   }
 }

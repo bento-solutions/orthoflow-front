@@ -190,6 +190,14 @@ import { NavModel } from '../../core/services/nav-model.service';
       </div>
     </header>
   `,
+  styles: [`
+    /* A 320px phone, with the assistant on: seven controls, so they stand closer and reach a little nearer the
+       edges, or signing out is off the screen. */
+    @media (max-width: 359.98px) {
+      .topbar { gap: .125rem; margin-inline: -.375rem; }
+      .topbar > div { gap: .125rem; }
+    }
+  `],
 })
 export class HeaderComponent {
   /** Whether the navigation drawer is out, on a screen small enough to have one. */

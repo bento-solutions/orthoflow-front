@@ -1,7 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import { PhoneScreenService } from './phone-screen.service';
 
-const SCROLLERS = '.table-scroll, .overflow-x-auto, .overflow-y-auto, .overflow-auto';
+const SCROLLERS = '.table-scroll, .overflow-x-auto, .overflow-y-auto, .overflow-auto, .tabs, [role="tablist"]';
+const TAB_ROWS = '.tabs, [role="tablist"]';
+const OPEN_TAB = '[aria-selected="true"], [aria-current="page"], .is-active, .active';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const MARK = 'data-scroll-region';
 
@@ -12,11 +15,20 @@ const MARK = 'data-scroll-region';
  * page. So this looks at what each scroller holds right now, for every table in the app without
  * each screen having to ask: when it overflows and nothing inside it can take focus, it can take
  * focus itself, and it says what it is.
+ *
+ * On a phone it also shows that there is more: `data-more` says on which side something is hidden, and
+ * the stylesheet fades that edge out (phone audit S4, S5). And a row of tabs slides to the open one,
+ * which could otherwise be off the screen, as when a page is opened by its address.
  */
 @Injectable({ providedIn: 'root' })
 export class ScrollRegionsService {
   private readonly translate = inject(TranslateService);
   private readonly watched = new Set<HTMLElement>();
+  private readonly small = inject(PhoneScreenService).small;
+  /** The tab each row was last slid to, so that a person who slides the row by hand is left alone. */
+  private readonly shown = new WeakMap<HTMLElement, Element>();
+  private readonly tabChanges = typeof MutationObserver === 'undefined' ? null
+    : new MutationObserver((changes) => new Set(changes.map((c) => (c.target as HTMLElement).closest<HTMLElement>(TAB_ROWS))).forEach((row) => row && this.reveal(row)));
   private resizes: ResizeObserver | null = null;
   private queued = false;
 
@@ -37,6 +49,8 @@ export class ScrollRegionsService {
         if (this.watched.has(el)) return;
         this.watched.add(el);
         this.resizes?.observe(el);
+        el.addEventListener('scroll', () => this.cue(el), { passive: true });
+        if (el.matches(TAB_ROWS)) this.tabChanges?.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
       });
       for (const el of this.watched) {
         if (el.isConnected) {
@@ -50,6 +64,8 @@ export class ScrollRegionsService {
   }
 
   private update(el: HTMLElement): void {
+    this.cue(el);
+    if (el.matches(TAB_ROWS)) this.reveal(el);
     const overflows = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
     const needsStop = overflows && !el.querySelector(FOCUSABLE);
     if (needsStop === el.hasAttribute(MARK)) return;
@@ -65,5 +81,30 @@ export class ScrollRegionsService {
       el.removeAttribute('role');
       el.removeAttribute('aria-label');
     }
+  }
+
+  /** Marks on which side of a scroller something is hidden. */
+  private cue(el: HTMLElement): void {
+    const hidden = el.scrollWidth - el.clientWidth;
+    // Right to left, the browser counts the same distance downwards from 0.
+    const at = Math.abs(el.scrollLeft);
+    const slides = hidden > 4 && getComputedStyle(el).overflowX !== 'visible';
+    const more = !slides ? null : at <= 4 ? 'end' : at >= hidden - 4 ? 'start' : 'both';
+    if (more === el.getAttribute('data-more')) return;
+    if (more) el.setAttribute('data-more', more); else el.removeAttribute('data-more');
+  }
+
+  /** On a phone, slides a row of tabs so that the open one is in its middle. The page itself does not move. */
+  private reveal(row: HTMLElement): void {
+    const open = row.querySelector(OPEN_TAB);
+    if (!open || !this.small() || this.shown.get(row) === open || row.scrollWidth <= row.clientWidth + 1) return;
+    const first = !this.shown.has(row);
+    this.shown.set(row, open);
+    const tab = open.getBoundingClientRect();
+    const box = row.getBoundingClientRect();
+    const behavior = first ? 'auto' : 'smooth';
+    // The first one opens the row at its start, with nothing cut off before it.
+    if (open === row.firstElementChild) row.scrollTo({ left: 0, behavior });
+    else row.scrollBy({ left: tab.left + tab.width / 2 - (box.left + box.width / 2), behavior });
   }
 }

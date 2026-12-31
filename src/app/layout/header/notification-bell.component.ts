@@ -46,7 +46,8 @@ type Group = { key: 'TODAY' | 'YESTERDAY' | 'EARLIER'; items: Notification[] };
   standalone: true,
   imports: [LoaderComponent, AppDatePipe, TranslateModule, IconComponent],
   template: `
-    <div class="relative">
+    <!-- On a phone the panel is placed by the top bar, not by the bell: it takes the whole width. -->
+    <div class="sm:relative">
       <button type="button" class="btn btn-ghost btn-icon relative" (click)="toggle()" aria-haspopup="dialog" [attr.aria-expanded]="open()"
         [class.is-open]="open()"
         [attr.aria-label]="('COMMON.NOTIFICATIONS' | translate) + (notifications.unread() ? ' (' + notifications.unread() + ')' : '')">
@@ -57,14 +58,14 @@ type Group = { key: 'TODAY' | 'YESTERDAY' | 'EARLIER'; items: Notification[] };
       </button>
       @if (open()) {
         <div role="dialog" [attr.aria-label]="'COMMON.NOTIFICATIONS' | translate"
-          class="animate-scale-in absolute end-0 top-11 z-[var(--z-overlay)] flex w-[24rem] max-w-[calc(100vw-1.5rem)] flex-col rounded-card bg-card p-2 shadow-lg">
-          <header class="flex items-center gap-2 px-3 pb-2 pt-2.5">
-            <h2 class="text-md font-medium text-ink-900">{{ 'COMMON.NOTIFICATIONS' | translate }}</h2>
+          class="animate-scale-in absolute inset-x-0 top-12 z-[var(--z-overlay)] flex flex-col sm:inset-x-auto sm:end-0 sm:top-11 sm:w-[24rem] sm:max-w-[calc(100vw-1.5rem)] rounded-card bg-card p-2 shadow-lg">
+          <header class="flex items-center gap-2 px-3 pb-2 pt-2.5 max-sm:flex-wrap">
+            <h2 class="whitespace-nowrap text-md font-medium text-ink-900">{{ 'COMMON.NOTIFICATIONS' | translate }}</h2>
             @if (notifications.unread() > 0) {
               <span class="pill pill-ink pill-nodot pill-round tabular-nums">{{ notifications.unread() }}</span>
             }
             @if (notifications.unread() > 0) {
-              <button type="button" class="btn btn-ghost btn-sm ms-auto -me-1" (click)="markAll()">
+              <button type="button" class="btn btn-ghost btn-sm ms-auto -me-1 whitespace-nowrap" (click)="markAll()">
                 <app-icon name="check" [size]="14" /> {{ 'COMMON.MARK_ALL_READ' | translate }}
               </button>
             }

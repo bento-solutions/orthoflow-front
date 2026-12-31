@@ -99,7 +99,8 @@ import { NavModel } from '../../core/services/nav-model.service';
 
       <div class="ms-auto flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
         <!-- Quick actions: only the title shows; the list opens over the page on a press. -->
-        <div class="relative">
+        <!-- On a phone the panel is placed by the bar, not by this button: it takes the whole width. -->
+        <div class="sm:relative">
           <button type="button" class="nav-pill" (click)="toggleQuick($event)" aria-haspopup="menu"
                   [attr.aria-expanded]="quickOpen()" aria-controls="quick-actions-menu">
             <app-icon name="zap" [size]="14" />
@@ -108,7 +109,7 @@ import { NavModel } from '../../core/services/nav-model.service';
             <span class="hidden sm:inline-flex"><app-icon [name]="quickOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" /></span>
           </button>
           @if (quickOpen()) {
-            <div id="quick-actions-menu" role="menu" class="animate-scale-in absolute end-0 top-11 z-40 w-[17rem] max-w-[calc(100vw-2rem)] space-y-1.5 rounded-card bg-card p-2 shadow-lg"
+            <div id="quick-actions-menu" role="menu" class="animate-scale-in absolute inset-x-0 top-12 z-40 space-y-1.5 sm:inset-x-auto sm:end-0 sm:top-11 sm:w-[17rem] sm:max-w-[calc(100vw-2rem)] rounded-card bg-card p-2 shadow-lg"
                  (click)="$event.stopPropagation()">
               @for (action of quickActions; track action.key) {
                 <a role="menuitem" [routerLink]="action.link" (click)="quickOpen.set(false)"

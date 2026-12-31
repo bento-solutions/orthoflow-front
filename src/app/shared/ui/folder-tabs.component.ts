@@ -20,7 +20,7 @@ export interface FolderTab {
   imports: [RouterLink],
   template: `
     <div class="flex flex-wrap items-end justify-between gap-x-4 lg:flex-nowrap">
-      <div role="tablist" class="flex min-w-0 flex-1 items-end gap-[1.375rem] overflow-x-auto pe-6 [scrollbar-width:none]">
+      <div role="tablist" class="flex min-w-0 flex-1 items-end gap-[1.375rem] max-sm:basis-full overflow-x-auto pe-6 [scrollbar-width:none]">
         @for (t of tabs(); track t.value) {
           @if (t.value === active()) {
             <button type="button" role="tab" aria-selected="true" class="folder-tab tab-join-r" [class.tab-join-l]="!$first">

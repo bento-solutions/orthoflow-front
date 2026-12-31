@@ -11,16 +11,16 @@ import { IconComponent, IconName } from './icon.component';
   standalone: true,
   imports: [RouterLink, IconComponent],
   template: `
-    <div class="flex items-center gap-3">
+    <div class="head">
       <span class="icon-circle"><app-icon [name]="icon()" [size]="15" /></span>
-      <div class="min-w-0">
+      <div class="words">
         <h2 class="card-title truncate">{{ title() }}</h2>
         @if (loading()) {
           <p class="card-sub" aria-hidden="true">&nbsp;</p>
         } @else if (subtitle()) { <p class="card-sub truncate">{{ subtitle() }}</p> }
       </div>
-      <div class="ms-auto flex min-w-0 items-center gap-2">
-        <ng-content />
+      <div class="side">
+        <div class="controls"><ng-content /></div>
         @if (expandTo(); as to) {
           <a [routerLink]="to" class="icon-circle" [attr.aria-label]="expandLabel() || title()" [title]="expandLabel() || title()">
             <app-icon name="arrow-up-right" [size]="15" class="rtl:-scale-x-100" />
@@ -29,7 +29,21 @@ import { IconComponent, IconName } from './icon.component';
       </div>
     </div>
   `,
-  styles: [':host { display: block; }'],
+  styles: [`
+    :host { display: block; }
+    .head { display: flex; align-items: center; gap: .75rem; }
+    .words { min-width: 0; }
+    .side { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-inline-start: auto; }
+    .controls { display: contents; }
+    /* On a phone the controls go under the title, which keeps its line and the "open" circle. */
+    @media (max-width: 639.98px) {
+      .head { flex-wrap: wrap; row-gap: .625rem; }
+      .words { flex: 1 1 0; }
+      .side { display: contents; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; order: 1; flex: 1 1 100%; min-width: 0; }
+      .controls:empty { display: none; }
+    }
+  `],
 })
 export class CardHeaderComponent {
   readonly icon = input.required<IconName>();

@@ -98,6 +98,8 @@ export class ModalComponent {
   /** Centred over the page, or a panel along the end edge that keeps the page beside it. */
   readonly placement = input<'center' | 'side'>('center');
   readonly dismissable = input(true);
+  /** Off for a sheet that is read before it is filled in: it opens at its top, not at its first field. */
+  readonly focusField = input(true);
   readonly closed = output<void>();
 
   protected readonly titleId = `modal-title-${nextId++}`;
@@ -122,6 +124,7 @@ export class ModalComponent {
         // After the view settles, so focus lands on the first field rather than on the (not yet laid out) panel.
         // The first field of the form, not the close button that happens to come first in the page.
         queueMicrotask(() => {
+          if (!this.focusField()) return panel.focus();
           const body = this.body()?.nativeElement;
           (focusablesIn(body ?? panel)[0] ?? focusablesIn(panel)[0] ?? panel).focus();
         });

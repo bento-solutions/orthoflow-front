@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsultationService } from '../consultation/consultation.service';
 import { PatientApiService } from '../services/patient-api.service';
 import { PatientService } from '../services/patient.service';
@@ -165,10 +165,12 @@ describe('FirstRunService', () => {
     url = '/';
     outcomes = [];
     anchors('dash-kpis', 'dash-today', 'dash-attention');
-    window.matchMedia = vi.fn(() => ({ matches: true })) as never;
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
     // The test DOM lays nothing out; the guide only waits for what has a place on screen.
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as never);
   });
+  // Spec files share one window: left in place, this answers yes to every media query after it.
+  afterEach(() => vi.unstubAllGlobals());
 
   it('offers itself once on the dashboard of someone who has not seen it', async () => {
     const service = setup();

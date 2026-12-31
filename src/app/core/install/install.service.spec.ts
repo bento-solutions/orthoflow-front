@@ -37,13 +37,14 @@ describe('InstallService', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false })); // in the browser, not installed
     localStorage.clear();
     phone.set(true);
     visible.set(false);
     user.set({ id: 'u' });
     start();
   });
-  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('offers itself on a phone once the browser allows it, and not before', async () => {
     await wait(OFFER_DELAY_MS + 10);
@@ -87,6 +88,14 @@ describe('InstallService', () => {
     expect(await visit()).toBe(false);
     service.show();
     expect(service.open()).toBe(true);
+  });
+
+  it('has nothing to offer once it runs as an installed app', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    start();
+    offered();
+    await wait(OFFER_DELAY_MS + 10);
+    expect([service.way(), service.open()]).toEqual([null, false]);
   });
 
   it('shows an iPhone the Share gestures, except in another app’s browser', () => {

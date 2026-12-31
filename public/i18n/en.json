@@ -746,6 +746,8 @@
     "PREVIOUS": "Previous",
     "NEXT": "Next",
     "ADD_APPOINTMENT_ON": "Add appointment on {{date}}",
+    "OPTIONS": "Filters and legend",
+    "DAY_WITH_COUNT": "{{date}}, appointments: {{count}}",
     "CLOSE": "Close",
     "SCHEDULE_ANYWAY": "Schedule anyway",
     "UI": {

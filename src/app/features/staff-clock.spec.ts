@@ -9,6 +9,7 @@ import { BreadcrumbsComponent } from '../layout/breadcrumbs/breadcrumbs.componen
 import { AuthService } from '../core/services/auth.service';
 import { ConfirmDialogService } from '../core/services/confirm-dialog.service';
 import { LiveEventsService } from '../core/services/live-events.service';
+import { PhoneScreenService } from '../core/services/phone-screen.service';
 import { PermissionService } from '../core/services/permission.service';
 import { ScheduleService } from '../core/services/schedule.service';
 import { setClinicClock } from '../core/utils/clinic-clock';
@@ -102,6 +103,31 @@ describe('staff screens keep the clinic\'s time', () => {
       // Dropped on a day of the month view, it keeps the 11:00 it now has.
       await agenda.onDrop(drop, new Date(2027, 0, 14), null);
       expect(body('PUT', '/appointments/a1')['dateTime']).toBe('2027-01-14T05:15:00.000Z');
+    });
+
+    it('opens on the month at a desk and on the day on a phone, where a day of the month opens that day', async () => {
+      expect((await open(ScheduleComponent)).view()).toBe('month');
+      TestBed.resetTestingModule();
+      const small = signal(true);
+      TestBed.configureTestingModule({
+        imports: [TranslateModule.forRoot()],
+        providers: [
+          provideRouter([]), provideHttpClient(), { provide: HttpBackend, useValue: { handle: () => of(new HttpResponse({ status: 200, body: [] })) } },
+          { provide: AuthService, useValue: { token: signal('jwt'), currentUser: signal(null), onSignOut: () => undefined } },
+          { provide: LiveEventsService, useValue: { of: () => of(), changes$: of(), connected: signal(true) } },
+          { provide: PhoneScreenService, useValue: { small, phone: small } },
+        ],
+      });
+      const agenda = TestBed.runInInjectionContext(() => new ScheduleComponent()) as any;
+      expect(agenda.view()).toBe('day');
+      agenda.view.set('month');
+      agenda.openDay(new Date(2027, 0, 20));
+      expect(agenda.view()).toBe('day');
+      expect(agenda.currentDate().getDate()).toBe(20);
+      // A filter hidden behind the button still shows that it is on.
+      expect(agenda.filtering()).toBe(false);
+      agenda.practitionerFilter.set('d1');
+      expect(agenda.filtering()).toBe(true);
     });
 
     it('puts an evening visit on the clinic\'s day', async () => {

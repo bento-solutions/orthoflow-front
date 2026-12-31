@@ -746,6 +746,8 @@
     "PREVIOUS": "Précédent",
     "NEXT": "Suivant",
     "ADD_APPOINTMENT_ON": "Ajouter un rendez-vous le {{date}}",
+    "OPTIONS": "Filtres et légende",
+    "DAY_WITH_COUNT": "{{date}}, rendez-vous : {{count}}",
     "CLOSE": "Fermer",
     "SCHEDULE_ANYWAY": "Planifier quand même",
     "UI": {

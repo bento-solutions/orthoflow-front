@@ -46,7 +46,7 @@ export interface FolderTab {
           </button>
         }
       </div>
-      <div class="mb-[7px] flex shrink-0 flex-wrap items-center gap-2 empty:hidden lg:flex-nowrap"><ng-content select="[tabs-end]" /></div>
+      <div class="mb-[7px] flex min-w-0 flex-wrap items-center gap-2 empty:hidden lg:shrink-0 lg:flex-nowrap"><ng-content select="[tabs-end]" /></div>
     </div>
     <div class="folder-card" [class.first-active]="firstActive()"><ng-content /></div>
   `,

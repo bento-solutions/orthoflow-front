@@ -64,7 +64,7 @@ export function trappedInStackingContext(el: HTMLElement): boolean {
           aria-modal="true"
           tabindex="-1"
           [attr.aria-labelledby]="titleId"
-          class="relative flex max-h-[92vh] w-full flex-col rounded-t-xl border border-ink-200 bg-surface shadow-xl outline-none"
+          class="relative flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-ink-200 bg-surface shadow-xl outline-none"
           [class.sm:rounded-xl]="placement() === 'center'"
           [class.sm:rounded-none]="placement() === 'side'" [class.sm:max-h-none]="placement() === 'side'" [class.sm:h-full]="placement() === 'side'"
           [class.sm:border-y-0]="placement() === 'side'" [class.sm:border-e-0]="placement() === 'side'"

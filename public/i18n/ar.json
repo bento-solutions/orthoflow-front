@@ -746,6 +746,8 @@
     "PREVIOUS": "السابق",
     "NEXT": "التالي",
     "ADD_APPOINTMENT_ON": "إضافة موعد في {{date}}",
+    "OPTIONS": "المرشحات ومفتاح الألوان",
+    "DAY_WITH_COUNT": "{{date}}، المواعيد: {{count}}",
     "CLOSE": "إغلاق",
     "SCHEDULE_ANYWAY": "برمجة على أي حال",
     "UI": {

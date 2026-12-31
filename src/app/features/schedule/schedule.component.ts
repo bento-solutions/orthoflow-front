@@ -1,7 +1,7 @@
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { formatDate } from '../../core/utils/format';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -13,13 +13,14 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { PracticeSettingsService } from '../../core/services/practice-settings.service';
 import { PractitionerService } from '../../core/services/practitioner.service';
+import { PhoneScreenService } from '../../core/services/phone-screen.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService, APPOINTMENT_STATUSES, AppointmentType } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
-import { DialogDirective } from '../../shared/ui/dialog.directive';
+import { ModalComponent } from '../../shared/ui/modal.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { clinicDate, clinicIso, clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
@@ -34,9 +35,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [LoaderComponent, PageHeaderComponent, IconComponent, AppDatePipe, DialogDirective, CommonModule, RouterModule, TranslateModule, ReactiveFormsModule, FormsModule, PatientPickerComponent],
+  imports: [LoaderComponent, PageHeaderComponent, IconComponent, AppDatePipe, ModalComponent, CommonModule, RouterModule, TranslateModule, ReactiveFormsModule, FormsModule, PatientPickerComponent],
   template: `
-    <div class="schedule-container" [class.rtl]="translate.currentLang === 'ar'">
+    <div class="schedule-container" [class.small]="small()" [class.options-open]="optionsOpen()" [class.rtl]="translate.currentLang === 'ar'">
       <app-page-header />
       <header class="schedule-header">
         <div class="header-left">
@@ -46,13 +47,17 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
             <button type="button" [class.active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">{{ 'SCHEDULE.MONTH' | translate }}</button>
             <button type="button" [class.active]="view() === 'year'" [attr.aria-pressed]="view() === 'year'" (click)="view.set('year')">{{ 'SCHEDULE.YEAR' | translate }}</button>
           </div>
-          <button type="button" class="btn btn-primary" (click)="openAddModal()">
-            <app-icon name="plus" [size]="16" />
-            {{ 'SCHEDULE.NEW_APPOINTMENT' | translate }}
+          @if (small()) {
+            <button type="button" class="btn btn-secondary btn-icon options-toggle" [class.filtering]="filtering()" aria-controls="schedule-options" [attr.aria-expanded]="optionsOpen()"
+              [attr.aria-label]="'SCHEDULE.OPTIONS' | translate" (click)="optionsOpen.set(!optionsOpen())"><app-icon name="filter" [size]="18" /></button>
+          }
+          <button type="button" class="btn btn-primary" [class.btn-icon]="small()" [attr.aria-label]="small() ? ('SCHEDULE.NEW_APPOINTMENT' | translate) : null" (click)="openAddModal()">
+            <app-icon name="plus" [size]="small() ? 18 : 16" />
+            @if (!small()) { {{ 'SCHEDULE.NEW_APPOINTMENT' | translate }} }
           </button>
           @if (google.status(); as g) {
             @if (g.configured && g.allowed) {
-              <a class="btn btn-secondary" routerLink="/account" fragment="google-calendar">
+              <a class="btn btn-secondary" [class.option]="g.state !== 'NEEDS_RECONNECT'" routerLink="/account" fragment="google-calendar">
                 @switch (g.state) {
                   @case ('CONNECTED') { <app-icon [style.color]="'var(--status-active-text)'" name="check-circle" [size]="15" /> {{ 'GCAL.TITLE' | translate }} }
                   @case ('NEEDS_RECONNECT') { <app-icon class="text-critical-700" name="alert-triangle" [size]="15" /> {{ 'GCAL.RECONNECT' | translate }} }
@@ -74,7 +79,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
             </button>
             <button type="button" class="btn-schedule-ghost" (click)="goToToday()">{{ 'SCHEDULE.TODAY' | translate }}</button>
           </div>
-          <div class="filters">
+          <div class="filters option" id="schedule-options">
             <select class="filter-select" [attr.aria-label]="'COMMON.PRACTITIONER' | translate" [value]="practitionerFilter()" (change)="practitionerFilter.set($any($event.target).value)">
               <option value="">{{ 'COMMON.ALL_PRACTITIONERS' | translate }}</option>
               @for (p of practitioners.active(); track p.id) {
@@ -94,7 +99,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
         </div>
       </header>
 
-      <ul class="legend" [class.by-tint]="colorBy() !== 'state'" [attr.aria-label]="'SCHEDULE.LEGEND' | translate">
+      <ul class="legend option" [class.by-tint]="colorBy() !== 'state'" [attr.aria-label]="'SCHEDULE.LEGEND' | translate">
         @for (l of legend(); track l.label) {
           <li><span class="swatch" [attr.data-tint]="l.tint" [attr.data-status]="l.status"></span>{{ l.label }}</li>
         }
@@ -112,6 +117,14 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
               </div>
               <div class="calendar-grid">
                 @for (day of calendarDays(); track day.date.toISOString()) {
+                  @if (small()) {
+                    <!-- No room for names: how many visits, and a press opens the day. -->
+                    <button type="button" class="calendar-day" [class.other-month]="!day.isCurrentMonth" [class.today]="day.isToday" (click)="openDay(day.date)"
+                      [attr.aria-label]="'SCHEDULE.DAY_WITH_COUNT' | translate: { date: day.date | appDate:'long', count: day.events.length }">
+                      <span class="day-number">{{ day.date.getDate() }}</span>
+                      @if (day.events.length) { <span class="day-count">{{ day.events.length }}</span> }
+                    </button>
+                  } @else {
                   <!-- The cell is a container, not a control. It used to be
                        role="button" wrapping the event pills, which are
                        buttons too — an interactive element inside an
@@ -162,12 +175,13 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                       }
                     </div>
                   </div>
+                  }
                 }
               </div>
             </div>
           }
           @case ('week') {
-            <div class="week-view">
+            <div #week class="week-view">
               <div class="week-header-row">
                 <div class="time-gutter"></div>
                 @for (day of weekDays(); track day.date.toISOString()) {
@@ -333,102 +347,88 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
       <!-- Appointment Modal -->
       @if (showModal()) {
-        <div class="modal-overlay" (click)="closeModal()">
-          <div class="modal-content" appDialog="appointment-title" (dialogClosed)="closeModal()" (click)="$event.stopPropagation()">
-            <header class="modal-header">
-              <h2 id="appointment-title">{{ (editingAppointment() ? 'SCHEDULE.FORM.TITLE_EDIT' : 'SCHEDULE.FORM.TITLE_ADD') | translate }}</h2>
-              <button type="button" class="icon-btn" [attr.aria-label]="'SCHEDULE.CLOSE' | translate" (click)="closeModal()">
-                <app-icon class="mi" name="close" size="1em" />
+        <app-modal [open]="true" [title]="(editingAppointment() ? 'SCHEDULE.FORM.TITLE_EDIT' : 'SCHEDULE.FORM.TITLE_ADD') | translate" (closed)="closeModal()">
+          <form id="appointment-form" [formGroup]="appointmentForm" (ngSubmit)="saveAppointment()">
+            <div class="form-group">
+              <!-- Searched on the server as you type: a list of every patient stopped at the first 200 (audit P1). -->
+              <span class="form-label" id="schedule-patient-label">{{ 'SCHEDULE.FORM.PATIENT' | translate }}</span>
+              <app-patient-picker [value]="pickedPatient()" (valueChange)="pickPatient($event)"
+                [label]="'SCHEDULE.FORM.PATIENT' | translate" />
+            </div>
+
+            <div class="form-row stacks">
+              <div class="form-group">
+                <label for="schedule-dateTime">{{ 'SCHEDULE.FORM.DATE_TIME' | translate }}</label>
+                <input id="schedule-dateTime" type="datetime-local" formControlName="dateTime">
+              </div>
+              <div class="form-group">
+                <label for="schedule-practitionerId">{{ 'COMMON.PRACTITIONER' | translate }}</label>
+                <select id="schedule-practitionerId" formControlName="practitionerId">
+                  <option value="">{{ 'SCHEDULE.FORM.NO_PRACTITIONER' | translate }}</option>
+                  @for (p of practitioners.active(); track p.id) {
+                    <option [value]="p.id">{{ p.displayName }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="schedule-appointmentTypeId">{{ 'SCHEDULE.FORM.TYPE' | translate }}</label>
+                <select id="schedule-appointmentTypeId" formControlName="appointmentTypeId" (change)="onTypeChange()">
+                  <option value="">—</option>
+                  @for (type of config.types(); track type.id) {
+                    <option [value]="type.id">{{ config.label(type) }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="schedule-status">{{ 'SCHEDULE.FORM.STATUS' | translate }}</label>
+                <select id="schedule-status" formControlName="status">
+                  @for (status of appointmentStatuses; track status) {
+                    <option [value]="status">{{ 'SCHEDULE.STATUS.' + status | translate }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="schedule-chairId">{{ 'SCHEDULE.FORM.CHAIR' | translate }}</label>
+                <select id="schedule-chairId" formControlName="chairId">
+                  <option value="">{{ 'SCHEDULE.FORM.NO_CHAIR' | translate }}</option>
+                  @for (chair of scheduleService.chairs(); track chair.id) {
+                    <option [value]="chair.id">{{ chair.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="schedule-durationMinutes">{{ 'SCHEDULE.FORM.DURATION_MINUTES' | translate }}</label>
+                <input id="schedule-durationMinutes" type="number" min="5" step="5" formControlName="durationMinutes">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="schedule-applianceStep">{{ 'SCHEDULE.FORM.APPLIANCE_STEP' | translate }}</label>
+              <input id="schedule-applianceStep" type="number" formControlName="applianceStep">
+            </div>
+
+            <div class="form-group">
+              <label for="schedule-notes">{{ 'SCHEDULE.FORM.NOTES' | translate }}</label>
+              <textarea id="schedule-notes" formControlName="notes" rows="3"></textarea>
+            </div>
+          </form>
+          <div modal-footer class="flex w-full flex-wrap items-center gap-2">
+            @if (editingAppointment()) {
+              <button type="button" class="btn btn-danger" (click)="deleteAppointment()">
+                <app-icon class="mi" name="delete" size="1em" />
+                {{ 'COMMON.DELETE' | translate }}
               </button>
-            </header>
-            
-            <form [formGroup]="appointmentForm" (ngSubmit)="saveAppointment()">
-              <div class="form-group">
-                <!-- Searched on the server as you type: a list of every patient stopped at the first 200 (audit P1). -->
-                <span class="form-label" id="schedule-patient-label">{{ 'SCHEDULE.FORM.PATIENT' | translate }}</span>
-                <app-patient-picker [value]="pickedPatient()" (valueChange)="pickPatient($event)"
-                  [label]="'SCHEDULE.FORM.PATIENT' | translate" />
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="schedule-dateTime">{{ 'SCHEDULE.FORM.DATE_TIME' | translate }}</label>
-                  <input id="schedule-dateTime" type="datetime-local" formControlName="dateTime">
-                </div>
-                <div class="form-group">
-                  <label for="schedule-practitionerId">{{ 'COMMON.PRACTITIONER' | translate }}</label>
-                  <select id="schedule-practitionerId" formControlName="practitionerId">
-                    <option value="">{{ 'SCHEDULE.FORM.NO_PRACTITIONER' | translate }}</option>
-                    @for (p of practitioners.active(); track p.id) {
-                      <option [value]="p.id">{{ p.displayName }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="schedule-appointmentTypeId">{{ 'SCHEDULE.FORM.TYPE' | translate }}</label>
-                  <select id="schedule-appointmentTypeId" formControlName="appointmentTypeId" (change)="onTypeChange()">
-                    <option value="">—</option>
-                    @for (type of config.types(); track type.id) {
-                      <option [value]="type.id">{{ config.label(type) }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="schedule-status">{{ 'SCHEDULE.FORM.STATUS' | translate }}</label>
-                  <select id="schedule-status" formControlName="status">
-                    @for (status of appointmentStatuses; track status) {
-                      <option [value]="status">{{ 'SCHEDULE.STATUS.' + status | translate }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="schedule-chairId">{{ 'SCHEDULE.FORM.CHAIR' | translate }}</label>
-                  <select id="schedule-chairId" formControlName="chairId">
-                    <option value="">{{ 'SCHEDULE.FORM.NO_CHAIR' | translate }}</option>
-                    @for (chair of scheduleService.chairs(); track chair.id) {
-                      <option [value]="chair.id">{{ chair.name }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="schedule-durationMinutes">{{ 'SCHEDULE.FORM.DURATION_MINUTES' | translate }}</label>
-                  <input id="schedule-durationMinutes" type="number" min="5" step="5" formControlName="durationMinutes">
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="schedule-applianceStep">{{ 'SCHEDULE.FORM.APPLIANCE_STEP' | translate }}</label>
-                <input id="schedule-applianceStep" type="number" formControlName="applianceStep">
-              </div>
-
-              <div class="form-group">
-                <label for="schedule-notes">{{ 'SCHEDULE.FORM.NOTES' | translate }}</label>
-                <textarea id="schedule-notes" formControlName="notes" rows="3"></textarea>
-              </div>
-
-              <footer class="modal-footer">
-                @if (editingAppointment()) {
-                  <button type="button" class="btn btn-danger" (click)="deleteAppointment()">
-                    <app-icon class="mi" name="delete" size="1em" />
-                    {{ 'COMMON.DELETE' | translate }}
-                  </button>
-                }
-                <div class="footer-right">
-                  <button type="button" class="btn-schedule-ghost" (click)="closeModal()">{{ 'COMMON.CANCEL' | translate }}</button>
-                  <button type="submit" class="btn btn-primary" [disabled]="appointmentForm.invalid">
-                    {{ 'COMMON.SAVE' | translate }}
-                  </button>
-                </div>
-              </footer>
-            </form>
+            }
+            <button type="button" class="btn btn-secondary ms-auto" (click)="closeModal()">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button type="submit" form="appointment-form" class="btn btn-primary" [disabled]="appointmentForm.invalid">{{ 'COMMON.SAVE' | translate }}</button>
           </div>
-        </div>
+        </app-modal>
       }
     </div>
   `,
@@ -840,36 +840,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .week-day-column .card-time { font-size: var(--text-xs); }
     .week-day-column .patient { font-weight: 700; color: rgb(var(--ink-900)); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Modal */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: var(--overlay);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-    }
-
-    .modal-content {
-      background: var(--surface);
-      width: 100%;
-      max-width: 500px;
-      border-radius: var(--radius-xl);
-      padding: 2rem;
-      box-shadow: var(--shadow-xl);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2rem;
-    }
-
-    .modal-header h2 { margin: 0; font-size: var(--text-lg); }
-
+    /* Appointment form */
     .form-group { margin-bottom: 1.5rem; }
     .form-group label, .form-group .form-label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: var(--text-base); color: rgb(var(--ink-500)); }
     .form-group input, .form-group select, .form-group textarea {
@@ -880,18 +851,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       outline: none;
       font-size: var(--text-base);
     }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-
-    .modal-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 2rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border);
-    }
-
-    .footer-right { display: flex; gap: 1rem; }
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+    form > .form-group:last-child { margin-bottom: 0; }
+    @media (max-width: 480px) { .form-row.stacks { grid-template-columns: minmax(0, 1fr); } }
 
     /* Year View */
     .year-view {
@@ -943,27 +905,65 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       cursor: pointer;
     }
 
-    /* Responsive */
-    @media (max-width: 768px) {
-      .schedule-header {
-        flex-direction: column;
-        padding: 1rem;
-      }
-      .schedule-container > app-page-header { padding: 1rem 1rem 0; }
-      .header-right {
-        align-items: center;
-        width: 100%;
-      }
-      .filters {
-        width: 100%;
-        flex-direction: column;
-      }
-      .search-box { width: 100%; }
-      .btn-primary { width: 100%; justify-content: center; }
-      .calendar-grid { grid-template-columns: repeat(1, 1fr); }
-      .weekday-header { display: none; }
-      .calendar-day { min-height: auto; }
+    /* Small screens. The hours keep a height of their own and the page scrolls: when the card was fitted
+       to the screen, the controls above left the visits 14 px of a phone. The filters and the legend wait
+       behind a button. */
+    .small { height: auto; min-height: 0; margin-bottom: 0; }
+    .small:not(.options-open) .option { display: none; }
+    .small > app-page-header { padding: 1rem 1rem 0; }
+    .small .schedule-header { flex-direction: column; align-items: stretch; gap: 0.625rem; padding: 0.75rem; }
+    .small .header-left { gap: 0.5rem; }
+    .small .view-switcher { flex: 1 1 auto; }
+    .small .view-switcher button { flex: 1 1 auto; min-height: 2.5rem; padding-inline: 0.375rem; }
+    .small .header-right { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+    .small .date-nav { gap: 0.25rem; }
+    .small .date-nav .icon-btn { flex: none; width: 2.75rem; height: 2.75rem; color: var(--text); }
+    .small .current-date { flex: 1; min-width: 0; font-size: var(--text-md); }
+    .small .btn-schedule-ghost { min-height: 2.75rem; padding-inline: 0.75rem; }
+    .small .filters { flex-direction: column; gap: 0.5rem; }
+    .small .filter-select { max-width: none; min-height: 2.75rem; }
+    .small .search-box { min-height: 2.75rem; }
+    .small .search-box input { flex: 1; min-width: 0; }
+    .small .legend { padding-inline: 0.75rem; }
+    .options-toggle { position: relative; }
+    .options-toggle.filtering::after { content: ''; position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; width: 0.5rem; height: 0.5rem; border-radius: var(--radius-full); background: rgb(var(--ember)); }
+
+    .small .calendar-body { flex: none; height: calc(100dvh - 18.5rem - var(--talk-button-height)); min-height: 17rem; }
+    .small .day-view { height: auto; }
+    .small .hour-row, .small .time-slot { flex: none; height: 4.5rem; }
+    .small .time-column { width: 3rem; flex: none; }
+    .small .time-slot { padding-inline: 0.25rem; }
+    /* Three doctors side by side leave a visit a third of a phone: the hour over the name, one line each. */
+    .small .day-event-card { flex-flow: column nowrap; gap: 0; padding: 0.125rem 0.375rem; line-height: 1.25; }
+    .small .card-time { font-size: var(--text-xs); }
+    .small .card-content { min-width: 0; }
+    .small .day-event-card .patient { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* A week needs room for seven days: it slides sideways, under hours that stay. */
+    .small .week-header-row, .small .week-body { grid-template-columns: 3rem repeat(7, 6.5rem); width: max-content; }
+    .small .week-body { flex: none; }
+    .small .week-body .time-column, .small .time-gutter { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--surface); }
+
+    @media (max-width: 350px) {
+      .small .view-switcher button { padding-inline: 0.25rem; font-size: var(--text-xs); }
+      .small .header-left { gap: 0.25rem; }
     }
+    /* On its side: every control on one line, the filters under it. */
+    @media (min-width: 640px) {
+      .small .schedule-header { flex-direction: row; flex-wrap: nowrap; }
+      .small.options-open .schedule-header { flex-wrap: wrap; }
+      .small .header-left { flex: none; flex-wrap: nowrap; }
+      .small .header-right { flex: 1; }
+      .small .filters { flex-direction: row; }
+      .small .calendar-body { height: calc(100dvh - 9rem); }
+    }
+
+    .small .calendar-day { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 3.25rem; padding: 0.375rem 0; border-block-start: 0; border-inline-start: 0; font: inherit; color: inherit; background-color: transparent; }
+    .small .calendar-day.other-month { background: rgb(var(--ink-100)); }
+    .small .calendar-day.today { background: rgb(var(--white) / 0.7); }
+    .small .day-number { margin: 0; }
+    .small .weekday { padding-inline: 0; }
+    .day-count { min-width: 1.5rem; padding: 0.0625rem 0.375rem; border-radius: var(--radius-full); background: rgb(var(--periwinkle)); color: rgb(21 22 23); font-size: var(--text-xs); font-weight: 600; text-align: center; }
+    .small .year-view { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1.25rem; padding: 1rem; }
   `]
 })
 export class ScheduleComponent {
@@ -980,7 +980,14 @@ export class ScheduleComponent {
   translate = inject(TranslateService);
   fb = inject(FormBuilder);
 
-  view = signal<CalendarView>('month');
+  /** A phone, or a window as narrow as one: the calendar has its own layout there. */
+  protected readonly small = inject(PhoneScreenService).small;
+  /** The filters and the legend, folded away on a small screen. */
+  protected readonly optionsOpen = signal(false);
+  protected readonly filtering = computed(() => !!this.practitionerFilter() || !!this.patientFilterTerm().trim());
+  private readonly week = viewChild<ElementRef<HTMLElement>>('week');
+
+  view = signal<CalendarView>(this.small() ? 'day' : 'month');
   currentDate = signal(clinicNow());
   showModal = signal(false);
   editingAppointment = signal<Appointment | null>(null);
@@ -1032,6 +1039,15 @@ export class ScheduleComponent {
       untracked(() => void this.loadBlocked(span));
     });
     refreshOnLive(['agenda-config'], () => void this.loadBlocked(this.onScreen()));
+
+    // A week is wider than a phone: start at today, not at Monday.
+    afterRenderEffect(() => {
+      const week = this.week()?.nativeElement;
+      const today = this.weekDays().findIndex(day => day.isToday);
+      if (!this.small() || !week || today < 0) return;
+      const column = week.querySelectorAll<HTMLElement>('.week-day-header')[today];
+      week.scrollLeft = (getComputedStyle(week).direction === 'rtl' ? -1 : 1) * today * column.offsetWidth;
+    });
 
     this.openBookingFromAddress();
   }
@@ -1217,6 +1233,12 @@ export class ScheduleComponent {
     else if (v === 'month') date.setMonth(date.getMonth() + dir);
     else date.setFullYear(date.getFullYear() + dir);
     this.currentDate.set(date);
+  }
+
+  /** From the small month: that day, hour by hour. */
+  protected openDay(day: Date): void {
+    this.currentDate.set(day);
+    this.view.set('day');
   }
 
   goToToday() {

@@ -19,13 +19,13 @@ import {
 import { RouterLinkActive } from '@angular/router';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { DialogDirective } from '../../../../shared/ui/dialog.directive';
+import { ModalComponent } from '../../../../shared/ui/modal.component';
 import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
 @Component({
   selector: 'app-stock-dashboard',
   standalone: true,
-  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, ModalComponent, CommonModule, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
@@ -546,201 +546,171 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
       <!-- Add/Edit Stock Item Modal -->
       @if (showItemModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
-          <div appDialog="stock-item-title" (dialogClosed)="closeItemModal()" class="card max-w-lg w-full overflow-hidden shadow-2xl animate-fade-in">
-            <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between bg-petrol-900/[0.01]">
-              <h2 id="stock-item-title" class="text-lg font-bold text-ink-900">{{ (editMode() ? 'STOCK.UI.EDIT_ITEM' : 'STOCK.UI.ADD_ITEM') | translate }}</h2>
-              <button [attr.aria-label]="'COMMON.CLOSE' | translate" type="button" (click)="closeItemModal()" class="btn btn-ghost btn-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              </button>
+        <app-modal [open]="true" [title]="(editMode() ? 'STOCK.UI.EDIT_ITEM' : 'STOCK.UI.ADD_ITEM') | translate" (closed)="closeItemModal()">
+          <form id="stock-item-form" (submit)="saveItem()" class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="stock-dashboard-itemForm-name" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ITEM_NAME' | translate }} <span aria-hidden="true">*</span></label>
+                <input id="stock-dashboard-itemForm-name" type="text" [(ngModel)]="itemForm.name" name="name" required class="input w-full" />
+              </div>
+              <div>
+                <label for="stock-dashboard-itemForm-sku" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.SKU_FIELD' | translate }} <span aria-hidden="true">*</span></label>
+                <input id="stock-dashboard-itemForm-sku" type="text" [(ngModel)]="itemForm.sku" name="sku" required class="input w-full font-mono" />
+              </div>
             </div>
-            
-            <form (submit)="saveItem()" class="p-6 space-y-4">
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-itemForm-name" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ITEM_NAME' | translate }} <span aria-hidden="true">*</span></label>
-                  <input id="stock-dashboard-itemForm-name" type="text" [(ngModel)]="itemForm.name" name="name" required class="input w-full" />
-                </div>
-                <div>
-                  <label for="stock-dashboard-itemForm-sku" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.SKU_FIELD' | translate }} <span aria-hidden="true">*</span></label>
-                  <input id="stock-dashboard-itemForm-sku" type="text" [(ngModel)]="itemForm.sku" name="sku" required class="input w-full font-mono" />
-                </div>
-              </div>
 
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-itemForm-category" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.CATEGORY' | translate }} <span aria-hidden="true">*</span></label>
-                  <select id="stock-dashboard-itemForm-category" [(ngModel)]="itemForm.category" name="category" required class="select w-full">
-                    @for (cat of stockCategoriesNoAll; track cat.value) {
-                      <option [value]="cat.value">{{ cat.label | translate }}</option>
-                    }
-                  </select>
-                </div>
-                <div>
-                  <label for="stock-dashboard-selectedSupplierId" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.SUPPLIER' | translate }} <span aria-hidden="true">*</span></label>
-                  <select id="stock-dashboard-selectedSupplierId" [(ngModel)]="selectedSupplierId" name="supplierId" class="select w-full">
-                    <option [value]="null">{{ 'STOCK.UI.NO_SUPPLIER' | translate }}</option>
-                    @for (sup of suppliers(); track sup.id) {
-                      <option [value]="sup.id">{{ sup.name }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-itemForm-currentStock" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">
-                    {{ (editMode() ? 'STOCK.UI.CURRENT_STOCK' : 'STOCK.UI.OPENING_STOCK') | translate }}
-                  </label>
-                  <input id="stock-dashboard-itemForm-currentStock" type="number" [(ngModel)]="itemForm.currentStock" name="currentStock" [required]="!editMode()" [disabled]="editMode()" min="0" class="input w-full" />
-                  @if (editMode()) {
-                    <p class="mt-1 text-xs text-ink-500">{{ 'STOCK.UI.USE_ADJUST' | translate }}</p>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="stock-dashboard-itemForm-category" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.CATEGORY' | translate }} <span aria-hidden="true">*</span></label>
+                <select id="stock-dashboard-itemForm-category" [(ngModel)]="itemForm.category" name="category" required class="select w-full">
+                  @for (cat of stockCategoriesNoAll; track cat.value) {
+                    <option [value]="cat.value">{{ cat.label | translate }}</option>
                   }
-                </div>
-                <div>
-                  <label for="stock-dashboard-itemForm-minimumStock" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.MIN_ALERT' | translate }} <span aria-hidden="true">*</span></label>
-                  <input id="stock-dashboard-itemForm-minimumStock" type="number" [(ngModel)]="itemForm.minimumStock" name="minimumStock" required min="0" class="input w-full" />
-                </div>
+                </select>
               </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-itemForm-purchasePrice" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.BULK_PRICE' | translate }} <span aria-hidden="true">*</span></label>
-                  <input id="stock-dashboard-itemForm-purchasePrice" type="number" step="0.01" [(ngModel)]="itemForm.purchasePrice" name="purchasePrice" required min="0" class="input w-full" />
-                </div>
-                <div>
-                  <label for="stock-dashboard-itemForm-unitSize" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.PACK_SIZE' | translate }} <span aria-hidden="true">*</span></label>
-                  <input id="stock-dashboard-itemForm-unitSize" type="number" [(ngModel)]="itemForm.unitSize" name="unitSize" required min="1" class="input w-full" />
-                </div>
+              <div>
+                <label for="stock-dashboard-selectedSupplierId" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.SUPPLIER' | translate }} <span aria-hidden="true">*</span></label>
+                <select id="stock-dashboard-selectedSupplierId" [(ngModel)]="selectedSupplierId" name="supplierId" class="select w-full">
+                  <option [value]="null">{{ 'STOCK.UI.NO_SUPPLIER' | translate }}</option>
+                  @for (sup of suppliers(); track sup.id) {
+                    <option [value]="sup.id">{{ sup.name }}</option>
+                  }
+                </select>
               </div>
+            </div>
 
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-itemForm-unitOfMeasure" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.UOM' | translate }} <span aria-hidden="true">*</span></label>
-                  <select id="stock-dashboard-itemForm-unitOfMeasure" [ngModel]="itemForm.unitOfMeasure" (ngModelChange)="chooseUnit($event)" name="unitOfMeasure" required class="select w-full">
-                    @for (u of unitOptions; track u.value) {
-                      <option [value]="u.value">{{ u.label | translate }}</option>
-                    }
-                  </select>
-                </div>
-                <div>
-                  <label for="stock-dashboard-itemForm-usesPerUnit" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.USES_PER_UNIT' | translate }}</label>
-                  <input id="stock-dashboard-itemForm-usesPerUnit" type="number" [(ngModel)]="itemForm.usesPerUnit" name="usesPerUnit" min="1" max="1000" class="input w-full" />
-                  <p class="mt-1 text-xs text-ink-500">
-                    {{ 'STOCK.UI.USES_PER_UNIT_HINT' | translate }}
-                  </p>
-                </div>
-                <div class="flex items-center pt-5">
-                  <label class="flex items-center gap-2 text-xs font-bold text-ink-500 uppercase tracking-wide cursor-pointer select-none">
-                    <input type="checkbox" [(ngModel)]="itemForm.decimalSupported" name="decimalSupported" class="w-4 h-4 rounded border-ink-300 text-ink-900 focus:ring-petrol-500" />
-                    {{ 'STOCK.UI.DECIMALS' | translate }}
-                  </label>
-                </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="stock-dashboard-itemForm-currentStock" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">
+                  {{ (editMode() ? 'STOCK.UI.CURRENT_STOCK' : 'STOCK.UI.OPENING_STOCK') | translate }}
+                </label>
+                <input id="stock-dashboard-itemForm-currentStock" type="number" [(ngModel)]="itemForm.currentStock" name="currentStock" [required]="!editMode()" [disabled]="editMode()" min="0" class="input w-full" />
+                @if (editMode()) {
+                  <p class="mt-1 text-xs text-ink-500">{{ 'STOCK.UI.USE_ADJUST' | translate }}</p>
+                }
               </div>
-
-              <!-- Storage location and batch number were collected here and
-                   then dropped: StockItem has no such columns in the entity,
-                   the DTO or the database, and saveItem() never put them in
-                   the payload. Restore these inputs when the backend grows
-                   the fields (a migration, two entity columns and two
-                   StockItemResponse/Request fields), not before. -->
-
-              <div class="flex items-center justify-end gap-3 pt-4 border-t border-petrol-900/5">
-                <button type="button" (click)="closeItemModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
-                <button type="submit" class="btn btn-primary">{{ 'STOCK.UI.SAVE_ITEM' | translate }}</button>
+              <div>
+                <label for="stock-dashboard-itemForm-minimumStock" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.MIN_ALERT' | translate }} <span aria-hidden="true">*</span></label>
+                <input id="stock-dashboard-itemForm-minimumStock" type="number" [(ngModel)]="itemForm.minimumStock" name="minimumStock" required min="0" class="input w-full" />
               </div>
-            </form>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="stock-dashboard-itemForm-purchasePrice" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.BULK_PRICE' | translate }} <span aria-hidden="true">*</span></label>
+                <input id="stock-dashboard-itemForm-purchasePrice" type="number" step="0.01" [(ngModel)]="itemForm.purchasePrice" name="purchasePrice" required min="0" class="input w-full" />
+              </div>
+              <div>
+                <label for="stock-dashboard-itemForm-unitSize" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.PACK_SIZE' | translate }} <span aria-hidden="true">*</span></label>
+                <input id="stock-dashboard-itemForm-unitSize" type="number" [(ngModel)]="itemForm.unitSize" name="unitSize" required min="1" class="input w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label for="stock-dashboard-itemForm-unitOfMeasure" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.UOM' | translate }} <span aria-hidden="true">*</span></label>
+                <select id="stock-dashboard-itemForm-unitOfMeasure" [ngModel]="itemForm.unitOfMeasure" (ngModelChange)="chooseUnit($event)" name="unitOfMeasure" required class="select w-full">
+                  @for (u of unitOptions; track u.value) {
+                    <option [value]="u.value">{{ u.label | translate }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label for="stock-dashboard-itemForm-usesPerUnit" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.USES_PER_UNIT' | translate }}</label>
+                <input id="stock-dashboard-itemForm-usesPerUnit" type="number" [(ngModel)]="itemForm.usesPerUnit" name="usesPerUnit" min="1" max="1000" class="input w-full" />
+                <p class="mt-1 text-xs text-ink-500">
+                  {{ 'STOCK.UI.USES_PER_UNIT_HINT' | translate }}
+                </p>
+              </div>
+              <div class="flex items-center pt-5">
+                <label class="flex items-center gap-2 text-xs font-bold text-ink-500 uppercase tracking-wide cursor-pointer select-none">
+                  <input type="checkbox" [(ngModel)]="itemForm.decimalSupported" name="decimalSupported" class="w-4 h-4 rounded border-ink-300 text-ink-900 focus:ring-petrol-500" />
+                  {{ 'STOCK.UI.DECIMALS' | translate }}
+                </label>
+              </div>
+            </div>
+
+            <!-- Storage location and batch number were collected here and
+                 then dropped: StockItem has no such columns in the entity,
+                 the DTO or the database, and saveItem() never put them in
+                 the payload. Restore these inputs when the backend grows
+                 the fields (a migration, two entity columns and two
+                 StockItemResponse/Request fields), not before. -->
+          </form>
+          <div modal-footer class="flex flex-wrap justify-end gap-2">
+            <button type="button" (click)="closeItemModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button type="submit" form="stock-item-form" class="btn btn-primary">{{ 'STOCK.UI.SAVE_ITEM' | translate }}</button>
           </div>
-        </div>
+        </app-modal>
       }
 
       <!-- Manual Stock Adjustment Modal -->
       @if (showAdjustmentModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
-          <div appDialog="stock-adjust-title" (dialogClosed)="closeAdjustmentModal()" class="card max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
-            <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between bg-petrol-900/[0.01]">
-              <h2 id="stock-adjust-title" class="text-lg font-bold text-ink-900">{{ 'STOCK.UI.ADJUSTMENT' | translate }}</h2>
-              <button [attr.aria-label]="'COMMON.CLOSE' | translate" type="button" (click)="closeAdjustmentModal()" class="btn btn-ghost btn-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              </button>
+        <app-modal [open]="true" [title]="'STOCK.UI.ADJUSTMENT' | translate" (closed)="closeAdjustmentModal()">
+          <form id="stock-adjust-form" (submit)="saveAdjustment()" class="space-y-4">
+            <div>
+              <span class="text-xs text-ink-500 font-bold block mb-1 uppercase tracking-wider">{{ 'STOCK.UI.STOCK_ITEM' | translate }}</span>
+              <span class="font-bold text-ink-900 block text-base">{{ selectedItem()?.name }}</span>
+              <span class="text-xs text-ink-500 block font-medium">
+                {{ 'STOCK.UI.CURRENT_STOCK' | translate }} : {{ selectedItem()?.currentStock }} {{ unitOf(selectedItem()) }}
+                @if ((selectedItem()?.packCount ?? 0) > 0) {
+                  <span class="text-ink-900 font-bold">({{ selectedItem()?.packCount }} × {{ selectedItem()?.unitLabel }})</span>
+                }
+              </span>
             </div>
             
-            <form (submit)="saveAdjustment()" class="p-6 space-y-4">
-              <div>
-                <span class="text-xs text-ink-500 font-bold block mb-1 uppercase tracking-wider">{{ 'STOCK.UI.STOCK_ITEM' | translate }}</span>
-                <span class="font-bold text-ink-900 block text-base">{{ selectedItem()?.name }}</span>
-                <span class="text-xs text-ink-500 block font-medium">
-                  {{ 'STOCK.UI.CURRENT_STOCK' | translate }} : {{ selectedItem()?.currentStock }} {{ unitOf(selectedItem()) }}
-                  @if ((selectedItem()?.packCount ?? 0) > 0) {
-                    <span class="text-ink-900 font-bold">({{ selectedItem()?.packCount }} × {{ selectedItem()?.unitLabel }})</span>
-                  }
-                </span>
-              </div>
-              
-              <div>
-                <label for="stock-dashboard-adjustmentQty" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADJUST_DELTA' | translate }} <span aria-hidden="true">*</span></label>
-                <input id="stock-dashboard-adjustmentQty" type="number" [(ngModel)]="adjustmentQty" name="adjustmentQty" required class="input w-full" [placeholder]="'STOCK.UI.ADJUST_DELTA_HINT' | translate" />
-              </div>
+            <div>
+              <label for="stock-dashboard-adjustmentQty" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADJUST_DELTA' | translate }} <span aria-hidden="true">*</span></label>
+              <input id="stock-dashboard-adjustmentQty" type="number" [(ngModel)]="adjustmentQty" name="adjustmentQty" required class="input w-full" [placeholder]="'STOCK.UI.ADJUST_DELTA_HINT' | translate" />
+            </div>
 
-              <div>
-                <label for="stock-dashboard-adjustmentReason" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADJUST_REASON' | translate }} <span aria-hidden="true">*</span></label>
-                <textarea id="stock-dashboard-adjustmentReason" [(ngModel)]="adjustmentReason" required rows="3" name="reason" class="textarea w-full" [placeholder]="'STOCK.UI.ADJUST_REASON_HINT' | translate"></textarea>
-              </div>
-
-              <div class="flex items-center justify-end gap-3 pt-4 border-t border-petrol-900/5">
-                <button type="button" (click)="closeAdjustmentModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
-                <button type="submit" class="btn btn-primary">{{ 'STOCK.UI.CONFIRM_ADJUST' | translate }}</button>
-              </div>
-            </form>
+            <div>
+              <label for="stock-dashboard-adjustmentReason" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADJUST_REASON' | translate }} <span aria-hidden="true">*</span></label>
+              <textarea id="stock-dashboard-adjustmentReason" [(ngModel)]="adjustmentReason" required rows="3" name="reason" class="textarea w-full" [placeholder]="'STOCK.UI.ADJUST_REASON_HINT' | translate"></textarea>
+            </div>
+          </form>
+          <div modal-footer class="flex flex-wrap justify-end gap-2">
+            <button type="button" (click)="closeAdjustmentModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button type="submit" form="stock-adjust-form" class="btn btn-primary">{{ 'STOCK.UI.CONFIRM_ADJUST' | translate }}</button>
           </div>
-        </div>
+        </app-modal>
       }
 
       <!-- Add/Edit Supplier Modal -->
       @if (showSupplierModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
-          <div appDialog="stock-supplier-title" (dialogClosed)="closeSupplierModal()" class="card max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
-            <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between bg-petrol-900/[0.01]">
-              <h2 id="stock-supplier-title" class="text-lg font-bold text-ink-900">{{ (editSupplierMode() ? 'STOCK.UI.EDIT_SUPPLIER' : 'STOCK.UI.REGISTER_SUPPLIER') | translate }}</h2>
-              <button [attr.aria-label]="'COMMON.CLOSE' | translate" type="button" (click)="closeSupplierModal()" class="btn btn-ghost btn-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              </button>
+        <app-modal [open]="true" [title]="(editSupplierMode() ? 'STOCK.UI.EDIT_SUPPLIER' : 'STOCK.UI.REGISTER_SUPPLIER') | translate" (closed)="closeSupplierModal()">
+          <form id="stock-supplier-form" (submit)="saveSupplier()" class="space-y-4">
+            <div>
+              <label for="stock-dashboard-supplierForm-name" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.COMPANY' | translate }} <span aria-hidden="true">*</span></label>
+              <input id="stock-dashboard-supplierForm-name" type="text" [(ngModel)]="supplierForm.name" name="name" required class="input w-full" />
             </div>
-            
-            <form (submit)="saveSupplier()" class="p-6 space-y-4">
+
+            <div>
+              <label for="stock-dashboard-supplierForm-contactName" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.CONTACT_NAME' | translate }}</label>
+              <input id="stock-dashboard-supplierForm-contactName" type="text" [(ngModel)]="supplierForm.contactName" name="contactName" class="input w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
               <div>
-                <label for="stock-dashboard-supplierForm-name" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.COMPANY' | translate }} <span aria-hidden="true">*</span></label>
-                <input id="stock-dashboard-supplierForm-name" type="text" [(ngModel)]="supplierForm.name" name="name" required class="input w-full" />
+                <label for="stock-dashboard-supplierForm-email" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.EMAIL' | translate }}</label>
+                <input id="stock-dashboard-supplierForm-email" type="email" [(ngModel)]="supplierForm.email" name="email" class="input w-full" />
               </div>
-
               <div>
-                <label for="stock-dashboard-supplierForm-contactName" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.CONTACT_NAME' | translate }}</label>
-                <input id="stock-dashboard-supplierForm-contactName" type="text" [(ngModel)]="supplierForm.contactName" name="contactName" class="input w-full" />
+                <label for="stock-dashboard-supplierForm-phone" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.PHONE' | translate }}</label>
+                <input id="stock-dashboard-supplierForm-phone" type="text" [(ngModel)]="supplierForm.phone" name="phone" class="input w-full" />
               </div>
+            </div>
 
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label for="stock-dashboard-supplierForm-email" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.EMAIL' | translate }}</label>
-                  <input id="stock-dashboard-supplierForm-email" type="email" [(ngModel)]="supplierForm.email" name="email" class="input w-full" />
-                </div>
-                <div>
-                  <label for="stock-dashboard-supplierForm-phone" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.PHONE' | translate }}</label>
-                  <input id="stock-dashboard-supplierForm-phone" type="text" [(ngModel)]="supplierForm.phone" name="phone" class="input w-full" />
-                </div>
-              </div>
-
-              <div>
-                <label for="stock-dashboard-supplierForm-address" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADDRESS' | translate }}</label>
-                <textarea id="stock-dashboard-supplierForm-address" [(ngModel)]="supplierForm.address" name="address" rows="2" class="textarea w-full"></textarea>
-              </div>
-
-              <div class="flex items-center justify-end gap-3 pt-4 border-t border-petrol-900/5">
-                <button type="button" (click)="closeSupplierModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
-                <button type="submit" class="btn btn-primary">{{ 'STOCK.UI.SAVE_SUPPLIER' | translate }}</button>
-              </div>
-            </form>
+            <div>
+              <label for="stock-dashboard-supplierForm-address" class="block text-xs font-bold text-ink-500 uppercase tracking-wide mb-1">{{ 'STOCK.UI.ADDRESS' | translate }}</label>
+              <textarea id="stock-dashboard-supplierForm-address" [(ngModel)]="supplierForm.address" name="address" rows="2" class="textarea w-full"></textarea>
+            </div>
+          </form>
+          <div modal-footer class="flex flex-wrap justify-end gap-2">
+            <button type="button" (click)="closeSupplierModal()" class="btn btn-secondary">{{ 'COMMON.CANCEL' | translate }}</button>
+            <button type="submit" form="stock-supplier-form" class="btn btn-primary">{{ 'STOCK.UI.SAVE_SUPPLIER' | translate }}</button>
           </div>
-        </div>
+        </app-modal>
       }
 
     </div>

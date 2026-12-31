@@ -112,7 +112,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                       <td>{{ line.label }}</td>
                       <td class="text-end" [attr.data-label]="'BILLING.FORM.QTY' | translate">{{ line.quantity }}</td>
                       <td class="text-end" [attr.data-label]="'BILLING.FORM.UNIT_PRICE' | translate">{{ line.unitPrice | money:inv.currency }}</td>
-                      <td class="text-end" [attr.data-label]="'BILLING.FORM.DISCOUNT' | translate">{{ line.discountPct }}%</td>
+                      <td class="text-end" [attr.data-label]="'BILLING.FORM.DISCOUNT' | translate">{{ line.discountPct || 0 }}%</td>
                       <td class="text-end font-bold" [attr.data-label]="'COMMON.TOTAL' | translate">{{ line.lineTotal | money:inv.currency }}</td>
                     </tr>
                   }

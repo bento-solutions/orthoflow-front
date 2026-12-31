@@ -32,7 +32,7 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
 
     <div class="app-backdrop relative">
       <!-- The navigation is the top bar's pills from 1024 px; below, this drawer. -->
-      <app-sidebar #sidebar class="no-print hidden" [class.mobile-open]="isMobileMenuOpen()" [drawer]="true" />
+      <app-sidebar #sidebar class="no-print hidden" [class.mobile-open]="isMobileMenuOpen()" [drawer]="true" (helpAsked)="closeMobileMenu()" />
 
       @if (isMobileMenuOpen()) {
         <!-- One level under the drawer: at the same level it came later in the page, and took every press on the menu. -->

@@ -1,4 +1,4 @@
-import { Component, signal, inject, computed, input, DestroyRef } from '@angular/core';
+import { Component, signal, inject, computed, input, output, DestroyRef } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -6,6 +6,8 @@ import { CabinetService } from '../../core/services/cabinet.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { InstallService } from '../../core/install/install.service';
 import { NavItem, NavModel } from '../../core/services/nav-model.service';
+import { HelpPanelService } from '../../core/services/help-panel.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 const MORE_KEY = 'orthoflow_nav_more';
 function readMoreOpen(): boolean {
@@ -119,12 +121,25 @@ function readMoreOpen(): boolean {
         </ng-template>
       </div>
 
-      @if (drawer() && install.way()) {
-        <div class="shrink-0 border-t border-white/10 p-3">
-          <button type="button" class="nav-link w-full" (click)="install.show()">
-            <app-icon name="download" [size]="18" />
-            <span class="truncate">{{ 'INSTALL_APP.MENU' | translate }}</span>
-          </button>
+      @if (drawer()) {
+        <div class="shrink-0 border-t border-white/10 p-3" [class.sm:hidden]="!install.way()">
+          <!-- A narrow phone has no room for these two in the header, so they are here. -->
+          <div class="sm:hidden">
+            <button type="button" class="nav-link w-full" data-drawer-theme (click)="theme.toggle()">
+              <app-icon [name]="theme.effective() === 'dark' ? 'sun' : 'moon'" [size]="18" />
+              <span class="truncate">{{ 'COMMON.TOGGLE_THEME' | translate }}</span>
+            </button>
+            <button type="button" class="nav-link w-full" data-drawer-help (click)="openHelp()">
+              <app-icon name="help-circle" [size]="18" />
+              <span class="truncate">{{ 'COMMON.HELP' | translate }}</span>
+            </button>
+          </div>
+          @if (install.way()) {
+            <button type="button" class="nav-link w-full" (click)="install.show()">
+              <app-icon name="download" [size]="18" />
+              <span class="truncate">{{ 'INSTALL_APP.MENU' | translate }}</span>
+            </button>
+          }
         </div>
       }
 
@@ -153,6 +168,10 @@ function readMoreOpen(): boolean {
 export class SidebarComponent {
   /** Out as the drawer on a narrow screen: always full width there. */
   readonly drawer = input(false);
+  /** Help was asked for from the drawer, which should get out of its way. */
+  readonly helpAsked = output<void>();
+  protected readonly theme = inject(ThemeService);
+  private readonly help = inject(HelpPanelService);
   /** The person's own choice, which wins over the width until the next reload. */
   private readonly userCollapsed = signal<boolean | null>(null);
   /** Under 1280 px the rail shows icons only, unless the person opened it. */
@@ -191,6 +210,11 @@ export class SidebarComponent {
     const next = !this.moreShown();
     this.moreOpen.set(next);
     try { localStorage.setItem(MORE_KEY, next ? '1' : '0'); } catch { /* storage blocked: it stays for this visit */ }
+  }
+
+  protected openHelp(): void {
+    this.helpAsked.emit();
+    this.help.show();
   }
 
   toggleCollapse(): void {

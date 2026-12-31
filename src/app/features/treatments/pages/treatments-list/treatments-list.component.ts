@@ -120,7 +120,8 @@ export function isWholeMouth(name: string | null | undefined): boolean {
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 px-1 pb-5 pt-6">
+            <!-- On a phone each figure takes the width it needs: in three equal columns a price ran into the cost. -->
+            <div class="flex flex-wrap gap-x-6 gap-y-3 px-1 pb-5 pt-6 sm:grid sm:grid-cols-3 sm:gap-3">
               <div><p class="panel-figure">{{ s.t.basePrice | money }}</p><p class="caption mt-0.5">{{ 'TREATMENTS.CAT.PRICE' | translate }}</p></div>
               <div><p class="panel-figure">{{ draftCost() | money }}</p><p class="caption mt-0.5">{{ 'TREATMENTS.CAT.COST' | translate }}</p></div>
               <div><p class="panel-figure" [class.text-critical-700]="draftRisk()">{{ draftMargin() }}%</p><p class="caption mt-0.5">{{ (draftRisk() ? 'TREATMENTS.CAT.MARGIN_TARGET' : 'TREATMENTS.CAT.MARGIN') | translate: { target: marginTarget } }}</p></div>

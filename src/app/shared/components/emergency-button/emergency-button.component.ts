@@ -23,7 +23,7 @@ import { IconComponent } from '../../ui/icon.component';
         (click)="openPanel()"
         class="pointer-events-auto flex w-full items-center justify-center gap-2 rounded-xl bg-critical-600 px-4 py-3 text-sm font-bold text-white shadow-lg ring-2 ring-critical-700/20 transition hover:bg-critical-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-critical-300 sm:w-auto sm:rounded-full sm:px-5 sm:py-3"
       >
-        <app-icon name="alert" [size]="18" />
+        <app-icon name="alert-triangle" [size]="18" />
         <span>{{ 'PUB.EMERGENCY.CTA' | translate }}</span>
       </button>
     </div>
@@ -43,7 +43,7 @@ import { IconComponent } from '../../ui/icon.component';
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-2.5 text-critical-700">
               <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-critical-100">
-                <app-icon name="alert" [size]="20" />
+                <app-icon name="alert-triangle" [size]="20" />
               </span>
               <h2 id="emergency-dialog-title" class="text-lg font-bold text-ink-900">
                 {{ 'PUB.EMERGENCY.TITLE' | translate }}
@@ -56,7 +56,7 @@ import { IconComponent } from '../../ui/icon.component';
               class="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-800"
               [attr.aria-label]="'PUB.EMERGENCY.CLOSE' | translate"
             >
-              <app-icon name="x" [size]="18" />
+              <app-icon name="close" [size]="18" />
             </button>
           </div>
 

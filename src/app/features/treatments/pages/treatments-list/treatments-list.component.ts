@@ -444,6 +444,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
     .stepper:hover { background: var(--surface-inverse); color: var(--text-inverse); }
     .stepper-input { width: 2.375rem; height: 1.375rem; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--surface-raised); box-shadow: var(--shadow-xs); text-align: center; font: inherit; font-size: var(--text-xs); font-weight: 500; appearance: textfield; }
     .stepper-input::-webkit-inner-spin-button { appearance: none; }
+    @media (pointer: coarse) { .stepper { width: 2.75rem; height: 2.75rem; } .stepper-input { width: 3rem; height: 2.75rem; } }
 
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;

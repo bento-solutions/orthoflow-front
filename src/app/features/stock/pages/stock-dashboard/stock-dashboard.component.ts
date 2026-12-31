@@ -719,6 +719,11 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
     .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
     .icon-circle-sm { width: 1.5rem; height: 1.5rem; }
+    /* A finger needs 44 px, and room between Edit and Delete. */
+    @media (pointer: coarse) {
+      .icon-circle-sm { width: 2.75rem; height: 2.75rem; }
+      .cell-actions > div { gap: .75rem; }
+    }
     .log-line { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.625rem; box-shadow: 0 1px 0 rgb(var(--ink-900) / 0.06); }
     @media (min-width: 1280px) { .with-side { grid-template-columns: minmax(0, 1fr) 22.9375rem; } }
 

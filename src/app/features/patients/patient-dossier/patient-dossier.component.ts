@@ -334,6 +334,16 @@ export function patientState(status: string | null | undefined, treatments: read
       }
     }
     @media (max-width: 767.98px) { .dossier-tabs { gap: 1.25rem; } .dossier-top.is-compact .dossier-tabs { padding-inline: 1rem; } }
+    /* A phone: less air above the tabs and above the content, and a slimmer stuck bar. */
+    @media (max-width: 639.98px) {
+      .dossier-container:not(.is-cockpit) { margin-top: -1rem; }
+      .dossier-top { gap: .5rem; }
+      .dossier-content { padding-top: .75rem; }
+    }
+    @media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
+      .dossier-top.is-compact { padding-bottom: .375rem; }
+      .dossier-top.is-compact .dossier-tabs { padding-top: 0; }
+    }
   `],
 })
 export class PatientDossierComponent implements OnInit, OnDestroy {

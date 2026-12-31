@@ -128,11 +128,11 @@ export interface PatientState {
     <!-- The key facts are written beside the page title (the patient's name), not in the banner. -->
     <ng-template #facts>
         <dl class="pb-facts">
-          <div><dt>{{ 'PATIENTS.DOSSIER.AGE' | translate }}</dt>
+          <div [class.says-itself]="age() !== null"><dt>{{ 'PATIENTS.DOSSIER.AGE' | translate }}</dt>
             <dd>@if (age() !== null) { {{ age() }} {{ 'PATIENTS.DOSSIER.YEARS' | translate }} } @else { — }</dd></div>
-          <div><dt>{{ 'PATIENTS.DOSSIER.GENDER' | translate }}</dt>
+          <div [class.says-itself]="!!patient().gender"><dt>{{ 'PATIENTS.DOSSIER.GENDER' | translate }}</dt>
             <dd>@if (patient().gender) { {{ 'PATIENTS.DOSSIER.GENDER_' + patient().gender | translate }} } @else { — }</dd></div>
-          <div><dt>{{ 'PATIENTS.DOSSIER.PHONE' | translate }}</dt><dd><span class="ltr-data">{{ patient().phone || '—' }}</span></dd></div>
+          <div [class.says-itself]="!!patient().phone"><dt>{{ 'PATIENTS.DOSSIER.PHONE' | translate }}</dt><dd><span class="ltr-data">{{ patient().phone || '—' }}</span></dd></div>
           <div><dt>{{ 'PATIENTS.DOSSIER.CIN' | translate }}</dt><dd><span class="ltr-data">{{ patient().cin || '—' }}</span></dd></div>
           <div><dt>{{ 'PATIENTS.DOSSIER.INSURANCE' | translate }}</dt><dd>{{ patient().insuranceProvider || ('PATIENTS.DOSSIER.PRIVATE' | translate) }}</dd></div>
           <div><dt>{{ 'PATIENTS.NEXT_APPOINTMENT' | translate }}</dt>
@@ -230,6 +230,22 @@ export interface PatientState {
       :host(.is-compact) .pb-alerts-inline { display: none; }
     }
     @media (max-width: 359.98px) { .pb-facts > div { padding-inline: .625rem; } .pb-facts dd { font-size: var(--text-base); } }
+    /* A phone: the facts run on as lines of text, label before value, instead of a two-column block that filled a
+       third of the screen. An age, a sex and a phone number need no label to be read. */
+    @media (max-width: 639.98px) {
+      .pb { padding: .5rem .75rem; }
+      .pb-row { row-gap: .5rem; }
+      .pb-facts { gap: .25rem 1rem; padding: .5rem .875rem; }
+      .pb-facts > div { flex: 0 1 auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 .375rem; padding-inline: 0; }
+      .pb-facts dd { font-size: var(--text-base); }
+      .pb-facts > .says-itself dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    }
+    /* Stuck to the top of a phone: one row, the name giving way to the button, which keeps its microphone only. */
+    @media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
+      :host(.is-compact) .pb { min-height: 0; padding-block: .25rem; }
+      :host(.is-compact) .pb-row { flex-wrap: nowrap; }
+      :host(.is-compact) .pb-who { flex: 1 1 0; max-width: none; }
+    }
   `],
 })
 export class PatientBannerComponent {

@@ -25,7 +25,7 @@ import { TranslateModule } from '@ngx-translate/core';
               [class.is-off]="!consultationAvailable()" [attr.aria-describedby]="consultationAvailable() ? null : 'consultation-off'"
               [attr.aria-expanded]="consultationAvailable() ? null : open()">
         <app-icon class="mi" name="mic" size="1em" />
-        {{ (starting() ? 'VOICE.STARTING' : 'CONSULTATION.BUTTON') | translate }}
+        <span class="cm-label">{{ (starting() ? 'VOICE.STARTING' : 'CONSULTATION.BUTTON') | translate }}</span>
       </button>
       @if (introHidden() && consultationAvailable()) {
         <button type="button" class="btn btn-primary cm-more" (click)="open.set(!open())" [disabled]="starting()"
@@ -63,6 +63,11 @@ import { TranslateModule } from '@ngx-translate/core';
     .cm-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 1; white-space: nowrap; }
     /* At 320 px the label takes two lines rather than push the page wider than the phone. */
     @media (max-width: 480px) { .cm-trigger { min-width: 0; padding-inline: .75rem; font-size: var(--text-sm); white-space: normal; } }
+    /* In the bar stuck to the top of a phone there is room for the microphone alone. Its name is still read out. */
+    @media (max-width: 767.98px) {
+      :host-context(.is-compact) .cm-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+      :host-context(.is-compact) .cm-trigger { min-width: 2.75rem; min-height: 2.75rem; }
+    }
     .cm-trigger:disabled { opacity: .7; }
     .cm-trigger.is-off { opacity: .6; }
     .cm-group:has(.cm-more) .cm-trigger { border-start-end-radius: 0; border-end-end-radius: 0; }

@@ -110,8 +110,11 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
                     <td>{{ 'SET.PERMISSIONS.NAMES.' + p | translate }} <span class="mono text-2xs text-ink-500">{{ p }}</span></td>
                     @for (role of roles; track role) {
                       <td class="text-center">
-                        <input type="checkbox" [checked]="draft()[role]?.has(p)" [disabled]="role === 'ADMIN' || !canManage()" (change)="toggle(role, p, $any($event.target).checked)"
-                          [attr.aria-label]="('SET.PERMISSIONS.NAMES.' + p | translate) + ' — ' + ('SET.USERS.ROLES.' + role | translate)" />
+                        <!-- The label is the box's tap area: all of it ticks, on a touch screen 44 px of it. -->
+                        <label class="tick">
+                          <input type="checkbox" [checked]="draft()[role]?.has(p)" [disabled]="role === 'ADMIN' || !canManage()" (change)="toggle(role, p, $any($event.target).checked)"
+                            [attr.aria-label]="('SET.PERMISSIONS.NAMES.' + p | translate) + ' — ' + ('SET.USERS.ROLES.' + role | translate)" />
+                        </label>
                       </td>
                     }
                   </tr>
@@ -164,6 +167,10 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
       <div modal-footer><button type="button" class="btn btn-primary" (click)="invite.set(null)">{{ 'COMMON.CLOSE' | translate }}</button></div>
     </app-modal>
   `,
+  styles: [`
+    /* The general rule gives a ticked label its height on touch screens; here it is centred and as wide. */
+    @media (pointer: coarse) { .tick { justify-content: center; min-width: 2.75rem; } }
+  `],
 })
 export class UsersSettingsComponent {
   private readonly admin = inject(UserAdminService);

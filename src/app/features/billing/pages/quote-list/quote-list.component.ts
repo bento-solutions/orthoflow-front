@@ -40,7 +40,7 @@ const PILL: Record<QuoteState, string> = {
       </div>
 
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'QUOTE.COL.NUMBER' | translate }}</th>
             <th scope="col">{{ 'QUOTE.COL.PATIENT' | translate }}</th>
@@ -59,12 +59,12 @@ const PILL: Record<QuoteState, string> = {
                     <span class="chip-soft ms-1.5 align-middle" [attr.title]="'QUOTE.PRIVATE_HINT' | translate"><app-icon name="lock" [size]="11" /> {{ 'QUOTE.PRIVATE' | translate }}</span>
                   }
                   @if (q.title) { <span class="block text-xs text-ink-500">{{ q.title }}</span> }</td>
-                <td>{{ q.patientName || '—' }}</td>
-                <td>{{ q.issueDate | appDate }}</td>
-                <td>{{ q.validUntil | appDate }}</td>
-                <td><span [class]="'pill ' + pill(q)">{{ 'QUOTE.STATUS.' + state(q) | translate }}</span></td>
-                <td class="cell-num">{{ q.total | money }}</td>
-                <td class="cell-num">{{ q.status === 'ACCEPTED' ? (q.acceptedTotal - q.invoicedTotal | money) : '—' }}</td>
+                <td [attr.data-label]="'QUOTE.COL.PATIENT' | translate">{{ q.patientName || '—' }}</td>
+                <td [attr.data-label]="'QUOTE.COL.DATE' | translate">{{ q.issueDate | appDate }}</td>
+                <td [attr.data-label]="'QUOTE.COL.VALID' | translate">{{ q.validUntil | appDate }}</td>
+                <td [attr.data-label]="'COMMON.STATUS' | translate"><span [class]="'pill ' + pill(q)">{{ 'QUOTE.STATUS.' + state(q) | translate }}</span></td>
+                <td [attr.data-label]="'QUOTE.COL.TOTAL' | translate" class="cell-num">{{ q.total | money }}</td>
+                <td [attr.data-label]="'QUOTE.COL.TO_INVOICE' | translate" class="cell-num">{{ q.status === 'ACCEPTED' ? (q.acceptedTotal - q.invoicedTotal | money) : '—' }}</td>
               </tr>
             } @empty {
               @if (all.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }

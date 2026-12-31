@@ -75,7 +75,7 @@ export function ruleProblem(f: RuleForm): string | null {
   template: `
     <div class="mb-4 flex justify-end"><button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openNew()"><app-icon name="plus" [size]="15" /> {{ 'RETRO.RULES.NEW' | translate }}</button></div>
     <div class="table-wrap" [attr.aria-busy]="rules.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col">{{ 'RETRO.RULES.BASIS' | translate }}</th><th scope="col" class="cell-num">%</th>
           <th scope="col">{{ 'RETRO.RULES.OVERRIDES' | translate }}</th><th scope="col" class="cell-num">{{ 'RETRO.FIXED' | translate }}</th><th scope="col">{{ 'RETRO.RULES.PERIOD' | translate }}</th>
@@ -85,11 +85,11 @@ export function ruleProblem(f: RuleForm): string | null {
           @for (r of rules.data(); track r.id) {
             <tr>
               <td class="font-semibold">{{ r.practitionerName }}@if (r.deductLabFees) { <span class="block text-xs font-normal text-ink-500">{{ 'RETRO.RULES.DEDUCT_LAB' | translate }}</span> }</td>
-              <td>{{ 'RETRO.RULES.BASES.' + r.basis | translate }}</td>
-              <td class="cell-num">{{ r.ratePercent }}</td>
-              <td class="text-sm">@for (o of overrideList(r); track o[0]) { <span class="me-2 inline-block whitespace-nowrap">{{ o[0] }} {{ o[1] }}%</span> } @empty { — }</td>
-              <td class="cell-num">{{ r.fixedMonthlyAmount ? (r.fixedMonthlyAmount | money) : '—' }}</td>
-              <td class="whitespace-nowrap">{{ r.effectiveFrom | appDate }} → {{ r.effectiveTo ? (r.effectiveTo | appDate) : ('RETRO.RULES.OPEN_ENDED' | translate) }}</td>
+              <td [attr.data-label]="'RETRO.RULES.BASIS' | translate">{{ 'RETRO.RULES.BASES.' + r.basis | translate }}</td>
+              <td data-label="%" class="cell-num">{{ r.ratePercent }}</td>
+              <td [attr.data-label]="'RETRO.RULES.OVERRIDES' | translate" class="text-sm">@for (o of overrideList(r); track o[0]) { <span class="me-2 inline-block whitespace-nowrap">{{ o[0] }} {{ o[1] }}%</span> } @empty { — }</td>
+              <td [attr.data-label]="'RETRO.FIXED' | translate" class="cell-num">{{ r.fixedMonthlyAmount ? (r.fixedMonthlyAmount | money) : '—' }}</td>
+              <td [attr.data-label]="'RETRO.RULES.PERIOD' | translate" class="whitespace-nowrap">{{ r.effectiveFrom | appDate }} → {{ r.effectiveTo ? (r.effectiveTo | appDate) : ('RETRO.RULES.OPEN_ENDED' | translate) }}</td>
               <td class="cell-actions">
                 <span *appCan="'RETROCESSION_MANAGE'" class="inline-flex gap-1">
                   <button type="button" class="btn btn-ghost btn-icon" (click)="openEdit(r)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + r.practitionerName"><app-icon name="edit" [size]="16" /></button>

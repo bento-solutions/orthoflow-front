@@ -72,21 +72,21 @@ export function barWidth(progressPercent: number): number {
           <div class="card-head"><h2 class="card-title">{{ 'ANA.GOALS.TRACKING' | translate: { year: t.year } }}</h2>
             <span class="text-sm text-ink-600">{{ 'ANA.GOALS.YTD' | translate: { actual: money(t.yearToDateActual), target: money(t.yearToDateTarget) } }}</span></div>
           <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr><th scope="col">{{ 'ANA.GOALS.MONTH' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.GOALS.TARGET_COL' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.GOALS.ACTUAL' | translate }}</th>
                 <th scope="col">{{ 'ANA.GOALS.PROGRESS' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.GOALS.VARIANCE' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.GOALS.PROJECTED' | translate }}</th></tr></thead>
               <tbody>
                 @for (m of t.months; track m.month) {
                   <tr>
                     <th scope="row" class="text-start font-semibold">{{ monthName(m.month) }}</th>
-                    <td class="cell-num">{{ m.target | money }}</td><td class="cell-num">{{ m.actual | money }}</td>
-                    <td><span class="flex items-center gap-2"><span class="h-1.5 w-24 overflow-hidden rounded-full bg-ink-100" aria-hidden="true"><span class="block h-full rounded-full" [class.bg-positive-500]="m.progressPercent >= 100" [class.bg-petrol-500]="m.progressPercent < 100" [style.width.%]="bar(m.progressPercent)"></span></span><span class="text-xs tabular-nums text-ink-600">{{ m.progressPercent | pct }}</span></span></td>
-                    <td class="cell-num" [class.text-critical-700]="m.variance < 0" [class.text-positive-700]="m.variance > 0">{{ m.variance | money }}</td>
-                    <td class="cell-num text-ink-500">{{ m.projected | money }}</td>
+                    <td [attr.data-label]="'ANA.GOALS.TARGET_COL' | translate" class="cell-num">{{ m.target | money }}</td><td [attr.data-label]="'ANA.GOALS.ACTUAL' | translate" class="cell-num">{{ m.actual | money }}</td>
+                    <td [attr.data-label]="'ANA.GOALS.PROGRESS' | translate"><span class="flex items-center gap-2"><span class="h-1.5 w-24 overflow-hidden rounded-full bg-ink-100" aria-hidden="true"><span class="block h-full rounded-full" [class.bg-positive-500]="m.progressPercent >= 100" [class.bg-petrol-500]="m.progressPercent < 100" [style.width.%]="bar(m.progressPercent)"></span></span><span class="text-xs tabular-nums text-ink-600">{{ m.progressPercent | pct }}</span></span></td>
+                    <td [attr.data-label]="'ANA.GOALS.VARIANCE' | translate" class="cell-num" [class.text-critical-700]="m.variance < 0" [class.text-positive-700]="m.variance > 0">{{ m.variance | money }}</td>
+                    <td [attr.data-label]="'ANA.GOALS.PROJECTED' | translate" class="cell-num text-ink-500">{{ m.projected | money }}</td>
                   </tr>
                 }
               </tbody>
-              <tfoot><tr class="font-bold"><th scope="row" class="text-start">{{ 'COMMON.TOTAL' | translate }}</th><td class="cell-num">{{ t.yearTarget | money }}</td><td class="cell-num">{{ t.yearActual | money }}</td><td colspan="3"></td></tr></tfoot>
+              <tfoot><tr class="font-bold"><th scope="row" class="text-start">{{ 'COMMON.TOTAL' | translate }}</th><td [attr.data-label]="'ANA.GOALS.TARGET_COL' | translate" class="cell-num">{{ t.yearTarget | money }}</td><td [attr.data-label]="'ANA.GOALS.ACTUAL' | translate" class="cell-num">{{ t.yearActual | money }}</td><td colspan="3"></td></tr></tfoot>
             </table>
           </div>
         </section>

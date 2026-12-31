@@ -99,10 +99,10 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
         </button>
         <!-- The sorts without a column of their own (code, age, progress, last visit) stay here; the
              column headers sort too, and both show the same choice. The direction says what it does. -->
-        <div class="flex items-center gap-2 text-sm text-ink-600 lg:ms-auto">
-          <label class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-sm text-ink-600 lg:ms-auto lg:flex-nowrap">
+          <label class="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap lg:flex-none lg:whitespace-normal">
             {{ 'PAT.SORT' | translate }}
-            <select class="select w-auto" [ngModel]="sort()" (ngModelChange)="sortBy($event, false)">
+            <select class="select w-auto min-w-0 flex-1 lg:flex-none" [ngModel]="sort()" (ngModelChange)="sortBy($event, false)">
               @for (s of sorts; track s) { <option [value]="s">{{ 'PAT.SORTS.' + s | translate }}</option> }
             </select>
           </label>
@@ -141,7 +141,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
       <!-- Table -->
       <div class="table-wrap table-plain" [attr.aria-busy]="directory.loading()">
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-cards">
             <thead>
               <tr>
                 <ng-template #sortHead let-key let-label="label">
@@ -300,7 +300,10 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
   `,
   styles: [`
     /* The search says all of what it searches, with its icon inside the field. */
-    .patient-search { flex: 1 1 24rem; min-width: min(100%, 20rem); }
+    .patient-search { min-width: min(100%, 20rem); }
+    /* Beside the filters it grows from 24rem. Above them (a column) that basis would be its height. */
+    @media (min-width: 1024px) { .patient-search { flex: 1 1 24rem; } }
+    @media (max-width: 1023.98px) { .patient-search { flex: none; } }
     .row-above { position: relative; z-index: 1; }
     .table-plain { background: transparent; box-shadow: none; border-radius: 0; }
     .data-table tbody tr.is-selected td { background: var(--surface-raised); }
@@ -319,35 +322,6 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
     .sort-dir { gap: .375rem; white-space: nowrap; }
     .kpi-label { margin-top: 0.125rem; font-size: var(--text-2xs); color: var(--text-muted); }
     .kpi-value { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
-    /* Below the table breakpoint each row becomes a card. Header cells are
-       hidden, so each value carries its own label via data-label. */
-    @media (max-width: 767px) {
-      .table-wrap { border: 0; box-shadow: none; background: transparent; }
-      .data-table thead { display: none; }
-      .data-table tbody tr {
-        display: block;
-        margin-bottom: var(--space-3);
-        padding: var(--space-3);
-        background: var(--surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-sm);
-      }
-      .data-table tbody tr:hover { box-shadow: var(--shadow-md); }
-      .data-table tbody td { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-1) 0; border: 0; }
-      .data-table tbody td[data-label] { justify-content: space-between; }
-      .data-table tbody td[data-label]::before {
-        content: attr(data-label);
-        font-size: var(--text-2xs);
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-      }
-      .data-table tbody td:first-child { padding-bottom: var(--space-2); }
-      .data-table tbody td:first-child::before { display: none; }
-      .cell-actions { justify-content: flex-end; }
-    }
   `],
 })
 export class PatientListComponent {

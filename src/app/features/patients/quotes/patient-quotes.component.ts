@@ -40,7 +40,7 @@ const PILL: Record<QuoteState, string> = {
       </div>
 
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'QUOTE.COL.NUMBER' | translate }}</th>
             <th scope="col">{{ 'QUOTE.COL.DATE' | translate }}</th>
@@ -58,10 +58,10 @@ const PILL: Record<QuoteState, string> = {
                   <span class="font-bold text-ink-900 ltr-data">{{ q.quoteNumber }}</span>
                   @if (q.title) { <span class="block text-xs text-ink-500">{{ q.title }}</span> }
                 </td>
-                <td>{{ q.issueDate | appDate }}</td>
-                <td>{{ q.validUntil | appDate }}</td>
-                <td><span class="pill" [class]="'pill ' + pill(q)">{{ 'QUOTE.STATUS.' + state(q) | translate }}</span></td>
-                <td>
+                <td [attr.data-label]="'QUOTE.COL.DATE' | translate">{{ q.issueDate | appDate }}</td>
+                <td [attr.data-label]="'QUOTE.COL.VALID' | translate">{{ q.validUntil | appDate }}</td>
+                <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + pill(q)">{{ 'QUOTE.STATUS.' + state(q) | translate }}</span></td>
+                <td [attr.data-label]="'QUOTE.PRIVATE' | translate">
                   @if (q.canSetPrivate && canWrite()) {
                     <button type="button" role="switch" class="private-switch" [attr.aria-checked]="q.privateToAuthor" [disabled]="busy()"
                             [attr.aria-label]="('QUOTE.PRIVATE' | translate) + ' ' + q.quoteNumber" [attr.title]="'QUOTE.PRIVATE_HINT' | translate"
@@ -73,13 +73,13 @@ const PILL: Record<QuoteState, string> = {
                     <span class="text-ink-500">{{ (q.privateToAuthor ? 'COMMON.YES' : 'COMMON.NO') | translate }}</span>
                   }
                 </td>
-                <td class="cell-num">
+                <td [attr.data-label]="'QUOTE.COL.TOTAL' | translate" class="cell-num">
                   {{ q.total | money }}
                   @if (q.status === 'ACCEPTED' && q.acceptedTotal !== q.total) {
                     <span class="block text-xs text-ink-500">{{ 'QUOTE.ACCEPTED_PART' | translate: { amount: money(q.acceptedTotal) } }}</span>
                   }
                 </td>
-                <td class="cell-num">{{ q.status === 'ACCEPTED' ? (q.invoicedTotal | money) : '—' }}</td>
+                <td [attr.data-label]="'QUOTE.COL.INVOICED' | translate" class="cell-num">{{ q.status === 'ACCEPTED' ? (q.invoicedTotal | money) : '—' }}</td>
                 <td class="cell-actions">
                   <div class="flex flex-wrap justify-end gap-1">
                     <button type="button" class="btn btn-ghost btn-sm" (click)="print(q)" [disabled]="busy()" [attr.aria-label]="('QUOTE.PRINT' | translate) + ' ' + q.quoteNumber">

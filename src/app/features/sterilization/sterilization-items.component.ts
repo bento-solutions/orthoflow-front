@@ -63,8 +63,10 @@ const blankItem = (): ItemForm => ({ code: '', name: '', kind: 'INSTRUMENT', ser
       </span>
     </div>
 
+    <!-- The headings, and the box that ticks every row with them, are not on a phone's cards. -->
+    <div class="mb-2 px-1 md:hidden"><label class="flex items-center gap-2 text-sm font-semibold text-ink-700"><input type="checkbox" [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /> {{ 'REC.SELECT_ALL' | translate }}</label></div>
     <div class="table-wrap" [attr.aria-busy]="items.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col" class="w-8"><input type="checkbox" [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" [attr.aria-label]="'REC.SELECT_ALL' | translate" /></th>
           <th scope="col">{{ 'STER.ITEMS.CODE' | translate }}</th><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col">{{ 'STER.ITEMS.KIND' | translate }}</th>
@@ -73,15 +75,15 @@ const blankItem = (): ItemForm => ({ code: '', name: '', kind: 'INSTRUMENT', ser
         <tbody>
           @for (i of items.data(); track i.id) {
             <tr [class.opacity-60]="!i.active">
-              <td><input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id, $any($event.target).checked)" [attr.aria-label]="('STER.ITEMS.SELECT' | translate) + ' ' + i.code" /></td>
-              <td class="mono font-semibold">{{ i.code }}</td>
-              <td>{{ i.name }}@if (i.serialNumber) { <span class="block text-xs text-ink-500">{{ i.serialNumber }}</span> }</td>
-              <td>{{ 'STER.KINDS.' + i.kind | translate }}</td>
-              <td><span class="pill" [class]="'pill ' + tone(i.state)">{{ 'STER.STATES.' + i.state | translate }}</span>
+              <td class="cell-lead"><input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id, $any($event.target).checked)" [attr.aria-label]="('STER.ITEMS.SELECT' | translate) + ' ' + i.code" /></td>
+              <td class="mono font-semibold cell-title">{{ i.code }}</td>
+              <td [attr.data-label]="'COMMON.NAME' | translate">{{ i.name }}@if (i.serialNumber) { <span class="block text-xs text-ink-500">{{ i.serialNumber }}</span> }</td>
+              <td [attr.data-label]="'STER.ITEMS.KIND' | translate">{{ 'STER.KINDS.' + i.kind | translate }}</td>
+              <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + tone(i.state)">{{ 'STER.STATES.' + i.state | translate }}</span>
                 @if (!i.active) { <span class="ms-1 pill pill-idle pill-nodot">{{ 'STER.ITEMS.RETIRED' | translate }}</span> }
                 @if (i.lubricationDue) { <span class="ms-1 pill pill-attention pill-nodot">{{ 'STER.ITEMS.LUBRICATE' | translate }}</span> }
                 <span class="block text-xs text-ink-500">{{ i.stateChangedAt | appDate:'datetime' }}</span></td>
-              <td>{{ i.lastUsedAt ? (i.lastUsedAt | appDate:'datetime') : '—' }}</td>
+              <td [attr.data-label]="'STER.ITEMS.LAST_USED' | translate">{{ i.lastUsedAt ? (i.lastUsedAt | appDate:'datetime') : '—' }}</td>
               <td class="cell-actions">
                 <span class="inline-flex flex-wrap items-center justify-end gap-1">
                   <button type="button" class="btn btn-ghost btn-sm" (click)="openHistory(i)">{{ 'STER.ITEMS.HISTORY' | translate }}</button>

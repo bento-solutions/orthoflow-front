@@ -52,7 +52,7 @@ export function formatWeekdays(days: Iterable<number>): string | undefined {
         <button type="button" class="btn btn-primary btn-sm" (click)="openAdd()"><app-icon name="plus" [size]="15" /> {{ 'FD.LIST.ADD' | translate }}</button>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'FD.LIST.URGENCY' | translate }}</th><th scope="col">{{ 'COMMON.PATIENT' | translate }}</th><th scope="col">{{ 'COMMON.TYPE' | translate }}</th>
             <th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col">{{ 'FD.LIST.PREFERENCES' | translate }}</th><th scope="col" class="cell-actions">{{ 'COMMON.ACTIONS' | translate }}</th>
@@ -60,11 +60,11 @@ export function formatWeekdays(days: Iterable<number>): string | undefined {
           <tbody>
             @for (e of entries.data(); track e.id) {
               <tr>
-                <td><span class="pill" [class]="'pill ' + pill(e.urgency)">{{ 'FD.LIST.URGENCIES.' + e.urgency | translate }}</span></td>
-                <td class="font-semibold">{{ e.patientName }}<span class="block text-xs font-normal text-ink-500"><span class="ltr-data">{{ e.patientPhone }}</span></span></td>
-                <td><span class="me-1 inline-block h-2.5 w-2.5 rounded-full" [style.background]="e.typeColor || '#64748b'" aria-hidden="true"></span>{{ e.typeName || '—' }} · {{ e.durationMinutes }} min</td>
-                <td>{{ e.practitionerName || '—' }}</td>
-                <td class="text-sm">{{ preferences(e) }}@if (e.notes) { <span class="block text-xs text-ink-500">{{ e.notes }}</span> }</td>
+                <td [attr.data-label]="'FD.LIST.URGENCY' | translate"><span class="pill" [class]="'pill ' + pill(e.urgency)">{{ 'FD.LIST.URGENCIES.' + e.urgency | translate }}</span></td>
+                <td class="font-semibold cell-title">{{ e.patientName }}<span class="block text-xs font-normal text-ink-500"><span class="ltr-data">{{ e.patientPhone }}</span></span></td>
+                <td [attr.data-label]="'COMMON.TYPE' | translate"><span class="me-1 inline-block h-2.5 w-2.5 rounded-full" [style.background]="e.typeColor || '#64748b'" aria-hidden="true"></span>{{ e.typeName || '—' }} · {{ e.durationMinutes }} min</td>
+                <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">{{ e.practitionerName || '—' }}</td>
+                <td [attr.data-label]="'FD.LIST.PREFERENCES' | translate" class="text-sm">{{ preferences(e) }}@if (e.notes) { <span class="block text-xs text-ink-500">{{ e.notes }}</span> }</td>
                 <td class="cell-actions">
                   <button type="button" class="btn btn-secondary btn-sm" (click)="openSchedule(e)">{{ 'FD.LIST.SCHEDULE' | translate }}</button>
                   <button type="button" class="btn btn-ghost btn-icon" (click)="remove(e)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + e.patientName"><app-icon name="trash" [size]="16" /></button>

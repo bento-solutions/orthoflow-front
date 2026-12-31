@@ -29,7 +29,7 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
   template: `
     <div class="mb-4 flex justify-end"><button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-primary btn-sm" (click)="openNew()"><app-icon name="plus" [size]="15" /> {{ 'RETRO.ADV.NEW' | translate }}</button></div>
     <div class="table-wrap" [attr.aria-busy]="advances.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">{{ 'ACC.COL.DATE' | translate }}</th><th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.COL.AMOUNT' | translate }}</th>
           <th scope="col" class="cell-num">{{ 'RETRO.ADV.OUTSTANDING' | translate }}</th><th scope="col">{{ 'ACC.COL.METHOD' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -37,11 +37,11 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
         <tbody>
           @for (a of advances.data(); track a.id) {
             <tr>
-              <td>{{ a.advanceDate | appDate }}</td>
-              <td class="font-semibold">{{ a.practitionerName }}@if (a.notes) { <span class="block text-xs font-normal text-ink-500">{{ a.notes }}</span> }</td>
-              <td class="cell-num">{{ a.amount | money }}</td>
-              <td class="cell-num font-semibold" [class.text-ink-500]="a.outstanding === 0">{{ a.outstanding | money }}</td>
-              <td>{{ methodLabel(a.method) | translate }}</td>
+              <td [attr.data-label]="'ACC.COL.DATE' | translate">{{ a.advanceDate | appDate }}</td>
+              <td class="font-semibold cell-title">{{ a.practitionerName }}@if (a.notes) { <span class="block text-xs font-normal text-ink-500">{{ a.notes }}</span> }</td>
+              <td [attr.data-label]="'ACC.COL.AMOUNT' | translate" class="cell-num">{{ a.amount | money }}</td>
+              <td [attr.data-label]="'RETRO.ADV.OUTSTANDING' | translate" class="cell-num font-semibold" [class.text-ink-500]="a.outstanding === 0">{{ a.outstanding | money }}</td>
+              <td [attr.data-label]="'ACC.COL.METHOD' | translate">{{ methodLabel(a.method) | translate }}</td>
               <td class="cell-actions">
                 @if (a.outstanding === a.amount) {
                   <button *appCan="'RETROCESSION_MANAGE'" type="button" class="btn btn-ghost btn-icon" (click)="remove(a)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + a.practitionerName"><app-icon name="trash" [size]="16" /></button>

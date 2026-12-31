@@ -80,16 +80,16 @@ interface NamedForm {
           <button type="button" class="btn btn-primary btn-sm" (click)="openType(null)"><app-icon name="plus" [size]="15" /> {{ 'SET.AGENDA.NEW_TYPE' | translate }}</button>
         </div>
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-cards">
             <thead><tr><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col" class="cell-num">{{ 'SET.AGENDA.DURATION' | translate }}</th><th scope="col">{{ 'SET.AGENDA.GROUP' | translate }}</th><th scope="col">{{ 'SET.AGENDA.ONLINE' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
             <tbody>
               @for (t of types.data(); track t.id) {
                 <tr [class.opacity-60]="!t.active">
                   <td class="font-semibold"><span class="me-2 inline-block h-3 w-3 rounded-full align-middle" [style.background]="t.color" aria-hidden="true"></span>{{ name(t) }}<span class="block text-xs font-normal text-ink-500 mono">{{ t.code }}</span></td>
-                  <td class="cell-num">{{ t.defaultDurationMinutes }} min</td>
-                  <td>{{ 'SET.AGENDA.GROUPS.' + t.specialtyGroup | translate }}</td>
-                  <td>{{ (t.bookableOnline ? 'COMMON.YES' : 'COMMON.NO') | translate }}</td>
-                  <td>{{ (t.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</td>
+                  <td [attr.data-label]="'SET.AGENDA.DURATION' | translate" class="cell-num">{{ t.defaultDurationMinutes }} min</td>
+                  <td [attr.data-label]="'SET.AGENDA.GROUP' | translate">{{ 'SET.AGENDA.GROUPS.' + t.specialtyGroup | translate }}</td>
+                  <td [attr.data-label]="'SET.AGENDA.ONLINE' | translate">{{ (t.bookableOnline ? 'COMMON.YES' : 'COMMON.NO') | translate }}</td>
+                  <td [attr.data-label]="'COMMON.STATUS' | translate">{{ (t.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</td>
                   <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="openType(t)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + name(t)"><app-icon name="edit" [size]="16" /></button></td>
                 </tr>
               } @empty { @if (types.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> } }

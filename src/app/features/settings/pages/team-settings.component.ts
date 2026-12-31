@@ -45,7 +45,7 @@ const EMPTY: Form = { displayName: '', specialty: 'ORTHODONTICS', color: '#2563e
       </div>
       <div class="table-wrap">
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-cards">
             <thead>
               <tr>
                 <th scope="col" class="w-10"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -60,12 +60,12 @@ const EMPTY: Form = { displayName: '', specialty: 'ORTHODONTICS', color: '#2563e
             <tbody>
               @for (p of team.data(); track p.id; let i = $index; let last = $last) {
                 <tr>
-                  <td><span class="inline-block h-3 w-3 rounded-full" [style.background]="p.color" aria-hidden="true"></span></td>
-                  <td class="font-semibold">{{ p.displayName }}</td>
-                  <td>{{ 'SET.TEAM.SPEC.' + p.specialty | translate }}</td>
-                  <td class="mono">{{ p.inpe || '—' }}</td>
-                  <td>{{ loginOf(p) }}</td>
-                  <td><span class="pill" [class.pill-done]="p.active" [class.pill-idle]="!p.active">{{ (p.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</span></td>
+                  <td class="cell-lead"><span class="inline-block h-3 w-3 rounded-full" [style.background]="p.color" aria-hidden="true"></span></td>
+                  <td class="font-semibold cell-title">{{ p.displayName }}</td>
+                  <td [attr.data-label]="'SET.TEAM.SPECIALTY' | translate">{{ 'SET.TEAM.SPEC.' + p.specialty | translate }}</td>
+                  <td data-label="INPE" class="mono">{{ p.inpe || '—' }}</td>
+                  <td [attr.data-label]="'SET.TEAM.LOGIN' | translate">{{ loginOf(p) }}</td>
+                  <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class.pill-done]="p.active" [class.pill-idle]="!p.active">{{ (p.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</span></td>
                   <td class="cell-actions">
                     <button type="button" class="btn btn-ghost btn-icon" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="('SET.TEAM.MOVE_UP' | translate) + ' ' + p.displayName">
                       <app-icon name="chevron-up" [size]="16" />
@@ -98,14 +98,14 @@ const EMPTY: Form = { displayName: '', specialty: 'ORTHODONTICS', color: '#2563e
         </div>
         <div class="table-wrap">
           <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr><th scope="col">{{ 'SET.TEAM.UNMATCHED_NAME' | translate }}</th><th scope="col" class="cell-num">{{ 'SET.TEAM.UNMATCHED_ROWS' | translate }}</th><th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
               <tbody>
                 @for (u of unmatched(); track u.doctorName) {
                   <tr>
                     <td class="font-semibold">{{ u.doctorName }}</td>
-                    <td class="cell-num">{{ u.rowCount }}</td>
-                    <td>
+                    <td [attr.data-label]="'SET.TEAM.UNMATCHED_ROWS' | translate" class="cell-num">{{ u.rowCount }}</td>
+                    <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">
                       <select class="select" [ngModel]="choice()[u.doctorName] ?? ''" (ngModelChange)="choose(u.doctorName, $event)" [attr.aria-label]="'COMMON.PRACTITIONER' | translate">
                         <option value="">—</option>
                         @for (p of team.data(); track p.id) { <option [value]="p.id">{{ p.displayName }}</option> }

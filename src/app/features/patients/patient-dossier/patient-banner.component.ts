@@ -223,11 +223,13 @@ export interface PatientState {
       .pb { padding: .75rem 1rem; }
       .pb-row { flex-wrap: wrap; }
       :host(:not(.is-compact)) .pb-actions { width: 100%; }
-      :host(:not(.is-compact)) .pb-actions app-consultation-menu { flex: 1; }
+      :host(:not(.is-compact)) .pb-actions app-consultation-menu { flex: 1; min-width: 0; }
       .pb-facts > div { flex: 1 1 40%; }
+      .pb-facts dd { white-space: normal; }
       .pb-facts > div + div { border-inline-start: 0; }
       :host(.is-compact) .pb-alerts-inline { display: none; }
     }
+    @media (max-width: 359.98px) { .pb-facts > div { padding-inline: .625rem; } .pb-facts dd { font-size: var(--text-base); } }
   `],
 })
 export class PatientBannerComponent {

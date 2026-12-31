@@ -54,7 +54,7 @@ export function marginPercent(revenue: number, margin: number): number {
         <section class="card"><div class="card-head"><h2 class="card-title">{{ 'ANA.PROC.BY_DOCTOR' | translate }}</h2></div><div class="p-4"><app-breakdown [rows]="doctorRows()" /></div></section>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'ANA.PROC.TREATMENT' | translate }}</th><th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th>
             <th scope="col" class="cell-num">{{ 'ANA.PROC.SESSIONS' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.PROC.REVENUE' | translate }}</th>
@@ -64,9 +64,9 @@ export function marginPercent(revenue: number, margin: number): number {
             @for (r of d.rows; track $index) {
               <tr>
                 <td class="font-semibold">{{ r.treatmentName }}@if (r.category) { <span class="block text-xs font-normal text-ink-500">{{ r.category }}</span> }</td>
-                <td>{{ r.practitionerName || '—' }}</td>
-                <td class="cell-num">{{ r.sessions | num: 0 }}</td><td class="cell-num">{{ r.revenue | money }}</td><td class="cell-num">{{ r.materialCost | money }}</td>
-                <td class="cell-num font-semibold" [class.text-critical-700]="r.grossMargin < 0">{{ r.grossMargin | money }}</td><td class="cell-num">{{ r.marginPercent | pct }}</td>
+                <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">{{ r.practitionerName || '—' }}</td>
+                <td [attr.data-label]="'ANA.PROC.SESSIONS' | translate" class="cell-num">{{ r.sessions | num: 0 }}</td><td [attr.data-label]="'ANA.PROC.REVENUE' | translate" class="cell-num">{{ r.revenue | money }}</td><td [attr.data-label]="'ANA.PROC.COST' | translate" class="cell-num">{{ r.materialCost | money }}</td>
+                <td [attr.data-label]="'ANA.PROC.MARGIN' | translate" class="cell-num font-semibold" [class.text-critical-700]="r.grossMargin < 0">{{ r.grossMargin | money }}</td><td [attr.data-label]="('ANA.PROC.MARGIN' | translate) + ' %'" class="cell-num">{{ r.marginPercent | pct }}</td>
               </tr>
             } @empty { <tr><td colspan="7" class="py-8 text-center text-ink-500">{{ 'ANA.PROC.EMPTY' | translate }}</td></tr> }
           </tbody>

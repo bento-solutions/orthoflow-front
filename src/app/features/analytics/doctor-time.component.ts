@@ -44,7 +44,7 @@ export function usableShare(quality: { considered: number; valid: number }): num
           <section class="card mb-5">
             <div class="card-head"><h2 class="card-title">{{ block.title | translate }}</h2></div>
             <div class="table-scroll">
-              <table class="data-table">
+              <table class="data-table table-cards">
                 <thead><tr>
                   <th scope="col">{{ block.firstColumn | translate }}</th>
                   <th scope="col" class="cell-num">{{ 'ANA.TIME.APPOINTMENTS' | translate }}</th><th scope="col" class="cell-num">{{ 'ANA.TIME.ACTIVE' | translate }}</th>
@@ -55,9 +55,9 @@ export function usableShare(quality: { considered: number; valid: number }): num
                   @for (r of block.rows; track $index) {
                     <tr>
                       <td class="font-semibold">{{ block.key === 'doctor' ? r.practitionerName : (r.appointmentType || '—') }}@if (block.key === 'procedure' && r.practitionerName) { <span class="block text-xs font-normal text-ink-500">{{ r.practitionerName }}</span> }</td>
-                      <td class="cell-num">{{ r.appointments | num: 0 }}</td><td class="cell-num">{{ minutes(r.activeMinutes) }}</td>
-                      <td class="cell-num">{{ minutes(r.averageMinutes) }}</td><td class="cell-num">{{ minutes(r.medianMinutes) }}</td>
-                      <td class="cell-num">{{ minutes(r.plannedAverageMinutes) }}</td><td class="cell-num">{{ minutes(r.averageWaitMinutes) }}</td>
+                      <td [attr.data-label]="'ANA.TIME.APPOINTMENTS' | translate" class="cell-num">{{ r.appointments | num: 0 }}</td><td [attr.data-label]="'ANA.TIME.ACTIVE' | translate" class="cell-num">{{ minutes(r.activeMinutes) }}</td>
+                      <td [attr.data-label]="'ANA.TIME.AVERAGE' | translate" class="cell-num">{{ minutes(r.averageMinutes) }}</td><td [attr.data-label]="'ANA.TIME.MEDIAN' | translate" class="cell-num">{{ minutes(r.medianMinutes) }}</td>
+                      <td [attr.data-label]="'ANA.TIME.PLANNED' | translate" class="cell-num">{{ minutes(r.plannedAverageMinutes) }}</td><td [attr.data-label]="'ANA.TIME.WAIT' | translate" class="cell-num">{{ minutes(r.averageWaitMinutes) }}</td>
                     </tr>
                   } @empty { <tr><td colspan="7" class="py-6 text-center text-ink-500">{{ 'ANA.TIME.EMPTY' | translate }}</td></tr> }
                 </tbody>

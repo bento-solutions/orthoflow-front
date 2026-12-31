@@ -153,7 +153,7 @@ const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 
       </div>
 
       <div class="table-wrap" [attr.aria-busy]="orders.loading()"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'COMMON.PATIENT' | translate }}</th><th scope="col">{{ 'LAB.ITEM' | translate }}</th><th scope="col">{{ 'LAB.LAB' | translate }}</th>
             <th scope="col">{{ 'LAB.DUE' | translate }}</th><th scope="col">{{ 'LAB.FITTING' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
@@ -165,15 +165,15 @@ const blankOrder = (): OrderForm => ({ labId: '', practitionerId: '', itemType: 
                 <td><a class="font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', o.patientId]">{{ o.patientName }}</a>
                   @if (o.urgent) { <span class="pill pill-critical pill-nodot ms-2">{{ 'LAB.URGENT' | translate }}</span> }
                   @if (o.practitionerName) { <span class="block text-xs text-ink-500">{{ o.practitionerName }}</span> }</td>
-                <td>{{ 'LAB.ITEMS.' + o.itemType | translate }}@if (o.description) { <span class="block text-xs text-ink-500">{{ o.description }}</span> }
+                <td [attr.data-label]="'LAB.ITEM' | translate">{{ 'LAB.ITEMS.' + o.itemType | translate }}@if (o.description) { <span class="block text-xs text-ink-500">{{ o.description }}</span> }
                   @if (o.cost) { <span class="block text-xs text-ink-500">{{ o.cost | money }}</span> }</td>
-                <td>{{ o.labName }}</td>
-                <td>{{ o.dueDate ? (o.dueDate | appDate) : '—' }}
+                <td [attr.data-label]="'LAB.LAB' | translate">{{ o.labName }}</td>
+                <td [attr.data-label]="'LAB.DUE' | translate">{{ o.dueDate ? (o.dueDate | appDate) : '—' }}
                   @if (o.warnings.includes('OVERDUE')) { <span class="block"><span class="pill pill-critical pill-nodot">{{ 'LAB.WARNINGS.OVERDUE' | translate }}</span></span> }</td>
-                <td>{{ o.fittingAt ? (o.fittingAt | appDate:'datetime') : '—' }}
+                <td [attr.data-label]="'LAB.FITTING' | translate">{{ o.fittingAt ? (o.fittingAt | appDate:'datetime') : '—' }}
                   @if (o.warnings.includes('FITTING_BEFORE_DUE')) { <span class="block"><span class="pill pill-attention pill-nodot">{{ 'LAB.WARNINGS.FITTING_BEFORE_DUE' | translate }}</span></span> }
                   @if (o.warnings.includes('NOT_RECEIVED_BEFORE_FITTING')) { <span class="block"><span class="pill pill-attention pill-nodot">{{ 'LAB.WARNINGS.NOT_RECEIVED_BEFORE_FITTING' | translate }}</span></span> }</td>
-                <td><span class="pill" [class]="'pill ' + tone(o.status)">{{ 'LAB.STATUSES.' + o.status | translate }}</span></td>
+                <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + tone(o.status)">{{ 'LAB.STATUSES.' + o.status | translate }}</span></td>
                 <td class="cell-actions">
                   <span class="inline-flex flex-wrap justify-end gap-1">
                     @for (n of next(o); track n) { <button type="button" class="btn btn-secondary btn-sm" (click)="openMove(o, n)">{{ 'LAB.MOVE.' + n | translate }}</button> }

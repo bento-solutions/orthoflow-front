@@ -59,7 +59,7 @@ export function statusTone(status: MessageLog['status']): string {
     </div>
 
     <div class="table-wrap" [attr.aria-busy]="logs.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">{{ 'COM.LOGS.WHEN' | translate }}</th><th scope="col">{{ 'COM.LOGS.CHANNEL' | translate }}</th><th scope="col">{{ 'COM.LOGS.PURPOSE' | translate }}</th>
           <th scope="col">{{ 'COM.LOGS.RECIPIENT' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -68,12 +68,12 @@ export function statusTone(status: MessageLog['status']): string {
           @for (m of rows(); track m.id) {
             <tr>
               <td class="whitespace-nowrap">{{ m.createdAt | appDate:'datetime' }}</td>
-              <td>{{ 'COM.CHANNELS.' + m.channel | translate }}</td>
-              <td>{{ 'COM.PURPOSES.' + m.purpose | translate }}
+              <td [attr.data-label]="'COM.LOGS.CHANNEL' | translate">{{ 'COM.CHANNELS.' + m.channel | translate }}</td>
+              <td [attr.data-label]="'COM.LOGS.PURPOSE' | translate">{{ 'COM.PURPOSES.' + m.purpose | translate }}
                 @if (m.bodyPurged) { <span class="block text-xs text-ink-500">{{ 'COM.LOGS.PURGED' | translate }}</span> }
                 @else if (m.body) { <details class="text-xs text-ink-600"><summary class="cursor-pointer">{{ m.subject || ('COM.LOGS.SHOW' | translate) }}</summary><p class="mt-1 max-w-md whitespace-pre-line">{{ m.body }}</p></details> }</td>
-              <td>@if (m.patientId) { <a class="text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', m.patientId]">{{ m.recipient }}</a> } @else { {{ m.recipient }} }</td>
-              <td>
+              <td [attr.data-label]="'COM.LOGS.RECIPIENT' | translate">@if (m.patientId) { <a class="text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', m.patientId]">{{ m.recipient }}</a> } @else { {{ m.recipient }} }</td>
+              <td [attr.data-label]="'COMMON.STATUS' | translate">
                 <span class="pill" [class]="'pill ' + tone(m.status)">{{ 'COM.STATUSES.' + m.status | translate }}</span>
                 @if (m.status === 'FAILED' && m.lastError) { <span class="block max-w-xs truncate text-xs text-critical-700" [title]="m.lastError">{{ m.lastError }}</span> }
                 @if (m.attempts > 1) { <span class="block text-xs text-ink-500">{{ 'COM.LOGS.ATTEMPTS' | translate: { count: m.attempts } }}</span> }

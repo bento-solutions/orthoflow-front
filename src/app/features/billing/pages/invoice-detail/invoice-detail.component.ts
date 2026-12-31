@@ -96,7 +96,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
               <div class="card-header">
                 <h3>{{ 'BILLING.FORM.LINES' | translate }}</h3>
               </div>
-              <table class="items-table">
+              <table class="items-table table-cards">
                 <thead>
                   <tr>
                     <th scope="col">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</th>
@@ -110,10 +110,10 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                   @for (line of inv.lines; track $index) {
                     <tr>
                       <td>{{ line.label }}</td>
-                      <td class="text-end">{{ line.quantity }}</td>
-                      <td class="text-end">{{ line.unitPrice | money:inv.currency }}</td>
-                      <td class="text-end">{{ line.discountPct }}%</td>
-                      <td class="text-end font-bold">{{ line.lineTotal | money:inv.currency }}</td>
+                      <td class="text-end" [attr.data-label]="'BILLING.FORM.QTY' | translate">{{ line.quantity }}</td>
+                      <td class="text-end" [attr.data-label]="'BILLING.FORM.UNIT_PRICE' | translate">{{ line.unitPrice | money:inv.currency }}</td>
+                      <td class="text-end" [attr.data-label]="'BILLING.FORM.DISCOUNT' | translate">{{ line.discountPct }}%</td>
+                      <td class="text-end font-bold" [attr.data-label]="'COMMON.TOTAL' | translate">{{ line.lineTotal | money:inv.currency }}</td>
                     </tr>
                   }
                 </tbody>
@@ -143,7 +143,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 <div class="card-header">
                   <h3>{{ 'BILLING.PAYMENT_TERMS.SCHEDULE' | translate }}</h3>
                 </div>
-                <table class="items-table">
+                <table class="items-table table-cards">
                   <thead>
                     <tr>
                       <th scope="col">{{ 'BILLING.PAYMENT_TERMS.DEADLINE' | translate }}</th>
@@ -156,14 +156,14 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                     @for (part of inv.paymentPlan!.instalments!; track part.id) {
                       <tr>
                         <td class="font-bold">{{ part.dueDate | appDate }}</td>
-                        <td>
+                        <td [attr.data-label]="'BILLING.FORM.DESCRIPTION' | translate"><span>
                           {{ 'BILLING.PAYMENT_TERMS.PART' | translate: { n: $index + 1, count: inv.paymentPlan!.instalments!.length } }}
                           @if (part.status === 'PENDING' && (part.paidAmount ?? 0) > 0) {
                             <span class="part-paid">· {{ 'BILLING.PAYMENT_TERMS.PAID_SO_FAR' | translate: { amount: (part.paidAmount | money:inv.currency) } }}</span>
                           }
-                        </td>
-                        <td class="text-end">{{ part.amount | money:inv.currency }}</td>
-                        <td class="text-end">
+                        </span></td>
+                        <td class="text-end" [attr.data-label]="'COMMON.AMOUNT' | translate">{{ part.amount | money:inv.currency }}</td>
+                        <td class="text-end" [attr.data-label]="'COMMON.STATUS' | translate">
                           <span class="part-status" [class]="'part-status ' + partState(part)">{{ 'BILLING.PAYMENT_TERMS.STATUS_' + partState(part) | translate }}</span>
                         </td>
                       </tr>
@@ -527,8 +527,25 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     .mt-4 { margin-top: 1rem; }
 
     @media (max-width: 992px) {
-      .detail-grid { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: minmax(0, 1fr); }
     }
+    /* A phone: the page's own margins are enough, and nothing keeps a width of its own. */
+    @media (max-width: 767.98px) {
+      .invoice-detail-container { padding: 0; }
+      .page-header { flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+      .header-actions { flex-wrap: wrap; margin-inline-start: auto; }
+      .detail-grid { gap: 0; }
+      /* What is still owed, and the button that takes a payment, come before the detail. */
+      .sidebar { order: -1; width: 100%; }
+      .invoice-card { margin-bottom: 1rem; }
+      .card-header { padding: 1rem; }
+      .card-body, .totals-section, .balance-card { padding: 1rem; }
+      .info-grid { gap: 1rem; }
+      .info-group { min-width: 0; overflow-wrap: anywhere; }
+      .total-row { width: 100%; }
+      .items-table td { padding: 0.1875rem 0; border-bottom: 0; }
+    }
+    @media (max-width: 359.98px) { .info-grid { grid-template-columns: minmax(0, 1fr); } }
   `]
 })
 export class InvoiceDetailComponent implements OnInit {

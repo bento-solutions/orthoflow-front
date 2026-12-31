@@ -31,8 +31,8 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
                 @if (p.invitedPatientId) { <span class="pill pill-active pill-nodot ms-2">{{ 'INT.REG.INVITED' | translate }}</span> }</p>
               <p class="text-xs text-ink-500">{{ 'INT.BOOK.RECEIVED' | translate: { at: (p.createdAt | appDate:'datetime') } }}</p>
             </div>
-            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
-              @for (row of details(p); track row[0]) { <dt class="text-ink-500">{{ row[0] | translate }}</dt><dd class="text-ink-900">{{ row[1] }}</dd> }
+            <dl class="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
+              @for (row of details(p); track row[0]) { <dt class="text-ink-500">{{ row[0] | translate }}</dt><dd class="min-w-0 text-ink-900 [overflow-wrap:anywhere]">{{ row[1] }}</dd> }
             </dl>
           </div>
           @if (p.possibleDuplicates.length) {

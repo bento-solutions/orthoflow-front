@@ -128,7 +128,7 @@ const timeOf = (iso: string | undefined) => {
               <span class="icon-circle text-critical-700"><app-icon name="alert-triangle" [size]="15" /></span>
               <span class="min-w-0 flex-1 leading-tight">
                 <span class="caption block">{{ 'DASH.BRIEF.OVERDUE' | translate }}</span>
-                <span class="flex min-w-0 items-center gap-x-4 overflow-hidden">
+                <span class="flex min-w-0 items-center gap-x-4 overflow-hidden max-sm:flex-wrap">
                   @for (inv of overdueTop(); track inv.id) {
                     <a [routerLink]="['/billing/invoices', inv.id]" class="min-w-0 truncate text-md no-underline">
                       <span class="font-semibold tabular-nums text-critical-700">{{ inv.amount | money }}</span>
@@ -146,7 +146,7 @@ const timeOf = (iso: string | undefined) => {
               <span class="icon-circle"><app-icon name="trending-up" [size]="15" /></span>
               <span class="min-w-0 leading-tight">
                 <span class="caption block">{{ 'DASH.BRIEF.REVENUE' | translate }}</span>
-                <span class="flex items-baseline gap-2 text-md tabular-nums">
+                <span class="flex items-baseline gap-2 text-md tabular-nums max-sm:flex-wrap max-sm:gap-y-0">
                   <span class="font-semibold">{{ revenueVs()?.current | money }}</span>
                   <span class="text-ink-500">{{ 'DASH.BRIEF.VS' | translate }} {{ revenueVs()?.previous | money }}</span>
                   @if (revenueDelta(); as d) {

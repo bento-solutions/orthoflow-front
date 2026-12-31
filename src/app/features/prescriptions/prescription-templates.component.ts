@@ -56,7 +56,7 @@ const blankLine = (): LineDraft => ({ drug: '', form: '', dci: '', posology: '' 
           <ul class="card divide-y divide-ink-100">
             @for (t of templates.data(); track t.id) {
               <li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 max-sm:basis-full">
                   <p class="font-semibold text-ink-900" [class.text-ink-500]="!t.active">
                     {{ t.name }}
                     <span class="pill pill-idle ms-1">{{ ('RX.CAT.' + t.category) | translate }}</span>
@@ -88,7 +88,7 @@ const blankLine = (): LineDraft => ({ drug: '', form: '', dci: '', posology: '' 
           @for (e of library.data(); track e.code) {
             <li class="px-4 py-3">
               <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 max-sm:basis-full">
                   <p class="font-semibold text-ink-900">{{ e.name }} <span class="pill pill-idle ms-1">{{ ('RX.CAT.' + e.category) | translate }}</span></p>
                   <p class="text-sm text-ink-600">{{ drugs(e.lines) }}</p>
                 </div>

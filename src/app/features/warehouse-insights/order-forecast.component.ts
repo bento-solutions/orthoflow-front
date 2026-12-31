@@ -56,7 +56,7 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
         </div>
 
         <div class="table-wrap"><div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-cards">
             <thead><tr>
               <th scope="col">{{ 'WH.FC.ITEM' | translate }}</th>
               <th scope="col" class="text-end">{{ 'WH.FC.ON_HAND' | translate }}</th>
@@ -74,19 +74,19 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
                     <p class="font-bold text-ink-900">{{ s.itemName }}</p>
                     <p class="mt-0.5 max-w-xl text-2xs text-ink-500">{{ rationale(s) }}</p>
                   </td>
-                  <td class="text-end tabular-nums" [class.text-caution-700]="s.onHand <= s.minimumStock">
+                  <td [attr.data-label]="'WH.FC.ON_HAND' | translate" class="text-end tabular-nums" [class.text-caution-700]="s.onHand <= s.minimumStock">
                     {{ s.onHand | num }}
                   </td>
-                  <td class="text-end tabular-nums">{{ s.forecastDemand | num }}</td>
-                  <td class="text-end tabular-nums" [class.text-ink-500]="s.seasonalFactor === 1">
+                  <td [attr.data-label]="'WH.FC.DEMAND' | translate" class="text-end tabular-nums">{{ s.forecastDemand | num }}</td>
+                  <td [attr.data-label]="'WH.FC.SEASON' | translate" class="text-end tabular-nums" [class.text-ink-500]="s.seasonalFactor === 1">
                     ×{{ s.seasonalFactor }}
                   </td>
-                  <td class="text-end tabular-nums text-ink-500">{{ s.safetyStock | num }}</td>
-                  <td class="text-end font-bold tabular-nums text-ink-900">
+                  <td [attr.data-label]="'WH.FC.SAFETY' | translate" class="text-end tabular-nums text-ink-500">{{ s.safetyStock | num }}</td>
+                  <td [attr.data-label]="'WH.FC.ORDER' | translate" class="text-end font-bold tabular-nums text-ink-900">
                     {{ s.suggestedOrder | num }} <span class="text-2xs font-normal text-ink-500">{{ unit(s.unitOfMeasure) }}</span>
                   </td>
-                  <td class="text-end tabular-nums">{{ s.estimatedCost | money }}</td>
-                  <td class="text-ink-500">{{ s.supplierName || '—' }}</td>
+                  <td [attr.data-label]="'WH.FC.COST' | translate" class="text-end tabular-nums">{{ s.estimatedCost | money }}</td>
+                  <td [attr.data-label]="'WH.FC.SUPPLIER' | translate" class="text-ink-500">{{ s.supplierName || '—' }}</td>
                 </tr>
               } @empty {
                 <tr><td colspan="8" class="py-10 text-center text-sm text-ink-500">{{ 'WH.FC.NOTHING' | translate }}</td></tr>

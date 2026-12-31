@@ -49,14 +49,14 @@ export function wear(file: Pick<KitFile, 'atLimit' | 'nearLimit'>): 'LIMIT' | 'N
             </span>
           </div>
           <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr><th scope="col">{{ 'STER.ENDO.MODEL' | translate }}</th><th scope="col" class="cell-num">{{ 'STER.ENDO.USES' | translate }}</th><th scope="col">{{ 'STER.ENDO.WEAR' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
               <tbody>
                 @for (f of k.files; track f.id) {
                   <tr>
                     <td class="font-semibold">{{ f.modelName }}</td>
-                    <td class="cell-num tabular-nums">{{ f.useCount }} / {{ f.maxUses }}</td>
-                    <td>
+                    <td [attr.data-label]="'STER.ENDO.USES' | translate" class="cell-num tabular-nums">{{ f.useCount }} / {{ f.maxUses }}</td>
+                    <td [attr.data-label]="'STER.ENDO.WEAR' | translate">
                       <span class="flex items-center gap-2"><span class="h-1.5 w-24 overflow-hidden rounded-full bg-ink-100" aria-hidden="true"><span class="block h-full rounded-full" [class.bg-critical-500]="wearOf(f) === 'LIMIT'" [class.bg-caution-500]="wearOf(f) === 'NEAR'" [class.bg-positive-500]="wearOf(f) === 'OK'" [style.width.%]="percent(f)"></span></span>
                         <span class="text-xs" [class.font-semibold]="wearOf(f) !== 'OK'" [class.text-critical-700]="wearOf(f) === 'LIMIT'" [class.text-caution-700]="wearOf(f) === 'NEAR'">{{ 'STER.ENDO.WEARS.' + wearOf(f) | translate: { remaining: f.remaining } }}</span></span>
                     </td>
@@ -100,11 +100,11 @@ export function wear(file: Pick<KitFile, 'atLimit' | 'nearLimit'>): 'LIMIT' | 'N
 
     <app-modal [open]="modelsOpen()" [title]="'STER.ENDO.MODELS' | translate" size="lg" (closed)="modelsOpen.set(false)">
       <div class="table-wrap mb-4"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col">{{ 'STER.ENDO.BRAND' | translate }}</th><th scope="col">{{ 'STER.ENDO.SIZE_TAPER' | translate }}</th><th scope="col" class="cell-num">{{ 'STER.ENDO.MAX_USES' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
           <tbody>
             @for (m of models(); track m.id) {
-              <tr [class.opacity-60]="!m.active"><td class="font-semibold">{{ m.name }}</td><td>{{ m.brand || '—' }}</td><td>{{ m.sizeTaper || '—' }}</td><td class="cell-num">{{ m.maxUses }}</td>
+              <tr [class.opacity-60]="!m.active"><td class="font-semibold">{{ m.name }}</td><td [attr.data-label]="'STER.ENDO.BRAND' | translate">{{ m.brand || '—' }}</td><td [attr.data-label]="'STER.ENDO.SIZE_TAPER' | translate">{{ m.sizeTaper || '—' }}</td><td [attr.data-label]="'STER.ENDO.MAX_USES' | translate" class="cell-num">{{ m.maxUses }}</td>
                 <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="editModel(m)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + m.name"><app-icon name="edit" [size]="16" /></button></td></tr>
             } @empty { <tr><td colspan="5" class="py-4 text-center text-ink-500">{{ 'STER.ENDO.NO_MODELS' | translate }}</td></tr> }
           </tbody>

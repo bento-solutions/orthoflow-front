@@ -50,7 +50,7 @@ const hhmm = (t: string | null | undefined): string => (t ?? '').slice(0, 5);
       <h2 class="mb-1 text-lg font-bold text-ink-900">{{ 'SET.HOURS.TITLE' | translate }}</h2>
       <p class="mb-4 text-sm text-ink-500">{{ 'SET.HOURS.HINT' | translate }}</p>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'SET.HOURS.DAY' | translate }}</th><th scope="col">{{ 'SET.HOURS.CLOSED' | translate }}</th>
             <th scope="col">{{ 'SET.HOURS.OPENS' | translate }}</th><th scope="col">{{ 'SET.HOURS.CLOSES' | translate }}</th>
@@ -60,11 +60,11 @@ const hhmm = (t: string | null | undefined): string => (t ?? '').slice(0, 5);
             @for (d of days(); track d.weekday; let i = $index) {
               <tr>
                 <th scope="row" class="text-start font-semibold">{{ 'SET.HOURS.DAYS.' + d.weekday | translate }}</th>
-                <td><input type="checkbox" [checked]="d.closed" (change)="patch(i, { closed: $any($event.target).checked })" [attr.aria-label]="('SET.HOURS.CLOSED' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
-                <td><input type="time" class="input" [value]="d.open" [disabled]="d.closed" (change)="patch(i, { open: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.OPENS' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
-                <td><input type="time" class="input" [value]="d.close" [disabled]="d.closed" (change)="patch(i, { close: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.CLOSES' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
-                <td><input type="time" class="input" [value]="d.breakStart" [disabled]="d.closed" (change)="patch(i, { breakStart: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.BREAK_FROM' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
-                <td><input type="time" class="input" [value]="d.breakEnd" [disabled]="d.closed" (change)="patch(i, { breakEnd: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.BREAK_TO' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
+                <td [attr.data-label]="'SET.HOURS.CLOSED' | translate"><input type="checkbox" [checked]="d.closed" (change)="patch(i, { closed: $any($event.target).checked })" [attr.aria-label]="('SET.HOURS.CLOSED' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
+                <td [attr.data-label]="'SET.HOURS.OPENS' | translate"><input type="time" class="input" [value]="d.open" [disabled]="d.closed" (change)="patch(i, { open: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.OPENS' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
+                <td [attr.data-label]="'SET.HOURS.CLOSES' | translate"><input type="time" class="input" [value]="d.close" [disabled]="d.closed" (change)="patch(i, { close: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.CLOSES' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
+                <td [attr.data-label]="'SET.HOURS.BREAK_FROM' | translate"><input type="time" class="input" [value]="d.breakStart" [disabled]="d.closed" (change)="patch(i, { breakStart: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.BREAK_FROM' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
+                <td [attr.data-label]="'SET.HOURS.BREAK_TO' | translate"><input type="time" class="input" [value]="d.breakEnd" [disabled]="d.closed" (change)="patch(i, { breakEnd: $any($event.target).value })" [attr.aria-label]="('SET.HOURS.BREAK_TO' | translate) + ' — ' + ('SET.HOURS.DAYS.' + d.weekday | translate)" /></td>
               </tr>
               @if (problem(d); as p) {
                 <tr><td colspan="6" class="error-text" role="alert">{{ 'SET.HOURS.DAYS.' + d.weekday | translate }}: {{ p | translate }}</td></tr>

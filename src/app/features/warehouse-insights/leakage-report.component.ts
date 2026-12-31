@@ -78,7 +78,7 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
 
             @if (isOpen(d.practitionerId)) {
               <div class="table-wrap px-5 pb-4"><div class="table-scroll">
-                <table class="data-table">
+                <table class="data-table table-cards">
                   <thead><tr>
                     <th scope="col">{{ 'WH.LEAK.ITEM' | translate }}</th>
                     <th scope="col" class="text-end">{{ 'WH.LEAK.EXPECTED' | translate }}</th>
@@ -92,14 +92,14 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
                     @for (l of d.lines; track l.stockItemId) {
                       <tr [class.bg-critical-50]="l.unexplained > 0">
                         <td>{{ l.itemName }}</td>
-                        <td class="text-end tabular-nums">{{ l.expected | num }} {{ unit(l.unitOfMeasure) }}</td>
-                        <td class="text-end tabular-nums text-ink-500">{{ l.tolerated | num }}</td>
-                        <td class="text-end tabular-nums">{{ l.actual | num }}</td>
-                        <td class="text-end tabular-nums text-ink-500">{{ l.explained | num }}</td>
-                        <td class="text-end font-bold tabular-nums" [class.text-critical-700]="l.unexplained > 0">
+                        <td [attr.data-label]="'WH.LEAK.EXPECTED' | translate" class="text-end tabular-nums">{{ l.expected | num }} {{ unit(l.unitOfMeasure) }}</td>
+                        <td [attr.data-label]="'WH.LEAK.TOLERATED' | translate" class="text-end tabular-nums text-ink-500">{{ l.tolerated | num }}</td>
+                        <td [attr.data-label]="'WH.LEAK.ACTUAL' | translate" class="text-end tabular-nums">{{ l.actual | num }}</td>
+                        <td [attr.data-label]="'WH.LEAK.EXPLAINED' | translate" class="text-end tabular-nums text-ink-500">{{ l.explained | num }}</td>
+                        <td [attr.data-label]="'WH.LEAK.UNEXPLAINED' | translate" class="text-end font-bold tabular-nums" [class.text-critical-700]="l.unexplained > 0">
                           {{ l.unexplained | num }}
                         </td>
-                        <td class="text-end tabular-nums">{{ l.unexplainedCost | money }}</td>
+                        <td [attr.data-label]="'WH.LEAK.COST' | translate" class="text-end tabular-nums">{{ l.unexplainedCost | money }}</td>
                       </tr>
                     }
                   </tbody>
@@ -120,7 +120,7 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
             <p class="text-sm text-ink-500">{{ 'WH.LEAK.UNATTRIBUTED_HINT' | translate }}</p>
           </div>
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr>
                 <th scope="col">{{ 'WH.LEAK.ITEM' | translate }}</th>
                 <th scope="col">{{ 'WH.LEAK.SOURCE' | translate }}</th>
@@ -131,9 +131,9 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
                 @for (u of r.unattributed; track $index) {
                   <tr>
                     <td>{{ u.itemName }}</td>
-                    <td class="text-ink-500">{{ source(u.sourceType) }}</td>
-                    <td class="text-end tabular-nums">{{ u.quantity | num }} {{ unit(u.unitOfMeasure) }}</td>
-                    <td class="text-end tabular-nums">{{ u.cost | money }}</td>
+                    <td [attr.data-label]="'WH.LEAK.SOURCE' | translate" class="text-ink-500">{{ source(u.sourceType) }}</td>
+                    <td [attr.data-label]="'WH.LEAK.QUANTITY' | translate" class="text-end tabular-nums">{{ u.quantity | num }} {{ unit(u.unitOfMeasure) }}</td>
+                    <td [attr.data-label]="'WH.LEAK.COST' | translate" class="text-end tabular-nums">{{ u.cost | money }}</td>
                   </tr>
                 }
               </tbody>

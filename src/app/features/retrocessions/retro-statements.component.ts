@@ -48,7 +48,7 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
       <label class="flex items-center gap-1.5 pb-2 text-sm font-semibold text-ink-700"><input type="checkbox" [ngModel]="includeVoided()" (ngModelChange)="includeVoided.set($event)" /> {{ 'RETRO.ST.INCLUDE_VOIDED' | translate }}</label>
     </div>
     <div class="table-wrap" [attr.aria-busy]="list.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">{{ 'ACC.COL.NUMBER' | translate }}</th><th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col">{{ 'RETRO.ST.PERIOD' | translate }}</th>
           <th scope="col" class="cell-num">{{ 'RETRO.GROSS' | translate }}</th><th scope="col" class="cell-num">{{ 'RETRO.ADVANCES_APPLIED' | translate }}</th><th scope="col" class="cell-num">{{ 'RETRO.NET' | translate }}</th>
@@ -58,13 +58,13 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
           @for (s of list.data(); track s.id) {
             <tr class="row-clickable" [class.opacity-60]="s.status === 'VOID'" (click)="open(s.id)">
               <td><button type="button" class="font-bold text-ink-900 hover:text-petrol-700" (click)="open(s.id); $event.stopPropagation()">{{ s.number }}</button></td>
-              <td>{{ s.practitionerName }}</td>
-              <td class="whitespace-nowrap">{{ s.from | appDate }} → {{ s.to | appDate }}</td>
-              <td class="cell-num">{{ s.gross | money }}</td>
-              <td class="cell-num">{{ s.advancesDeducted | money }}</td>
-              <td class="cell-num font-semibold">{{ s.net | money }}</td>
-              <td class="cell-num">{{ s.paid | money }}</td>
-              <td><span class="pill" [class]="'pill ' + tone(s.status)">{{ 'RETRO.ST.STATUSES.' + s.status | translate }}</span></td>
+              <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">{{ s.practitionerName }}</td>
+              <td [attr.data-label]="'RETRO.ST.PERIOD' | translate" class="whitespace-nowrap">{{ s.from | appDate }} → {{ s.to | appDate }}</td>
+              <td [attr.data-label]="'RETRO.GROSS' | translate" class="cell-num">{{ s.gross | money }}</td>
+              <td [attr.data-label]="'RETRO.ADVANCES_APPLIED' | translate" class="cell-num">{{ s.advancesDeducted | money }}</td>
+              <td [attr.data-label]="'RETRO.NET' | translate" class="cell-num font-semibold">{{ s.net | money }}</td>
+              <td [attr.data-label]="'ACC.COL.PAID' | translate" class="cell-num">{{ s.paid | money }}</td>
+              <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + tone(s.status)">{{ 'RETRO.ST.STATUSES.' + s.status | translate }}</span></td>
             </tr>
           } @empty {
             @if (list.loading()) { <tr><td colspan="8"><app-loader block /></td></tr> }

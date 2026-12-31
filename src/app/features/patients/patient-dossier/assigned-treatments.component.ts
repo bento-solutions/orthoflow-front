@@ -61,7 +61,7 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
                 </p>
                 @if (pt.notes) { <p class="mt-1 text-sm text-ink-600">{{ pt.notes }}</p> }
               </div>
-              <div class="flex items-center gap-4">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
                 <div class="flex flex-col items-end gap-1">
                   <app-status-pill [status]="pt.status" />
                   <div class="flex items-center gap-2">

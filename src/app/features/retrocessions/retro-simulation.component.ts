@@ -102,17 +102,17 @@ export function toggled<T>(selected: readonly T[], value: T, all: readonly T[]):
           <details class="border-t border-ink-100">
             <summary class="cursor-pointer px-4 py-2 text-sm font-semibold text-ink-700">{{ 'RETRO.SIM.LINES' | translate: { count: f.lines.length } }}</summary>
             <div class="table-scroll">
-              <table class="data-table">
+              <table class="data-table table-cards">
                 <thead><tr><th scope="col">{{ 'ACC.COL.DATE' | translate }}</th><th scope="col">{{ 'RETRO.LINE.INVOICE' | translate }}</th><th scope="col">{{ 'RETRO.LINE.LABEL' | translate }}</th><th scope="col" class="cell-num">{{ 'RETRO.LINE.BASE' | translate }}</th><th scope="col" class="cell-num">%</th><th scope="col" class="cell-num">{{ 'ACC.COL.AMOUNT' | translate }}</th></tr></thead>
                 <tbody>
                   @for (l of f.lines; track $index) {
                     <tr>
                       <td>{{ l.date | appDate }}</td>
-                      <td>@if (l.invoiceId) { <a class="no-underline hover:text-petrol-700" [routerLink]="['/billing/invoices', l.invoiceId]"><span class="ltr-data">{{ l.invoiceNumber }}</span></a> }<span class="block text-xs text-ink-500 mono"><span class="ltr-data">{{ l.patientCode }}</span></span></td>
-                      <td>{{ l.label }}@if (l.category) { <span class="block text-xs text-ink-500">{{ l.category }}</span> }<span class="block text-2xs uppercase tracking-wider text-ink-500">{{ 'RETRO.LINE.KINDS.' + l.kind | translate }}</span></td>
-                      <td class="cell-num">{{ l.base | money }}</td>
-                      <td class="cell-num">{{ l.ratePercent ?? '—' }}</td>
-                      <td class="cell-num font-semibold" [class.text-critical-700]="l.amount < 0">{{ l.amount | money }}</td>
+                      <td [attr.data-label]="'RETRO.LINE.INVOICE' | translate">@if (l.invoiceId) { <a class="no-underline hover:text-petrol-700" [routerLink]="['/billing/invoices', l.invoiceId]"><span class="ltr-data">{{ l.invoiceNumber }}</span></a> }<span class="block text-xs text-ink-500 mono"><span class="ltr-data">{{ l.patientCode }}</span></span></td>
+                      <td [attr.data-label]="'RETRO.LINE.LABEL' | translate">{{ l.label }}@if (l.category) { <span class="block text-xs text-ink-500">{{ l.category }}</span> }<span class="block text-2xs uppercase tracking-wider text-ink-500">{{ 'RETRO.LINE.KINDS.' + l.kind | translate }}</span></td>
+                      <td [attr.data-label]="'RETRO.LINE.BASE' | translate" class="cell-num">{{ l.base | money }}</td>
+                      <td data-label="%" class="cell-num">{{ l.ratePercent ?? '—' }}</td>
+                      <td [attr.data-label]="'ACC.COL.AMOUNT' | translate" class="cell-num font-semibold" [class.text-critical-700]="l.amount < 0">{{ l.amount | money }}</td>
                     </tr>
                   }
                 </tbody>

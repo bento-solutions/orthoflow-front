@@ -38,7 +38,7 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
         <fieldset>
           <legend class="label mb-2">{{ 'QUOTE.LINES' | translate }}</legend>
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table qe-lines">
+            <table class="data-table qe-lines table-cards is-form">
               <thead><tr>
                 <th scope="col">{{ 'QUOTE.COL.ACT' | translate }}</th>
                 <th scope="col" class="w-24">{{ 'QUOTE.COL.CODE' | translate }}</th>
@@ -52,20 +52,20 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
               <tbody>
                 @for (l of lines(); track $index; let i = $index) {
                   <tr>
-                    <td><input class="input" [name]="'label-' + i" maxlength="255" required [attr.aria-label]="'QUOTE.COL.ACT' | translate"
+                    <td [attr.data-label]="'QUOTE.COL.ACT' | translate"><input class="input" [name]="'label-' + i" maxlength="255" required [attr.aria-label]="'QUOTE.COL.ACT' | translate"
                                [ngModel]="l.label" (ngModelChange)="patch(i, { label: $event })" /></td>
-                    <td><input class="input mono" [name]="'code-' + i" maxlength="32" [attr.aria-label]="'QUOTE.COL.CODE' | translate"
+                    <td class="span-3" [attr.data-label]="'QUOTE.COL.CODE' | translate"><input class="input mono" [name]="'code-' + i" maxlength="32" [attr.aria-label]="'QUOTE.COL.CODE' | translate"
                                [ngModel]="l.actCode" (ngModelChange)="patch(i, { actCode: $event })" /></td>
-                    <td><input class="input" [name]="'teeth-' + i" maxlength="255" placeholder="16, 26" [attr.aria-label]="'QUOTE.COL.TEETH' | translate"
+                    <td class="span-3" [attr.data-label]="'QUOTE.COL.TEETH' | translate"><input class="input" [name]="'teeth-' + i" maxlength="255" placeholder="16, 26" [attr.aria-label]="'QUOTE.COL.TEETH' | translate"
                                [ngModel]="l.teeth" (ngModelChange)="patch(i, { teeth: $event })" /></td>
-                    <td><input class="input text-end" type="number" min="1" step="1" [name]="'qty-' + i" [attr.aria-label]="'QUOTE.COL.QTY' | translate"
+                    <td class="span-2" [attr.data-label]="'QUOTE.COL.QTY' | translate"><input class="input text-end" type="number" min="1" step="1" [name]="'qty-' + i" [attr.aria-label]="'QUOTE.COL.QTY' | translate"
                                [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: +$event || 0 })" /></td>
-                    <td><input class="input text-end" type="number" min="0" step="0.01" [name]="'price-' + i" [attr.aria-label]="'QUOTE.COL.PRICE' | translate"
+                    <td class="span-2" [attr.data-label]="'QUOTE.COL.PRICE' | translate"><input class="input text-end" type="number" min="0" step="0.01" [name]="'price-' + i" [attr.aria-label]="'QUOTE.COL.PRICE' | translate"
                                [ngModel]="l.unitPrice" (ngModelChange)="patch(i, { unitPrice: +$event || 0 })" /></td>
-                    <td><input class="input text-end" type="number" min="0" max="100" step="1" [name]="'disc-' + i" [attr.aria-label]="'QUOTE.COL.DISCOUNT' | translate"
+                    <td class="span-2" [attr.data-label]="'QUOTE.COL.DISCOUNT' | translate"><input class="input text-end" type="number" min="0" max="100" step="1" [name]="'disc-' + i" [attr.aria-label]="'QUOTE.COL.DISCOUNT' | translate"
                                [ngModel]="l.discountPct" (ngModelChange)="patch(i, { discountPct: +$event || 0 })" /></td>
-                    <td class="cell-num tnum font-semibold">{{ lineTotal(l) | money }}</td>
-                    <td class="cell-actions">
+                    <td [attr.data-label]="'QUOTE.COL.TOTAL' | translate" class="qe-total span-4 cell-num tnum font-semibold">{{ lineTotal(l) | money }}</td>
+                    <td class="cell-actions span-2">
                       <button type="button" class="btn btn-ghost btn-icon text-critical-700" (click)="removeLine(i)" [disabled]="lines().length === 1"
                               [attr.aria-label]="'QUOTE.REMOVE_LINE' | translate"><app-icon name="trash" [size]="15" /></button>
                     </td>
@@ -114,6 +114,10 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
     .qe-lines .input { min-width: 0; width: 100%; }
     .qe-lines td:first-child { min-width: 14rem; }
     .qe-pick { max-width: 22rem; }
+    @media (max-width: 767.98px) {
+      .qe-lines td:first-child { min-width: 0; }
+      .qe-pick { max-width: none; width: 100%; }
+    }
     .qe-totals { display: grid; gap: .25rem; font-size: var(--text-sm); }
     .qe-totals div { display: flex; justify-content: space-between; gap: 1rem; }
     .qe-totals dt { color: rgb(var(--ink-600)); }

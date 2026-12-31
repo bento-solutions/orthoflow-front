@@ -152,6 +152,8 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
       .sm-chart { height: 58vh; }
       .sm-row:not(.no-image) .sm-image { height: 46vh; }
     }
+    /* A phone's toolbar takes three rows: the chart is as tall as it needs, and nothing lies over it. */
+    @media (max-width: 767.98px) { .sm-chart { height: max(58vh, 34rem); } }
     .sm-cards { display: grid; gap: .75rem; margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
     .sm-card { padding: 1rem 1.125rem; }
     .sm-card.sm-alert { border-color: rgb(var(--critical-300)); background: var(--status-critical-tint); }

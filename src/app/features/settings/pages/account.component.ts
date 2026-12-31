@@ -106,15 +106,15 @@ export function describeDevice(userAgent: string | null | undefined): string {
         <button type="button" class="btn btn-secondary btn-sm" [disabled]="sessions.data().length < 2" (click)="endOthers()">{{ 'SET.ACCOUNT.END_OTHERS' | translate }}</button>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr><th scope="col">{{ 'SET.ACCOUNT.DEVICE' | translate }}</th><th scope="col">IP</th><th scope="col">{{ 'SET.ACCOUNT.SIGNED_IN' | translate }}</th><th scope="col">{{ 'SET.ACCOUNT.LAST_SEEN' | translate }}</th><th scope="col"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
           <tbody>
             @for (s of sessions.data(); track s.id) {
               <tr>
                 <td class="font-semibold">{{ device(s) }} @if (s.current) { <span class="pill pill-active ms-1">{{ 'SET.ACCOUNT.THIS_DEVICE' | translate }}</span> }</td>
-                <td class="mono">{{ s.ip || '—' }}</td>
-                <td>{{ s.createdAt | appDate:'datetime' }}</td>
-                <td>{{ s.lastSeenAt | appDate:'datetime' }}</td>
+                <td data-label="IP" class="mono">{{ s.ip || '—' }}</td>
+                <td [attr.data-label]="'SET.ACCOUNT.SIGNED_IN' | translate">{{ s.createdAt | appDate:'datetime' }}</td>
+                <td [attr.data-label]="'SET.ACCOUNT.LAST_SEEN' | translate">{{ s.lastSeenAt | appDate:'datetime' }}</td>
                 <td class="cell-actions">
                   @if (!s.current) { <button type="button" class="btn btn-ghost btn-sm" (click)="end(s)">{{ 'SET.ACCOUNT.END' | translate }}</button> }
                 </td>

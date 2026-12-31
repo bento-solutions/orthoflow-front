@@ -34,13 +34,13 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
         <button type="button" class="btn btn-primary btn-sm" (click)="openAbsence()"><app-icon name="plus" [size]="15" /> {{ 'FD.ABS.ADD' | translate }}</button>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr><th scope="col">{{ 'COMMON.PRACTITIONER' | translate }}</th><th scope="col">{{ 'COMMON.FROM' | translate }}</th><th scope="col">{{ 'COMMON.TO' | translate }}</th><th scope="col">{{ 'COMMON.REASON' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
           <tbody>
             @for (a of absences.data(); track a.id) {
               <tr>
-                <td class="font-semibold">{{ a.practitionerName }}</td><td>{{ a.startsAt | appDate:'datetime' }}</td><td>{{ a.endsAt | appDate:'datetime' }}</td>
-                <td>{{ 'FD.ABS.REASONS.' + a.reason | translate }}@if (a.notes) { <span class="block text-xs text-ink-500">{{ a.notes }}</span> }</td>
+                <td class="font-semibold">{{ a.practitionerName }}</td><td [attr.data-label]="'COMMON.FROM' | translate">{{ a.startsAt | appDate:'datetime' }}</td><td [attr.data-label]="'COMMON.TO' | translate">{{ a.endsAt | appDate:'datetime' }}</td>
+                <td [attr.data-label]="'COMMON.REASON' | translate">{{ 'FD.ABS.REASONS.' + a.reason | translate }}@if (a.notes) { <span class="block text-xs text-ink-500">{{ a.notes }}</span> }</td>
                 <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="removeAbsence(a)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + a.practitionerName"><app-icon name="trash" [size]="16" /></button></td>
               </tr>
             } @empty {
@@ -58,14 +58,14 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
         <button type="button" class="btn btn-primary btn-sm" (click)="openEvent()"><app-icon name="plus" [size]="15" /> {{ 'FD.EVENTS.ADD' | translate }}</button>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr><th scope="col">{{ 'FD.EVENTS.NAME' | translate }}</th><th scope="col">{{ 'COMMON.FROM' | translate }}</th><th scope="col">{{ 'COMMON.TO' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
           <tbody>
             @for (e of events.data(); track e.id) {
               <tr>
                 <td class="font-semibold"><span class="me-2 inline-block h-2.5 w-2.5 rounded-full" [style.background]="e.color || '#64748b'" aria-hidden="true"></span>{{ nameOf(e) }}
                   @if (e.fromGoogle) { <span class="pill ms-2">{{ 'GCAL.TITLE' | translate }}</span> }</td>
-                <td>{{ e.startsAt | appDate:'datetime' }}</td><td>{{ e.endsAt | appDate:'datetime' }}</td>
+                <td [attr.data-label]="'COMMON.FROM' | translate">{{ e.startsAt | appDate:'datetime' }}</td><td [attr.data-label]="'COMMON.TO' | translate">{{ e.endsAt | appDate:'datetime' }}</td>
                 <td class="cell-actions">@if (e.mine) { <button type="button" class="btn btn-ghost btn-icon" (click)="removeEvent(e)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + e.title"><app-icon name="trash" [size]="16" /></button> }</td>
               </tr>
             } @empty {

@@ -78,9 +78,11 @@ export function reminderOutcome(selected: number, queued: number): { queued: num
         <span class="pb-2 text-sm text-ink-500 lg:ms-auto" role="status">{{ 'REC.COUNT' | translate: { count: rows().length } }}</span>
       </div>
 
+      <!-- The headings, and the box that ticks every row with them, are not on a phone's cards. -->
+      <div class="mb-2 px-1 md:hidden"><label class="flex items-center gap-2 text-sm font-semibold text-ink-700"><input type="checkbox" [checked]="allSelected()" (change)="toggleAll($any($event.target).checked)" /> {{ 'REC.SELECT_ALL' | translate }}</label></div>
       <div class="table-wrap" [attr.aria-busy]="list.loading()">
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table table-cards">
             <thead>
               <tr>
                 <th scope="col" class="w-8">
@@ -97,24 +99,24 @@ export function reminderOutcome(selected: number, queued: number): { queued: num
             <tbody>
               @for (r of rows(); track r.patientId) {
                 <tr>
-                  <td><input type="checkbox" [checked]="selected().has(r.patientId)" (change)="toggle(r.patientId, $any($event.target).checked)" [attr.aria-label]="'REC.SELECT_ROW' | translate: { name: fullName(r) }" /></td>
-                  <td>
+                  <td class="cell-lead"><input type="checkbox" [checked]="selected().has(r.patientId)" (change)="toggle(r.patientId, $any($event.target).checked)" [attr.aria-label]="'REC.SELECT_ROW' | translate: { name: fullName(r) }" /></td>
+                  <td class="cell-title">
                     <a class="font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', r.patientId]">{{ fullName(r) }}</a>
                     <span class="block text-xs text-ink-500">
                       <span class="mono"><span class="ltr-data">{{ r.patientCode }}</span></span>
                       @if (r.phone) { · <a class="text-ink-600" [href]="'tel:' + r.phone" [attr.aria-label]="'REC.CALL' | translate: { name: fullName(r) }"><span class="ltr-data">{{ r.phone }}</span></a> }
                     </span>
                   </td>
-                  <td>{{ r.primaryPractitionerName || '—' }}</td>
-                  <td>@if (r.lastVisit) { {{ r.lastVisit | appDate }} } @else { <span class="text-ink-500">{{ 'REC.NEVER' | translate }}</span> }</td>
-                  <td>{{ r.nextAppointment ? (r.nextAppointment | appDate) : '—' }}</td>
-                  <td>
+                  <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">{{ r.primaryPractitionerName || '—' }}</td>
+                  <td [attr.data-label]="'REC.COLUMNS.LAST_VISIT' | translate">@if (r.lastVisit) { {{ r.lastVisit | appDate }} } @else { <span class="text-ink-500">{{ 'REC.NEVER' | translate }}</span> }</td>
+                  <td [attr.data-label]="'REC.COLUMNS.NEXT' | translate">{{ r.nextAppointment ? (r.nextAppointment | appDate) : '—' }}</td>
+                  <td [attr.data-label]="'REC.COLUMNS.PROGRESS' | translate">
                     <span class="flex items-center gap-2" [attr.title]="r.progress + ' %'">
                       <span class="h-1.5 w-20 overflow-hidden rounded-full bg-ink-100"><span class="block h-full rounded-full bg-petrol-500" [style.width.%]="r.progress"></span></span>
                       <span class="text-2xs tabular-nums text-ink-500">{{ r.progress }}%</span>
                     </span>
                   </td>
-                  @if (retention()) { <td>{{ r.dueSince ? (r.dueSince | appDate) : '—' }}</td> }
+                  @if (retention()) { <td [attr.data-label]="'REC.COLUMNS.DUE' | translate">{{ r.dueSince ? (r.dueSince | appDate) : '—' }}</td> }
                 </tr>
               } @empty {
                 <tr><td [attr.colspan]="retention() ? 7 : 6" class="!p-0">

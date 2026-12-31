@@ -68,7 +68,7 @@ export function eligible(items: readonly SterilItem[]): SterilItem[] {
     </div>
 
     <div class="table-wrap" [attr.aria-busy]="cycles.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">#</th><th scope="col">{{ 'STER.CYCLES.AUTOCLAVE' | translate }}</th><th scope="col">{{ 'STER.CYCLES.PROGRAM' | translate }}</th><th scope="col">{{ 'STER.CYCLES.STARTED' | translate }}</th>
           <th scope="col">{{ 'STER.CYCLES.OPERATOR' | translate }}</th><th scope="col">{{ 'STER.CYCLES.CONTROL' | translate }}</th><th scope="col" class="cell-num">{{ 'STER.CYCLES.ITEMS' | translate }}</th>
@@ -77,9 +77,9 @@ export function eligible(items: readonly SterilItem[]): SterilItem[] {
           @for (c of cycles.data(); track c.id) {
             <tr class="row-clickable" (click)="open(c.id)">
               <td><button type="button" class="font-bold text-ink-900 hover:text-petrol-700" (click)="open(c.id); $event.stopPropagation()">{{ c.number }}</button></td>
-              <td>{{ c.autoclaveName }}</td><td>{{ c.program }}</td><td class="whitespace-nowrap">{{ c.startedAt | appDate:'datetime' }}</td><td>{{ c.operatorName }}</td>
-              <td><span class="pill" [class]="'pill ' + tone(c.controlResult)">{{ 'STER.RESULTS.' + c.controlResult | translate }}</span><span class="block text-xs text-ink-500">{{ 'STER.CONTROL_TYPES.' + c.controlType | translate }}</span></td>
-              <td class="cell-num">{{ c.itemCount }}</td>
+              <td [attr.data-label]="'STER.CYCLES.AUTOCLAVE' | translate">{{ c.autoclaveName }}</td><td [attr.data-label]="'STER.CYCLES.PROGRAM' | translate">{{ c.program }}</td><td [attr.data-label]="'STER.CYCLES.STARTED' | translate" class="whitespace-nowrap">{{ c.startedAt | appDate:'datetime' }}</td><td [attr.data-label]="'STER.CYCLES.OPERATOR' | translate">{{ c.operatorName }}</td>
+              <td [attr.data-label]="'STER.CYCLES.CONTROL' | translate"><span class="pill" [class]="'pill ' + tone(c.controlResult)">{{ 'STER.RESULTS.' + c.controlResult | translate }}</span><span class="block text-xs text-ink-500">{{ 'STER.CONTROL_TYPES.' + c.controlType | translate }}</span></td>
+              <td [attr.data-label]="'STER.CYCLES.ITEMS' | translate" class="cell-num">{{ c.itemCount }}</td>
             </tr>
           } @empty {
             @if (cycles.loading()) { <tr><td colspan="7"><app-loader block /></td></tr> }

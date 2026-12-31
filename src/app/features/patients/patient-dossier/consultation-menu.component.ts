@@ -61,6 +61,8 @@ import { TranslateModule } from '@ngx-translate/core';
     .cm-group { display: inline-flex; width: 100%; }
     /* The banner's one main action, in the action colour like every other primary button (P1-9). */
     .cm-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 1; white-space: nowrap; }
+    /* At 320 px the label takes two lines rather than push the page wider than the phone. */
+    @media (max-width: 480px) { .cm-trigger { min-width: 0; padding-inline: .75rem; font-size: var(--text-sm); white-space: normal; } }
     .cm-trigger:disabled { opacity: .7; }
     .cm-trigger.is-off { opacity: .6; }
     .cm-group:has(.cm-more) .cm-trigger { border-start-end-radius: 0; border-end-end-radius: 0; }

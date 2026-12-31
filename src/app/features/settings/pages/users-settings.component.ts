@@ -54,7 +54,7 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
         <button type="button" class="btn btn-primary btn-sm" (click)="openNew()"><app-icon name="user-plus" [size]="15" /> {{ 'SET.USERS.INVITE' | translate }}</button>
       </div>
       <div class="table-wrap"><div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table table-cards">
           <thead><tr>
             <th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col">{{ 'COMMON.EMAIL' | translate }}</th><th scope="col">{{ 'SET.USERS.ROLE' | translate }}</th>
             <th scope="col">{{ 'SET.USERS.LAST_LOGIN' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th><th scope="col" class="cell-actions">{{ 'COMMON.ACTIONS' | translate }}</th>
@@ -63,10 +63,10 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
             @for (u of users.data(); track u.id) {
               <tr>
                 <td class="font-semibold">{{ u.firstName }} {{ u.lastName }}</td>
-                <td><span class="ltr-data">{{ u.email }}</span></td>
-                <td>{{ 'SET.USERS.ROLES.' + u.role | translate }}</td>
-                <td>{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'datetime') : '—' }}</td>
-                <td>
+                <td [attr.data-label]="'COMMON.EMAIL' | translate"><span class="ltr-data">{{ u.email }}</span></td>
+                <td [attr.data-label]="'SET.USERS.ROLE' | translate">{{ 'SET.USERS.ROLES.' + u.role | translate }}</td>
+                <td [attr.data-label]="'SET.USERS.LAST_LOGIN' | translate">{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'datetime') : '—' }}</td>
+                <td [attr.data-label]="'COMMON.STATUS' | translate">
                   <span class="pill" [class.pill-done]="u.active" [class.pill-idle]="!u.active">{{ (u.active ? 'COMMON.ACTIVE' : 'COMMON.INACTIVE') | translate }}</span>
                   @if (u.mustChangePassword) { <span class="pill pill-attention ms-1">{{ 'SET.USERS.MUST_CHANGE' | translate }}</span> }
                 </td>

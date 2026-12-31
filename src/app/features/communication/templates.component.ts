@@ -59,7 +59,7 @@ export function unknownPlaceholders(text: string): string[] {
     </div>
 
     <div class="table-wrap" [attr.aria-busy]="templates.loading()"><div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table table-cards">
         <thead><tr>
           <th scope="col">{{ 'COM.TPL.PURPOSE' | translate }}</th><th scope="col">{{ 'COM.LOGS.CHANNEL' | translate }}</th><th scope="col">{{ 'COMMON.LANGUAGE' | translate }}</th>
           <th scope="col">{{ 'COM.TPL.TEXT' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -70,9 +70,9 @@ export function unknownPlaceholders(text: string): string[] {
               <td class="font-semibold">{{ 'COM.PURPOSES.' + t.purpose | translate }}
                 @if (t.customised) { <span class="pill pill-active pill-nodot ms-2">{{ 'COM.TPL.CUSTOMISED' | translate }}</span> }
                 @if (!t.active) { <span class="pill pill-idle pill-nodot ms-2">{{ 'COM.TPL.OFF' | translate }}</span> }</td>
-              <td>{{ 'COM.CHANNELS.' + t.channel | translate }}</td>
-              <td>{{ 'COM.TPL.LANGS.' + t.language | translate }}</td>
-              <td class="max-w-md"><span class="line-clamp-2 text-sm text-ink-700" [attr.dir]="t.language === 'ar' ? 'rtl' : 'ltr'">{{ t.body }}</span></td>
+              <td [attr.data-label]="'COM.LOGS.CHANNEL' | translate">{{ 'COM.CHANNELS.' + t.channel | translate }}</td>
+              <td [attr.data-label]="'COMMON.LANGUAGE' | translate">{{ 'COM.TPL.LANGS.' + t.language | translate }}</td>
+              <td [attr.data-label]="'COM.TPL.TEXT' | translate" class="max-w-md"><span class="line-clamp-2 text-sm text-ink-700" [attr.dir]="t.language === 'ar' ? 'rtl' : 'ltr'">{{ t.body }}</span></td>
               <td class="cell-actions">
                 <button type="button" class="btn btn-ghost btn-icon" (click)="open(t)" [title]="'COM.TPL.OPEN' | translate" [attr.aria-label]="('COM.TPL.OPEN' | translate) + ' — ' + ('COM.PURPOSES.' + t.purpose | translate)"><app-icon [name]="canEdit() ? 'edit' : 'eye'" [size]="16" /></button>
               </td>

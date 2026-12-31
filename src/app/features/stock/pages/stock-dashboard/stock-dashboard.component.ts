@@ -58,7 +58,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
           <!-- Filters & Search Bar -->
           <div class="flex flex-col gap-2 px-4 pb-2 pt-4 md:flex-row md:items-center md:justify-between">
-            <label class="search max-w-md w-full">
+            <label class="search w-full max-w-md max-md:max-w-none max-md:flex-none">
               <app-icon name="search" [size]="16" />
               <input
                 id="catalog-search" [attr.aria-label]="'STOCK.UI.SEARCH_CATALOG' | translate"
@@ -70,20 +70,20 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
               />
             </label>
 
-            <div class="flex items-center gap-2 self-end">
+            <div class="flex items-center gap-2 self-end max-md:flex-wrap max-md:self-stretch">
               <label class="sr-only" for="catalog-category">{{ 'STOCK.CATEGORY' | translate }}</label>
               <select
                 id="catalog-category"
                 [ngModel]="catalogCategory()"
                 (ngModelChange)="onCatalogCategoryChange($event)"
-                class="select w-auto"
+                class="select w-auto max-md:min-w-0 max-md:flex-1"
               >
                 @for (cat of stockCategories; track cat.value) {
                   <option [value]="cat.value">{{ cat.label | translate }}</option>
                 }
               </select>
               <label class="sr-only" for="catalog-sort">{{ 'PAT.SORT' | translate }}</label>
-              <select id="catalog-sort" class="select w-auto" [ngModel]="catalogSortBy()" (ngModelChange)="sortCatalog($event)">
+              <select id="catalog-sort" class="select w-auto max-md:min-w-0 max-md:flex-1" [ngModel]="catalogSortBy()" (ngModelChange)="sortCatalog($event)">
                 <option value="name">{{ 'STOCK.UI.ITEM_NAME' | translate }}</option>
                 <option value="sku">{{ 'STOCK.UI.SKU_CODE' | translate }}</option>
                 <option value="category">{{ 'STOCK.UI.CATEGORY' | translate }}</option>
@@ -97,7 +97,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
           <!-- Catalog Table -->
           <div class="table-wrap table-plain">
             <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead>
                 <tr>
                   <th scope="col" [attr.aria-sort]="ariaSort('catalog','name')">
@@ -124,7 +124,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                         </span>
                       </span>
                     </td>
-                    <td>
+                    <td [attr.data-label]="'STOCK.INV.ON_HAND' | translate">
                       <span class="font-semibold" [class.text-critical-700]="item.currentStock <= item.minimumStock">
                         @if (item.packCount > 0) {
                           <!-- Nobody counts a shelf in millilitres: lead with the bottles. -->
@@ -140,12 +140,12 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                         }
                       </span>
                     </td>
-                    <td>{{ item.minimumStock }}</td>
-                    <td>
+                    <td [attr.data-label]="'STOCK.INV.REORDER_POINT' | translate">{{ item.minimumStock }}</td>
+                    <td [attr.data-label]="'STOCK.INV.DAYS_COVER' | translate">
                       @if (daysOfCover(item); as d) { <span [class.text-critical-700]="item.currentStock <= item.minimumStock">{{ 'STOCK.INV.DAYS' | translate: { days: d } }}</span> } @else { <span class="text-ink-500">—</span> }
                     </td>
-                    <td>{{ item.supplier?.name || '—' }}</td>
-                    <td>
+                    <td [attr.data-label]="'STOCK.UI.SUPPLIER' | translate">{{ item.supplier?.name || '—' }}</td>
+                    <td [attr.data-label]="'COMMON.STATUS' | translate">
                       @if (item.currentStock === 0) {
                         <span class="pill pill-critical">{{ 'STOCK.UI.EMPTY' | translate }}</span>
                       } @else if (item.currentStock <= item.minimumStock) {
@@ -216,7 +216,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-start border-collapse text-sm">
+            <table class="w-full text-start border-collapse text-sm table-cards">
               <thead>
                 <tr class="bg-petrol-900/[0.02] text-ink-500 font-semibold border-b border-petrol-900/5">
                   <th scope="col" class="p-4" [attr.aria-sort]="ariaSort('mov','createdAt')">
@@ -246,28 +246,28 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
               <tbody class="divide-y divide-petrol-900/5">
                 @for (mov of movements(); track mov.id) {
                   <tr class="hover:bg-petrol-900/[0.01] transition">
-                    <td class="p-4 text-xs font-mono text-ink-600">{{ mov.createdAt | appDate:'datetime' }}</td>
-                    <td class="p-4">
+                    <td [attr.data-label]="'STOCK.UI.TIMESTAMP' | translate" class="p-4 text-xs font-mono text-ink-600">{{ mov.createdAt | appDate:'datetime' }}</td>
+                    <td class="p-4 cell-title">
                       <div class="font-bold text-ink-900">{{ mov.stockItem?.name }}</div>
                       <div class="text-xs text-ink-500">{{ 'STOCK.UI.SKU' | translate }} {{ mov.stockItem?.sku }}</div>
                     </td>
-                    <td class="p-4">
+                    <td [attr.data-label]="'COMMON.TYPE' | translate" class="p-4">
                       <span class="px-2.5 py-1 text-xs font-semibold rounded-full border" [ngClass]="getMovementTypeClasses(mov.movementType)">
                         {{ 'STOCK.MOVEMENT_TYPES.' + mov.movementType | translate }}
                       </span>
                     </td>
-                    <td class="p-4 text-center font-bold" [class.text-positive-700]="delta(mov) > 0" [class.text-critical-700]="delta(mov) < 0">
+                    <td [attr.data-label]="'STOCK.UI.QTY_DELTA' | translate" class="p-4 text-center font-bold" [class.text-positive-700]="delta(mov) > 0" [class.text-critical-700]="delta(mov) < 0">
                       {{ signed(delta(mov)) }}
                     </td>
-                    <td class="p-4 text-center text-ink-600 font-medium">{{ mov.quantityBefore }}</td>
-                    <td class="p-4 text-center text-ink-700 font-bold">{{ mov.quantityAfter }}</td>
-                    <td class="p-4">
+                    <td [attr.data-label]="'STOCK.UI.BEFORE' | translate" class="p-4 text-center text-ink-600 font-medium">{{ mov.quantityBefore }}</td>
+                    <td [attr.data-label]="'STOCK.UI.AFTER' | translate" class="p-4 text-center text-ink-700 font-bold">{{ mov.quantityAfter }}</td>
+                    <td [attr.data-label]="'STOCK.UI.SOURCE_REF' | translate" class="p-4">
                       <div class="flex items-center gap-1.5">
                         <span class="px-2 py-0.5 bg-ink-50 border border-ink-100 rounded text-xs font-bold text-ink-500">{{ sourceLabel(mov) | translate }}</span>
                         <span class="font-semibold text-xs text-ink-700">{{ sourceReference(mov) }}</span>
                       </div>
                     </td>
-                    <td class="p-4 text-ink-500 max-w-xs truncate" [title]="noteOf(mov)">{{ noteOf(mov) || '-' }}</td>
+                    <td [attr.data-label]="'COMMON.NOTES' | translate" class="p-4 text-ink-500 max-w-xs truncate" [title]="noteOf(mov)">{{ noteOf(mov) || '-' }}</td>
                   </tr>
                 } @empty {
                   @if (movementsLoading()) { <tr><td colspan="8"><app-loader block /></td></tr> } @else {
@@ -297,7 +297,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-start border-collapse text-sm">
+            <table class="w-full text-start border-collapse text-sm table-cards">
               <thead>
                 <tr class="bg-petrol-900/[0.02] text-ink-500 font-semibold border-b border-petrol-900/5">
                   <th scope="col" class="p-4">{{ 'STOCK.UI.COMPANY' | translate }}</th>
@@ -312,11 +312,11 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 @for (sup of suppliers(); track sup.id) {
                   <tr class="hover:bg-petrol-900/[0.01] transition">
                     <td class="p-4 font-bold text-ink-900">{{ sup.name }}</td>
-                    <td class="p-4 text-ink-700 font-medium">{{ sup.contactName || '-' }}</td>
-                    <td class="p-4 text-ink-500 font-medium"><span class="ltr-data">{{ sup.email || '-' }}</span></td>
-                    <td class="p-4 text-ink-500 font-medium"><span class="ltr-data">{{ sup.phone || '-' }}</span></td>
-                    <td class="p-4 text-ink-500 max-w-xs truncate" [title]="sup.address">{{ sup.address || '-' }}</td>
-                    <td class="p-4 text-end">
+                    <td [attr.data-label]="'STOCK.UI.CONTACT_PERSON' | translate" class="p-4 text-ink-700 font-medium">{{ sup.contactName || '-' }}</td>
+                    <td [attr.data-label]="'STOCK.UI.EMAIL' | translate" class="p-4 text-ink-500 font-medium"><span class="ltr-data">{{ sup.email || '-' }}</span></td>
+                    <td [attr.data-label]="'STOCK.UI.PHONE' | translate" class="p-4 text-ink-500 font-medium"><span class="ltr-data">{{ sup.phone || '-' }}</span></td>
+                    <td [attr.data-label]="'STOCK.UI.ADDRESS' | translate" class="p-4 text-ink-500 max-w-xs truncate" [title]="sup.address">{{ sup.address || '-' }}</td>
+                    <td class="p-4 text-end cell-actions">
                       <div class="flex items-center justify-end gap-2">
                         <button type="button" (click)="openEditSupplierModal(sup)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' — ' + sup.name" [title]="'COMMON.EDIT' | translate" class="btn btn-ghost btn-icon">
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
@@ -376,7 +376,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
               <!-- Lines Table -->
               <div class="overflow-x-auto">
-                <table class="w-full text-start border-collapse text-sm">
+                <table class="w-full text-start border-collapse text-sm table-cards">
                   <thead>
                     <tr class="bg-petrol-900/[0.02] text-ink-500 font-semibold border-b border-petrol-900/5">
                       <th scope="col" class="p-4">{{ 'STOCK.UI.SKU' | translate }}</th>
@@ -392,26 +392,26 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                   <tbody class="divide-y divide-petrol-900/5 font-medium">
                     @for (line of activeCountSession().lines; track line.id) {
                       <tr class="hover:bg-petrol-900/[0.01] transition">
-                        <td class="p-4 font-mono text-xs text-ink-600">{{ line.stockItem.sku }}</td>
-                        <td class="p-4 text-ink-900 font-bold">{{ line.stockItem.name }}</td>
-                        <td class="p-4 text-center font-mono text-ink-500">{{ line.theoreticalQuantity }}</td>
-                        <td class="p-4 text-center">
+                        <td [attr.data-label]="'STOCK.UI.SKU' | translate" class="p-4 font-mono text-xs text-ink-600">{{ line.stockItem.sku }}</td>
+                        <td class="p-4 text-ink-900 font-bold cell-title">{{ line.stockItem.name }}</td>
+                        <td [attr.data-label]="'STOCK.UI.THEORETICAL' | translate" class="p-4 text-center font-mono text-ink-500">{{ line.theoreticalQuantity }}</td>
+                        <td [attr.data-label]="'STOCK.UI.PHYSICAL' | translate" class="p-4 text-center">
                           <input [attr.aria-label]="'STOCK.UI.PHYSICAL' | translate" type="number" [(ngModel)]="physicalCountsMap[line.stockItem.id].physicalQuantity" min="0" step="any" class="input w-full text-center font-mono" />
                         </td>
-                        <td class="p-4 text-center font-mono">
+                        <td [attr.data-label]="'STOCK.UI.QTY_VARIANCE' | translate" class="p-4 text-center font-mono">
                           @let qVar = calculateLineVariance(line.theoreticalQuantity, line.stockItem.id);
                           <span class="px-2 py-0.5 rounded text-xs font-bold" [ngClass]="qVar > 0 ? 'bg-positive-50 text-positive-700 border border-positive-100' : qVar < 0 ? 'bg-critical-50 text-critical-700 border border-critical-100' : 'bg-ink-50 text-ink-400 border border-ink-100'">
                             {{ qVar > 0 ? '+' : '' }}{{ qVar }}
                           </span>
                         </td>
-                        <td class="p-4 text-end text-ink-500">{{ line.stockItem.purchasePrice | money }}</td>
-                        <td class="p-4 text-end font-bold font-mono">
+                        <td [attr.data-label]="'STOCK.UI.UNIT_PRICE' | translate" class="p-4 text-end text-ink-500">{{ line.stockItem.purchasePrice | money }}</td>
+                        <td [attr.data-label]="'STOCK.UI.COST_VARIANCE' | translate" class="p-4 text-end font-bold font-mono">
                           @let cVar = calculateLineCostVariance(line.theoreticalQuantity, line.stockItem.purchasePrice, line.stockItem.id);
                           <span [ngClass]="cVar > 0 ? 'text-positive-700' : cVar < 0 ? 'text-critical-700' : 'text-ink-500'">
                             {{ cVar > 0 ? '+' : '' }}{{ cVar | money }}
                           </span>
                         </td>
-                        <td class="p-4">
+                        <td [attr.data-label]="'STOCK.UI.REMARKS' | translate" class="p-4">
                           <input [attr.aria-label]="'STOCK.UI.REMARKS' | translate" type="text" [(ngModel)]="physicalCountsMap[line.stockItem.id].notes" [placeholder]="'STOCK.UI.VARIANCE_REASON' | translate" class="input w-full" />
                         </td>
                       </tr>
@@ -471,7 +471,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 </div>
 
                 <div class="overflow-x-auto flex-1">
-                  <table class="w-full text-start border-collapse text-sm">
+                  <table class="w-full text-start border-collapse text-sm table-cards">
                     <thead>
                       <tr class="bg-petrol-900/[0.02] text-ink-500 font-semibold border-b border-petrol-900/5">
                         <th scope="col" class="p-4">{{ 'STOCK.UI.COUNT_ID' | translate }}</th>
@@ -486,19 +486,19 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                       @for (sess of countSessions(); track sess.id) {
                         <tr class="hover:bg-petrol-900/[0.01] transition text-xs font-semibold">
                           <td class="p-4 font-mono text-ink-900">{{ sess.sessionNumber || sess.id.substring(0,8) }}</td>
-                          <td class="p-4">
+                          <td [attr.data-label]="'COMMON.STATUS' | translate" class="p-4">
                             <span class="px-2 py-0.5 rounded text-xs font-bold border" [ngClass]="sess.status === 'VALIDATED' ? 'bg-positive-50 text-positive-700 border-positive-100' : 'bg-critical-50 text-critical-700 border-critical-100'">
                               {{ ('STATUS.' + sess.status) | translate }}
                             </span>
                           </td>
-                          <td class="p-4 text-ink-500">{{ sess.createdAt | appDate:'datetime' }}</td>
-                          <td class="p-4 text-center font-mono" [ngClass]="sess.totalQuantityVariance > 0 ? 'text-positive-700' : sess.totalQuantityVariance < 0 ? 'text-critical-700' : 'text-ink-500'">
+                          <td [attr.data-label]="'STOCK.UI.FROZEN_DATE' | translate" class="p-4 text-ink-500">{{ sess.createdAt | appDate:'datetime' }}</td>
+                          <td [attr.data-label]="'STOCK.UI.QTY_VARIANCE' | translate" class="p-4 text-center font-mono" [ngClass]="sess.totalQuantityVariance > 0 ? 'text-positive-700' : sess.totalQuantityVariance < 0 ? 'text-critical-700' : 'text-ink-500'">
                             {{ sess.totalQuantityVariance > 0 ? '+' : '' }}{{ sess.totalQuantityVariance || 0 }}
                           </td>
-                          <td class="p-4 text-end font-bold font-mono" [ngClass]="sess.totalCostVariance > 0 ? 'text-positive-700' : sess.totalCostVariance < 0 ? 'text-critical-700' : 'text-ink-500'">
+                          <td [attr.data-label]="'STOCK.UI.COST_VARIANCE' | translate" class="p-4 text-end font-bold font-mono" [ngClass]="sess.totalCostVariance > 0 ? 'text-positive-700' : sess.totalCostVariance < 0 ? 'text-critical-700' : 'text-ink-500'">
                             {{ sess.totalCostVariance > 0 ? '+' : '' }}{{ (sess.totalCostVariance || 0) | money }}
                           </td>
-                          <td class="p-4 text-ink-500">{{ sess.validatedBy || '-' }}</td>
+                          <td [attr.data-label]="'STOCK.UI.VALIDATED_BY' | translate" class="p-4 text-ink-500">{{ sess.validatedBy || '-' }}</td>
                         </tr>
                       } @empty {
                         <tr>

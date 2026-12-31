@@ -70,7 +70,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
         <section>
           <h3 class="section-title">{{ 'ACC.INVOICES' | translate }}</h3>
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr>
                 <th scope="col">{{ 'ACC.COL.NUMBER' | translate }}</th><th scope="col">{{ 'ACC.COL.DATE' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'ACC.COL.TOTAL' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.COL.PAID' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.COL.BALANCE' | translate }}</th>
@@ -80,11 +80,11 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
                 @for (i of a.invoices; track i.id) {
                   <tr>
                     <td><a class="font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/billing/invoices', i.id]"><span class="ltr-data">{{ i.invoiceNumber }}</span></a></td>
-                    <td>{{ i.issueDate | appDate }}</td>
-                    <td><app-status-pill [status]="i.status" /></td>
-                    <td class="cell-num">{{ i.total | money }}</td>
-                    <td class="cell-num">{{ i.paid | money }}</td>
-                    <td class="cell-num" [class.font-bold]="i.balance > 0">{{ i.balance | money }}</td>
+                    <td [attr.data-label]="'ACC.COL.DATE' | translate">{{ i.issueDate | appDate }}</td>
+                    <td [attr.data-label]="'COMMON.STATUS' | translate"><app-status-pill [status]="i.status" /></td>
+                    <td [attr.data-label]="'ACC.COL.TOTAL' | translate" class="cell-num">{{ i.total | money }}</td>
+                    <td [attr.data-label]="'ACC.COL.PAID' | translate" class="cell-num">{{ i.paid | money }}</td>
+                    <td [attr.data-label]="'ACC.COL.BALANCE' | translate" class="cell-num" [class.font-bold]="i.balance > 0">{{ i.balance | money }}</td>
                     <td class="cell-actions">
                       <div class="flex justify-end gap-1">
                         <button *appCan="'BILLING_READ'" type="button" class="btn btn-ghost btn-sm" (click)="printInvoice(i)" [attr.aria-label]="'PDF — ' + i.invoiceNumber">
@@ -107,7 +107,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
         <section>
           <h3 class="section-title">{{ 'ACC.RECEIPTS' | translate }}</h3>
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr>
                 <th scope="col">{{ 'ACC.COL.DATE' | translate }}</th><th scope="col">{{ 'ACC.COL.METHOD' | translate }}</th><th scope="col">{{ 'ACC.COL.REFERENCE' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'ACC.COL.AMOUNT' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.COL.USED' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.COL.AVAILABLE' | translate }}</th>
@@ -117,15 +117,15 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
                 @for (r of a.receipts; track r.id) {
                   <tr [class.opacity-60]="r.voided">
                     <td>{{ r.receiptDate | appDate }}</td>
-                    <td>{{ 'BILLING.METHODS.' + r.method | translate }}</td>
-                    <td>
+                    <td [attr.data-label]="'ACC.COL.METHOD' | translate">{{ 'BILLING.METHODS.' + r.method | translate }}</td>
+                    <td [attr.data-label]="'ACC.COL.REFERENCE' | translate">
                       {{ r.reference || '—' }}
                       @if (r.allocations.length) { <span class="block text-xs text-ink-500">{{ allocationText(r) }}</span> }
                       @if (r.voided) { <span class="block text-xs text-critical-700">{{ 'ACC.VOIDED' | translate }}@if (r.voidReason) { : {{ r.voidReason }} }</span> }
                     </td>
-                    <td class="cell-num" [class.line-through]="r.voided">{{ r.amount | money }}</td>
-                    <td class="cell-num">{{ r.allocated | money }}</td>
-                    <td class="cell-num">{{ r.voided ? '—' : (r.unallocated | money) }}</td>
+                    <td [attr.data-label]="'ACC.COL.AMOUNT' | translate" class="cell-num" [class.line-through]="r.voided">{{ r.amount | money }}</td>
+                    <td [attr.data-label]="'ACC.COL.USED' | translate" class="cell-num">{{ r.allocated | money }}</td>
+                    <td [attr.data-label]="'ACC.COL.AVAILABLE' | translate" class="cell-num">{{ r.voided ? '—' : (r.unallocated | money) }}</td>
                     <td class="cell-actions">
                       @if (!r.voided) {
                         <button *appCan="'FINANCE_MANAGE'" type="button" class="btn btn-ghost btn-sm" (click)="openVoid(r)">{{ 'ACC.VOID' | translate }}</button>
@@ -163,7 +163,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
               </div>
             </div>
             <div class="table-scroll">
-              <table class="data-table">
+              <table class="data-table table-cards">
                 <thead><tr>
                   <th scope="col">{{ 'ACC.PLAN.COL.SEQ' | translate }}</th><th scope="col">{{ 'ACC.PLAN.COL.DUE' | translate }}</th>
                   <th scope="col" class="cell-num">{{ 'ACC.PLAN.COL.AMOUNT' | translate }}</th><th scope="col" class="cell-num">{{ 'ACC.PLAN.COL.PAID' | translate }}</th>
@@ -173,10 +173,10 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
                   @for (i of p.instalments; track i.id) {
                     <tr>
                       <td>{{ i.seq === 0 ? ('ACC.PLAN.DOWN' | translate) : i.seq }}</td>
-                      <td>{{ i.dueDate | appDate }}@if (i.overdue) { <span class="pill pill-critical pill-nodot ms-2">{{ 'ACC.PLAN.OVERDUE' | translate }}</span> }</td>
-                      <td class="cell-num">{{ i.amount | money }}</td>
-                      <td class="cell-num">{{ i.paidAmount | money }}</td>
-                      <td><app-status-pill [status]="i.status" /></td>
+                      <td [attr.data-label]="'ACC.PLAN.COL.DUE' | translate">{{ i.dueDate | appDate }}@if (i.overdue) { <span class="pill pill-critical pill-nodot ms-2">{{ 'ACC.PLAN.OVERDUE' | translate }}</span> }</td>
+                      <td [attr.data-label]="'ACC.PLAN.COL.AMOUNT' | translate" class="cell-num">{{ i.amount | money }}</td>
+                      <td [attr.data-label]="'ACC.PLAN.COL.PAID' | translate" class="cell-num">{{ i.paidAmount | money }}</td>
+                      <td [attr.data-label]="'COMMON.STATUS' | translate"><app-status-pill [status]="i.status" /></td>
                       <td class="cell-actions">
                         @if (p.status === 'ACTIVE' && i.status === 'PENDING') {
                           <button *appCan="'BILLING_WRITE'" type="button" class="btn btn-secondary btn-sm" (click)="openInstalment(p, i)">{{ 'ACC.PLAN.PAY' | translate }}</button>
@@ -235,13 +235,13 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
 
         @if (receipt.value().mode === 'CHOOSE') {
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <tbody>
                 @for (i of open(); track i.id) {
                   <tr>
                     <td class="font-semibold"><span class="ltr-data">{{ i.invoiceNumber }}</span></td>
-                    <td class="cell-num">{{ i.balance | money }}</td>
-                    <td class="w-40"><input class="input" type="number" min="0" [max]="i.balance" step="0.01" [name]="'alloc-' + i.id" [attr.aria-label]="i.invoiceNumber"
+                    <td [attr.data-label]="'BILLING.REMAINING_BALANCE' | translate" class="cell-num">{{ i.balance | money }}</td>
+                    <td [attr.data-label]="'FIN.INV.PAYMENT' | translate" class="w-40"><input class="input" type="number" min="0" [max]="i.balance" step="0.01" [name]="'alloc-' + i.id" [attr.aria-label]="i.invoiceNumber"
                       [ngModel]="chosen()[i.id] || null" (ngModelChange)="choose(i.id, +$event || 0)" /></td>
                     <td class="cell-actions"><button type="button" class="btn btn-ghost btn-sm" (click)="choose(i.id, i.balance)">{{ 'ACC.FORM.FILL' | translate }}</button></td>
                   </tr>

@@ -84,18 +84,18 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
 
               @for (line of lines(); track $index) {
                 <div class="line-item-row">
-                  <select class="form-control col-treatment" [ngModel]="line.treatmentId" (ngModelChange)="onLineTreatmentSelect($index, $event)" [attr.aria-label]="'BILLING.FORM.TREATMENT' | translate">
+                  <span class="line-field col-treatment"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.TREATMENT' | translate }}</span><select class="form-control" [ngModel]="line.treatmentId" (ngModelChange)="onLineTreatmentSelect($index, $event)" [attr.aria-label]="'BILLING.FORM.TREATMENT' | translate">
                     <option [ngValue]="undefined">{{ 'BILLING.FORM.CUSTOM_LINE' | translate }}</option>
                     @for (t of treatmentsCatalogue(); track t.id) {
                       <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
                     }
-                  </select>
-                  <input type="text" [attr.aria-label]="'BILLING.FORM.ACT_CODE' | translate" [(ngModel)]="line.actCode" [placeholder]="'BILLING.FORM.ACT_CODE_HINT' | translate" class="form-control col-act" required>
-                  <input type="text" [attr.aria-label]="'BILLING.FORM.DESCRIPTION' | translate" [(ngModel)]="line.label" [placeholder]="'BILLING.FORM.DESCRIPTION_HINT' | translate" class="form-control col-desc">
-                  <input type="number" [attr.aria-label]="'BILLING.FORM.QTY' | translate" [(ngModel)]="line.quantity" (ngModelChange)="calculateTotal()" class="form-control col-qty">
-                  <input type="number" [attr.aria-label]="'BILLING.FORM.UNIT_PRICE' | translate" [(ngModel)]="line.unitPrice" (ngModelChange)="calculateTotal()" class="form-control col-price">
-                  <input type="number" [attr.aria-label]="'BILLING.FORM.DISCOUNT_PCT' | translate" [(ngModel)]="line.discountPct" (ngModelChange)="calculateTotal()" class="form-control col-discount">
-                  <span class="col-total">{{ line.lineTotal | money }}</span>
+                  </select></span>
+                  <span class="line-field col-act"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.ACT_CODE' | translate" [(ngModel)]="line.actCode" [placeholder]="'BILLING.FORM.ACT_CODE_HINT' | translate" class="form-control" required></span>
+                  <span class="line-field col-desc"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.DESCRIPTION' | translate" [(ngModel)]="line.label" [placeholder]="'BILLING.FORM.DESCRIPTION_HINT' | translate" class="form-control"></span>
+                  <span class="line-field col-qty"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.QTY' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.QTY' | translate" [(ngModel)]="line.quantity" (ngModelChange)="calculateTotal()" class="form-control"></span>
+                  <span class="line-field col-price"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.UNIT_PRICE' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.UNIT_PRICE' | translate" [(ngModel)]="line.unitPrice" (ngModelChange)="calculateTotal()" class="form-control"></span>
+                  <span class="line-field col-discount"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.DISCOUNT_PCT' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.DISCOUNT_PCT' | translate" [(ngModel)]="line.discountPct" (ngModelChange)="calculateTotal()" class="form-control"></span>
+                  <span class="line-field col-total"><span class="line-label" aria-hidden="true">{{ 'COMMON.TOTAL' | translate }}</span>{{ line.lineTotal | money }}</span>
                   <button type="button" class="icon-btn-danger col-action" [attr.aria-label]="'BILLING.FORM.REMOVE_LINE' | translate" (click)="removeLine($index)">
                     <app-icon class="mi" name="delete" size="1em" />
                   </button>
@@ -502,6 +502,36 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     @media (max-width: 1360px) {
       .form-grid { grid-template-columns: 1fr; }
       .summary-card { position: static; }
+    }
+
+    /* The column headings name the fields on a wide screen; on a phone each field carries its own. */
+    .line-field { display: contents; }
+    .line-label { display: none; }
+    .line-field.col-total { display: block; }
+    @media (max-width: 767.98px) {
+      .create-invoice-container { padding: 0; }
+      .page-header { margin-bottom: 1rem; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .form-section, .summary-card { padding: 1rem; }
+      .form-section { margin-bottom: 1rem; }
+      .header-line-actions { flex-wrap: wrap; width: 100%; }
+      .treatment-select { flex: 1 1 100%; max-width: none; min-width: 0; }
+      .btn-text { min-height: 2.75rem; }
+      .line-items-table { overflow: visible; gap: 1rem; }
+      .line-items-table > * { min-width: 0; }
+      .table-header { display: none; }
+      .line-item-row {
+        position: relative; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 0.75rem;
+        padding: 0.875rem; border: 1px solid rgb(var(--ink-200)); border-radius: var(--radius-md);
+      }
+      .line-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; grid-column: span 6; }
+      .line-label { display: block; font-size: var(--text-xs); font-weight: 500; color: rgb(var(--ink-600)); }
+      .line-field.col-qty, .line-field.col-discount { grid-column: span 2; }
+      .line-field.col-price { grid-column: span 4; }
+      .line-field.col-total { display: flex; grid-column: span 4; padding-bottom: 0.625rem; font-size: var(--text-lg); }
+      .line-item-row > .icon-btn-danger { grid-column: span 6; justify-self: end; margin-top: -0.5rem; }
+      .schedule-preview li { grid-template-columns: minmax(0, 1fr) auto; }
+      .schedule-preview .part-date-input { grid-column: 1; width: 100%; min-width: 0; }
     }
   `]
 })

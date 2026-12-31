@@ -66,7 +66,7 @@ export const AUTONOMY_LEVELS: readonly Autonomy[] = ['ASK', 'STANDARD', 'FULL'];
             <p class="text-sm text-ink-500">{{ 'SET.ASSISTANT.PEOPLE_HINT' | translate }}</p>
           </div></div>
           <div class="table-wrap"><div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table table-cards">
               <thead><tr>
                 <th scope="col">{{ 'SET.ASSISTANT.ACCESS' | translate }}</th><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col">{{ 'SET.USERS.ROLE' | translate }}</th>
                 <th scope="col" class="!text-end">{{ 'SET.ASSISTANT.USED' | translate }}</th>
@@ -74,10 +74,10 @@ export const AUTONOMY_LEVELS: readonly Autonomy[] = ['ASK', 'STANDARD', 'FULL'];
               <tbody>
                 @for (m of s.members; track m.id) {
                   <tr>
-                    <td><input type="checkbox" [name]="'member-' + m.id" [checked]="allowed().has(m.id)" (change)="allow(m.id, $any($event.target).checked)" [attr.aria-label]="('SET.ASSISTANT.ACCESS' | translate) + ' — ' + m.name" /></td>
-                    <td class="font-semibold">{{ m.name }}</td>
-                    <td>{{ 'SET.USERS.ROLES.' + m.role | translate }}</td>
-                    <td class="text-end">{{ m.costUsd | money:'USD' }}</td>
+                    <td [attr.data-label]="'SET.ASSISTANT.ACCESS' | translate"><input type="checkbox" [name]="'member-' + m.id" [checked]="allowed().has(m.id)" (change)="allow(m.id, $any($event.target).checked)" [attr.aria-label]="('SET.ASSISTANT.ACCESS' | translate) + ' — ' + m.name" /></td>
+                    <td class="font-semibold cell-title">{{ m.name }}</td>
+                    <td [attr.data-label]="'SET.USERS.ROLE' | translate">{{ 'SET.USERS.ROLES.' + m.role | translate }}</td>
+                    <td [attr.data-label]="'SET.ASSISTANT.USED' | translate" class="text-end">{{ m.costUsd | money:'USD' }}</td>
                   </tr>
                 }
               </tbody>

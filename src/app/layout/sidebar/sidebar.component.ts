@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { CabinetService } from '../../core/services/cabinet.service';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { InstallService } from '../../core/install/install.service';
 import { NavItem, NavModel } from '../../core/services/nav-model.service';
 
 const MORE_KEY = 'orthoflow_nav_more';
@@ -118,6 +119,15 @@ function readMoreOpen(): boolean {
         </ng-template>
       </div>
 
+      @if (drawer() && install.way()) {
+        <div class="shrink-0 border-t border-white/10 p-3">
+          <button type="button" class="nav-link w-full" (click)="install.show()">
+            <app-icon name="download" [size]="18" />
+            <span class="truncate">{{ 'INSTALL_APP.MENU' | translate }}</span>
+          </button>
+        </div>
+      }
+
       <!-- Collapse (not in the drawer, which is always full width) -->
       @if (!drawer()) {
       <div class="shrink-0 border-t border-white/10 p-2">
@@ -158,6 +168,7 @@ export class SidebarComponent {
   }
   readonly cabinet = inject(CabinetService);
   private readonly nav = inject(NavModel);
+  protected readonly install = inject(InstallService);
 
   protected count(badge: NavItem['badge']): number {
     return this.nav.count(badge);

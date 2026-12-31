@@ -26,3 +26,9 @@
     document.head.appendChild(link);
   } catch (e) { /* the app asks for them itself */ }
 })();
+// A phone's browser may offer to install the app before the app has loaded: kept for InstallService,
+// which asks at a better moment.
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.vocaldentInstall = e;
+});

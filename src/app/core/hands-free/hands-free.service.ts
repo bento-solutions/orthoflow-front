@@ -18,6 +18,7 @@ import { VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
 import { HandsFreePreferencesService } from './hands-free-preferences.service';
 import { HOTKEY_ACTIONS, HotkeyAction, LoneModifierPress, comboOf, writesHere } from './hotkeys';
 import { NameSpotter, nameLocale } from './name-spotter';
+import { TurnRecording } from './turn-recording';
 import { answerOf, calledWith, forAssistant, opensAsAnswer } from './wake-name';
 
 /**
@@ -39,9 +40,28 @@ export const HANDS_FREE_MICROPHONE = new InjectionToken('hands-free microphone',
 export const FLOOR_MS = 8000;
 /** The browser's recogniser may say it heard the name this long after the sentence closed. */
 export const NAME_LAG_MS = 1200;
+/** A press shorter than this is a tap: the microphone stays open without the finger. */
+export const TAP_MS = 350;
+/** After a tap, this much quiet once something was said sends it. */
+export const TAP_QUIET_MS = 900;
+/** The last syllable is still on its way when the finger lifts. */
+export const TAIL_MS = 180;
+const TURN_MAX_MS = 60_000;
 /** Read aloud up to here; the rest is on the screen. */
 const MAX_SPOKEN = 420;
 const LOCK = 'vocaldent-hands-free';
+
+/** One request said with the talk button: from the press to the release, or to the pause after a tap. */
+interface Turn {
+  recording: TurnRecording;
+  pressedAt: number;
+  /** 0 until the microphone is open: the browser may be asking for permission. */
+  openedAt: number;
+  quietSince: number;
+  tapped: boolean;
+  sending: boolean;
+  timer: ReturnType<typeof setInterval> | null;
+}
 
 const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -88,7 +108,12 @@ export class HandsFreeService {
   /** The latest answer given hands-free, until it is put away. */
   readonly reply = signal<ChatEntry | null>(null);
   readonly level = this.capture.level;
-  readonly active = computed(() => this.prefs.enabled() && this.panel.offered());
+  /** The talk button is on the screen (phones): it opens the microphone itself, so nothing has to be turned on first. */
+  readonly button = signal(false);
+  readonly active = computed(() => (this.prefs.enabled() || this.button()) && this.panel.offered());
+  private readonly turnSignal = signal<'held' | 'tapped' | null>(null);
+  /** The request being said with the talk button: under the finger, or after a tap. */
+  readonly turnKind = this.turnSignal.asReadonly();
 
   private readonly microphoneTaken = computed(() => this.consultation.isRecording() || this.voice.isListening() || this.dictation.state() !== 'idle');
 
@@ -105,6 +130,7 @@ export class HandsFreeService {
   private queue: Promise<void> = Promise.resolve();
   private queued = 0;
   private readonly lone = new LoneModifierPress();
+  private turn: Turn | null = null;
 
   constructor() {
     this.capture.setUtteranceHandler(clip => this.onClip(clip));
@@ -153,7 +179,8 @@ export class HandsFreeService {
       return;
     }
     const { listening, hear } = this.prefs.here();
-    if (!listening) {
+    // The talk button alone never makes it wait for the name.
+    if (!listening || !this.prefs.enabled()) {
       this.dropLock();
       if (this.stateSignal() !== 'listening') this.capture.stop();
       if (!this.busyWithSomeone()) this.enter('keys');
@@ -191,6 +218,10 @@ export class HandsFreeService {
 
   private releaseMicrophone(): void {
     this.spotter.stop();
+    if (this.turn) {
+      this.endTurn();
+      this.enter('keys');
+    }
     this.endFloor();
     this.capture.stop();
     this.dropLock();
@@ -270,6 +301,8 @@ export class HandsFreeService {
   }
 
   private onClip(clip: Blob): void {
+    // The talk button keeps the whole sentence itself.
+    if (this.turn) return;
     this.queued++;
     this.queue = this.queue.then(() => this.read(clip)).catch(() => undefined).finally(() => this.queued--);
   }
@@ -390,7 +423,8 @@ export class HandsFreeService {
     this.reply.set(entry);
     await this.say(entry.error ? this.translate.instant(this.errorKey(entry.error)) : entry.text);
     if (this.stateSignal() !== 'speaking') return;
-    if (entry.decision === 'pending' || /[?؟]\s*$/.test(entry.text)) this.openFloor(!this.speaksAloud(entry.text));
+    // With the talk button the microphone closed at the release: the answer waits for the next press.
+    if (this.capture.isActive() && (entry.decision === 'pending' || /[?؟]\s*$/.test(entry.text))) this.openFloor(!this.speaksAloud(entry.text));
     else this.rest();
   }
 
@@ -483,12 +517,124 @@ export class HandsFreeService {
   }
 
   private cancel(): boolean {
-    if (this.chat.busy()) void this.chat.stop();
+    if (this.turn) this.drop();
+    else if (this.chat.busy()) void this.chat.stop();
     else if (this.chat.awaitingConfirm()) void this.decline();
     else if (this.stateSignal() === 'speaking') this.feedback.cancel();
     else if (this.stateSignal() === 'listening') this.rest();
     else return false;
     return true;
+  }
+
+  // ── The talk button ──
+
+  /** The finger is down. Opens the microphone from inside the press, as iOS requires. */
+  async press(): Promise<void> {
+    if (!this.active() || this.turn?.sending || this.stateSignal() === 'thinking') return;
+    if (this.turn) {
+      // Again after a tap: the release that follows sends it.
+      this.turn.pressedAt = 0;
+      return;
+    }
+    if (this.microphoneTaken()) {
+      this.problemSignal.set('CONSULTATION');
+      return;
+    }
+    this.endFloor();
+    this.problemSignal.set(null);
+    this.feedback.unlock();
+    this.feedback.cancel();
+    this.tones.unlock();
+    const turn: Turn = this.turn = { recording: new TurnRecording(), pressedAt: Date.now(), openedAt: 0, quietSince: 0, tapped: false, sending: false, timer: null };
+    this.turnSignal.set('held');
+    this.enter('listening');
+    this.capture.setFrameListener(turn.recording.add);
+    const opened = await this.capture.start({ keepAwake: false });
+    if (this.turn !== turn) return;
+    if (!opened) {
+      this.drop();
+      this.problemSignal.set('MIC');
+      return;
+    }
+    turn.openedAt = turn.quietSince = Date.now();
+    turn.timer = setInterval(() => this.watch(turn), 100);
+  }
+
+  /** The finger is up: what was said leaves. After a tap, it goes on listening instead. */
+  release(): void {
+    const turn = this.turn;
+    if (!turn || turn.sending) return;
+    if (turn.openedAt && Date.now() - turn.pressedAt >= TAP_MS) {
+      // A second tap before anything was said closes it.
+      if (turn.tapped && !turn.recording.spoke) this.drop();
+      else void this.send(turn);
+      return;
+    }
+    turn.tapped = true;
+    this.turnSignal.set('tapped');
+  }
+
+  /** The browser took the finger away: from its permission question on, listen as after a tap; from anything else, forget it. */
+  interrupted(): void {
+    if (this.turn?.openedAt) this.drop();
+    else this.release();
+  }
+
+  /** Forgets what is being said, or was just said: nothing is asked. */
+  drop(): void {
+    if (!this.turn) return;
+    this.endTurn();
+    this.rest();
+  }
+
+  /** After a tap nobody lifts a finger: a pause ends the request, as it does when called by name. */
+  private watch(turn: Turn): void {
+    const now = Date.now();
+    if (turn.sending) return;
+    if (now - turn.openedAt > TURN_MAX_MS) return void this.send(turn);
+    if (this.capture.speaking()) turn.quietSince = now;
+    if (!turn.tapped || now - turn.quietSince < (turn.recording.spoke ? TAP_QUIET_MS : FLOOR_MS)) return;
+    if (turn.recording.spoke) void this.send(turn);
+    else this.drop();
+  }
+
+  private async send(turn: Turn): Promise<void> {
+    turn.sending = true;
+    this.turnSignal.set(null);
+    this.enter('thinking');
+    await pause(TAIL_MS);
+    if (this.turn !== turn) return;
+    this.closeForTurn(turn);
+    const clip = turn.recording.clip();
+    const text = clip && await this.transcribe(clip);
+    if (this.turn !== turn) return;
+    this.turn = null;
+    if (!text || !/\p{L}{2}/u.test(text)) {
+      this.problemSignal.set('NOT_HEARD');
+      this.tones.play('error');
+      return this.rest();
+    }
+    // Pressing the button is calling it: its name may still be said, and is not part of the request.
+    await this.understand(calledWith(text, this.prefs.preferences().name) || text, true);
+  }
+
+  private endTurn(): void {
+    const turn = this.turn;
+    if (!turn) return;
+    this.closeForTurn(turn);
+    this.turn = null;
+    this.turnSignal.set(null);
+  }
+
+  /** The microphone closes with the button, unless it was already waiting for the name. */
+  private closeForTurn(turn: Turn): void {
+    if (turn.timer) clearInterval(turn.timer);
+    turn.timer = null;
+    this.capture.setFrameListener(null);
+    // Pausing first: what was said must not leave a second time as the microphone's own clip.
+    this.capture.setPaused(true);
+    if (this.releaseLock) this.capture.setPaused(false);
+    else this.capture.stop();
   }
 
   /** Puts the last answer away. */

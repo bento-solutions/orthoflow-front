@@ -463,7 +463,7 @@ const timeOf = (iso: string | undefined) => {
 
       <section class="card flex flex-col px-4 pb-3 pt-3.5 lg:col-span-2 lg:h-[14.25rem]">
         <app-card-header icon="chart" [title]="'DASHBOARD.PATIENT_ANALYTICS' | translate" [subtitle]="'DASH.ADMISSIONS_SUB' | translate">
-          <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
+          <div class="seg min-w-0 sm:shrink-0 sm:flex-nowrap" role="group" [attr.aria-label]="'DASHBOARD.GRANULARITY' | translate">
             @for (g of granularities; track g.value) {
               <button type="button" class="seg-item" [class.is-active]="granularity() === g.value" [attr.aria-pressed]="granularity() === g.value" (click)="granularity.set(g.value)">{{ g.key | translate }}</button>
             }

@@ -15,7 +15,7 @@ import { EarconService } from '../voice/earcon.service';
 import { SpeechFeedbackService } from '../voice/speech-feedback.service';
 import { VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
 import { HandsFreePreferencesService, sanitizeHandsFree } from './hands-free-preferences.service';
-import { FLOOR_MS, HANDS_FREE_MICROPHONE, HandsFreeService, NAME_LAG_MS, spoken } from './hands-free.service';
+import { FLOOR_MS, HANDS_FREE_MICROPHONE, HandsFreeService, NAME_LAG_MS, TAIL_MS, TAP_MS, TAP_QUIET_MS, spoken } from './hands-free.service';
 import { NameSpotter } from './name-spotter';
 
 describe('HandsFreeService', () => {
@@ -26,6 +26,7 @@ describe('HandsFreeService', () => {
   const own = signal(sanitizeHandsFree(null));
   let clip: (b: Blob) => void;
   let nameSaid: () => void;
+  let frame: ((f: Float32Array | null, rate: number, speaking: boolean) => void) | null;
   let fromConsultation: (text: string, live: boolean) => boolean;
   let heard: (string | Error)[];
   let http: { post: ReturnType<typeof vi.fn> };
@@ -65,7 +66,7 @@ describe('HandsFreeService', () => {
     http = { post: vi.fn(() => { const t = heard.shift(); return t instanceof Error ? throwError(() => t) : of({ text: t ?? '' }); }) };
     const status = signal('idle');
     mic = {
-      status, level: signal(0), speaking: signal(false), isActive: () => status() === 'capturing', resume: vi.fn(),
+      status, level: signal(0), speaking: signal(false), isActive: () => status() === 'capturing', resume: vi.fn(), setPaused: vi.fn(), setFrameListener: vi.fn((l: typeof frame) => { frame = l; }),
       setUtteranceHandler: (h: typeof clip) => { clip = h; },
       start: vi.fn(async () => { status.set('capturing'); return true; }), stop: vi.fn(() => status.set('idle')),
     };
@@ -92,7 +93,7 @@ describe('HandsFreeService', () => {
         { provide: DictationService, useValue: { state: signal('idle') } },
         { provide: VoiceOrchestratorService, useValue: { isListening: signal(false), setAssistantListener: (l: typeof fromConsultation) => { fromConsultation = l; } } },
         { provide: SpeechFeedbackService, useValue: { isSupported: () => true, voiceStatus: () => 'ok', speak: (t: string, l: string, interrupt: boolean) => { said.push(`${t}|${interrupt}`); voices.push(l); }, cancel: vi.fn(), isAudible: () => false, unlock: vi.fn() } },
-        { provide: EarconService, useValue: { play: (t: string) => tones.push(t) } },
+        { provide: EarconService, useValue: { play: (t: string) => tones.push(t), unlock: vi.fn() } },
         { provide: LanguageService, useValue: { currentLang: signal('fr') } },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
       ],
@@ -304,6 +305,152 @@ describe('HandsFreeService', () => {
     await settle(10);
     expect([service.state(), mic['isActive']()]).toEqual(['off', false]);
     expect(service.onKey({ code: 'Space', key: ' ', ctrlKey: true, shiftKey: true } as KeyboardEvent)).toBe(false);
+  });
+
+  describe('with the talk button of a phone', () => {
+    /** The microphone hears `ms` of someone talking, or of a quiet room. */
+    const hear = async (ms: number, speaking = true) => {
+      mic['speaking'].set(speaking);
+      for (let t = 0; t < ms; t += 100) {
+        frame?.(new Float32Array(1600).fill(speaking ? 0.2 : 0), 16_000, speaking);
+        await settle(100);
+      }
+      mic['speaking'].set(false);
+    };
+
+    beforeEach(async () => {
+      here.set({ enabled: false, listening: true, hear: 'device' });
+      service.button.set(true);
+      await settle(10);
+    });
+
+    it('keeps the microphone closed until it is pressed, whatever the computer’s choices', () => {
+      expect([service.state(), mic['isActive']()]).toEqual(['keys', false]);
+      service.button.set(false);
+      TestBed.tick();
+      expect(service.active()).toBe(false);
+    });
+
+    it('sends all that was said while held as one request, pauses included, and closes the microphone', async () => {
+      void service.press();
+      await settle(10);
+      expect([service.state(), service.turnKind()]).toEqual(['listening', 'held']);
+      await hear(600);
+      await hear(2000, false);
+      await hear(600);
+      expect(http.post).not.toHaveBeenCalled();
+      heard = ['Calypso, rendez-vous pour Salma demain à 10 heures'];
+      answers = [{ text: 'Je confirme ?', decision: 'pending', proposal: { id: 'p', steps: [] } }];
+      service.release();
+      expect(service.state()).toBe('thinking');
+      await settle(TAIL_MS + 10);
+      expect(http.post).toHaveBeenCalledTimes(1);
+      const sent = (http.post.mock.calls[0][1] as FormData).get('audio') as Blob;
+      expect(sent.size).toBeGreaterThan(3.2 * 16_000 * 2 - 100);
+      expect(chat.ask).toHaveBeenCalledWith('rendez-vous pour Salma demain à 10 heures', { handsFree: true });
+      // A question does not open it again: the next press answers.
+      expect([service.state(), mic['isActive']()]).toEqual(['keys', false]);
+
+      void service.press();
+      await settle(10);
+      await hear(500);
+      heard = ['oui'];
+      service.release();
+      await settle(TAIL_MS + 10);
+      expect(chat.confirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('after a tap listens until a pause, or a second tap', async () => {
+      const tap = async () => { void service.press(); await settle(50); service.release(); await settle(10); };
+      await tap();
+      expect(service.turnKind()).toBe('tapped');
+      await hear(500);
+      heard = ['Qui vient demain'];
+      await settle(TAP_QUIET_MS + TAIL_MS + 200);
+      expect(chat.ask).toHaveBeenCalledTimes(1);
+
+      await tap();
+      await hear(500);
+      heard = ['Et lundi'];
+      await tap();
+      await settle(TAIL_MS + 10);
+      expect(chat.ask).toHaveBeenLastCalledWith('Et lundi', { handsFree: true });
+
+      await tap();
+      await settle(FLOOR_MS + 300);
+      expect([service.state(), service.problem(), http.post.mock.calls.length]).toEqual(['keys', null, 2]);
+    });
+
+    it('sends nothing when the finger slides away, when nobody spoke, or when it is cancelled on the way', async () => {
+      void service.press();
+      await settle(10);
+      await hear(600);
+      service.drop();
+      expect([service.state(), service.turnKind(), mic['isActive']()]).toEqual(['keys', null, false]);
+
+      void service.press();
+      await settle(TAP_MS + 10);
+      service.release();
+      await settle(TAIL_MS + 10);
+      expect([service.state(), service.problem()]).toEqual(['keys', 'NOT_HEARD']);
+      expect(http.post).not.toHaveBeenCalled();
+
+      void service.press();
+      await settle(10);
+      await hear(600);
+      service.release();
+      expect(service.act('cancel')).toBe(true);
+      await settle(TAIL_MS + 10);
+      expect(http.post).not.toHaveBeenCalled();
+      expect(service.state()).toBe('keys');
+    });
+
+    it('goes on after the browser asked for the microphone, and says when it was refused', async () => {
+      let answer = (_: boolean) => undefined as void;
+      mic['start'].mockImplementationOnce(() => new Promise<boolean>(resolve => { answer = ok => { mic['status'].set(ok ? 'capturing' : 'error'); resolve(ok); }; }));
+      void service.press();
+      await settle(2000);
+      service.interrupted();
+      expect(service.turnKind()).toBe('tapped');
+      answer(true);
+      await settle(10);
+      await hear(500);
+      heard = ['Qui vient demain'];
+      await settle(TAP_QUIET_MS + TAIL_MS + 200);
+      expect(chat.ask).toHaveBeenCalledTimes(1);
+
+      mic['start'].mockImplementationOnce(async () => false);
+      void service.press();
+      await settle(10);
+      expect([service.state(), service.turnKind(), service.problem()]).toEqual(['keys', null, 'MIC']);
+    });
+
+    it('gives way to a consultation, even while a request is on its way', async () => {
+      void service.press();
+      await settle(10);
+      await hear(600);
+      service.release();
+      recording.set(true);
+      await settle(TAIL_MS + 10);
+      expect([service.state(), http.post.mock.calls.length]).toEqual(['standby', 0]);
+      void service.press();
+      await settle(10);
+      expect(service.turnKind()).toBe(null);
+    });
+
+    it('leaves the microphone waiting for the name when that was turned on', async () => {
+      here.set({ enabled: true, listening: true, hear: 'device' });
+      await settle(10);
+      expect(service.state()).toBe('waiting');
+      void service.press();
+      await settle(10);
+      await hear(600);
+      heard = ['Qui vient demain'];
+      service.release();
+      await settle(TAIL_MS + 10);
+      expect(chat.ask).toHaveBeenCalledTimes(1);
+      expect([service.state(), mic['isActive']()]).toEqual(['waiting', true]);
+    });
   });
 
   it('reads the start of a long answer, to the end of a sentence', () => {

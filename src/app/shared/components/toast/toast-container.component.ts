@@ -44,7 +44,7 @@ import { RouterLink } from '@angular/router';
   styles: [`
     .region {
       position: fixed;
-      bottom: var(--space-5);
+      bottom: calc(var(--space-5) + var(--talk-button-height));
       inset-inline-end: var(--space-5);
       z-index: var(--z-toast);
       display: flex;

@@ -6151,5 +6151,31 @@
       "RECONNECT": "Google no longer allows access: reconnect the account.",
       "REFUSED": "Google refused some appointments. Trying again in a few minutes."
     }
+  },
+  "TALK": {
+    "TITLE": "Talk to the assistant",
+    "BUTTON": "Hold to talk to the assistant, or tap once",
+    "SEND": "Send what you said",
+    "LET_GO_SEND": "Release to send, slide away to cancel",
+    "LET_GO_CANCEL": "Release to cancel",
+    "TAP_SEND": "I'm listening… Tap to send",
+    "NOT_HEARD": "I did not catch that. Hold and say it again.",
+    "TIP_TITLE": "Hold to talk",
+    "TIP_BODY": "Say what you want to do, then release. For example: “Who is coming tomorrow morning?”"
+  },
+  "INSTALL_APP": {
+    "TITLE": "Install Vocaldent on your phone",
+    "TEXT": "It takes a few seconds, with no app store involved.",
+    "WHY_OPEN": "Opens with one tap from the home screen",
+    "WHY_FULL": "The whole screen, without the browser's bar",
+    "WHY_TALK": "The assistant always under your thumb",
+    "INSTALL": "Install",
+    "LATER": "Later",
+    "UNDERSTOOD": "Got it",
+    "MENU": "Install the app",
+    "STEP_SHARE": "Tap Share. On a recent iPhone it is behind the “…” button.",
+    "STEP_ADD": "Choose “Add to Home Screen”.",
+    "STEP_OPEN": "Tap “Add”, then open Vocaldent from the home screen.",
+    "SIGN_IN_AGAIN": "The app will ask you to sign in once."
   }
 }

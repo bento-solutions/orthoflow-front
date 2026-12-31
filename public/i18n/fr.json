@@ -6151,5 +6151,31 @@
       "RECONNECT": "Google n'autorise plus l'accès : reconnectez le compte.",
       "REFUSED": "Google a refusé certains rendez-vous. Nouvel essai dans quelques minutes."
     }
+  },
+  "TALK": {
+    "TITLE": "Parler à l'assistant",
+    "BUTTON": "Maintenir pour parler à l'assistant, ou toucher une fois",
+    "SEND": "Envoyer ce que vous avez dit",
+    "LET_GO_SEND": "Relâchez pour envoyer, glissez pour annuler",
+    "LET_GO_CANCEL": "Relâchez pour annuler",
+    "TAP_SEND": "Je vous écoute… Touchez pour envoyer",
+    "NOT_HEARD": "Je n'ai rien compris. Maintenez et répétez.",
+    "TIP_TITLE": "Maintenez pour parler",
+    "TIP_BODY": "Dites ce que vous voulez faire, puis relâchez. Par exemple : « Qui vient demain matin ? »"
+  },
+  "INSTALL_APP": {
+    "TITLE": "Installez Vocaldent sur votre téléphone",
+    "TEXT": "En quelques secondes, sans passer par un magasin d'applications.",
+    "WHY_OPEN": "S'ouvre d'un geste depuis l'écran d'accueil",
+    "WHY_FULL": "Tout l'écran, sans la barre du navigateur",
+    "WHY_TALK": "L'assistant toujours sous le pouce",
+    "INSTALL": "Installer",
+    "LATER": "Plus tard",
+    "UNDERSTOOD": "J'ai compris",
+    "MENU": "Installer l'application",
+    "STEP_SHARE": "Touchez Partager. Sur un iPhone récent, il est derrière le bouton « … ».",
+    "STEP_ADD": "Choisissez « Sur l'écran d'accueil ».",
+    "STEP_OPEN": "Touchez « Ajouter », puis ouvrez Vocaldent depuis l'écran d'accueil.",
+    "SIGN_IN_AGAIN": "L'application vous demandera de vous connecter une fois."
   }
 }

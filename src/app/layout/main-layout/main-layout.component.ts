@@ -16,12 +16,16 @@ import { DocumentViewerComponent } from '../document-viewer/document-viewer.comp
 import { DocumentViewerService } from '../../core/assistant/document-viewer.service';
 import { HandsFreePreferencesService } from '../../core/hands-free/hands-free-preferences.service';
 import { FirstRunService } from '../../core/help/first-run';
+import { InstallService } from '../../core/install/install.service';
+import { PhoneScreenService } from '../../core/services/phone-screen.service';
+import { InstallPromptComponent } from '../install-prompt/install-prompt.component';
+import { TalkButtonComponent } from '../talk-button/talk-button.component';
 import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, DocumentViewerComponent, AssistantPanelComponent, HandsFreeBarComponent, FirstRunDialogComponent, TranslateModule],
+  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, DocumentViewerComponent, AssistantPanelComponent, HandsFreeBarComponent, TalkButtonComponent, InstallPromptComponent, FirstRunDialogComponent, TranslateModule],
   template: `
     <!-- A real link would leave the app: the address has a <base>, so #main-content would resolve against it. -->
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
@@ -31,8 +35,9 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
       <app-sidebar #sidebar class="no-print hidden" [class.mobile-open]="isMobileMenuOpen()" [drawer]="true" />
 
       @if (isMobileMenuOpen()) {
+        <!-- One level under the drawer: at the same level it came later in the page, and took every press on the menu. -->
         <div
-          class="animate-fade fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
+          class="animate-fade fixed inset-0 z-[29] bg-black/50 backdrop-blur-[2px] lg:hidden"
           (click)="closeMobileMenu()"
           aria-hidden="true"
         ></div>
@@ -68,8 +73,15 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
       <app-assistant-panel class="no-print" />
     }
     <!-- The same assistant without hands, for someone who turned it on at this computer. -->
-    @defer (when handsFree.enabled() && assistant.offered()) {
-      @if (handsFree.enabled() && assistant.offered()) { <app-hands-free-bar class="no-print" /> }
+    @defer (when handsFree.enabled() && assistant.offered() && !phone()) {
+      @if (handsFree.enabled() && assistant.offered() && !phone()) { <app-hands-free-bar class="no-print" /> }
+    }
+    <!-- On a phone, the assistant under the thumb: nothing to turn on, the microphone is open only while it is pressed. -->
+    @defer (when phone() && assistant.offered()) {
+      @if (phone() && assistant.offered()) { <app-talk-button class="no-print" [away]="isMobileMenuOpen()" /> }
+    }
+    @defer (when install.open()) {
+      <app-install-prompt class="no-print" />
     }
     <!-- The first-login guide's welcome card: its code is only fetched for someone it is offered to. -->
     @defer (when firstRun.offer()) {
@@ -118,6 +130,8 @@ export class MainLayoutComponent {
   protected readonly assistant = inject(AssistantPanelService);
   protected readonly documents = inject(DocumentViewerService);
   protected readonly handsFree = inject(HandsFreePreferencesService);
+  protected readonly install = inject(InstallService);
+  protected readonly phone = inject(PhoneScreenService).phone;
   private currentPath = '';
 
   constructor() {

@@ -3,6 +3,8 @@
     "UPLOADING_FILE": "Uploading file",
     "UPLOADING_FILES": "{{count}} files",
     "UPLOAD_STAY": "Stay on this screen until the upload finishes.",
+    "PAGE_AFTER_WORK": "Vocaldent has been updated. Finish what is in progress on this screen, then open the page again.",
+    "PAGE_NOT_OPENED": "This page could not be opened. Check the connection, then try again.",
     "WELCOME": "Welcome to Vocaldent",
     "DASHBOARD": "Dashboard",
     "OVERVIEW": "Overview",

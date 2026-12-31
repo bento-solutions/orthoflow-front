@@ -3,6 +3,8 @@
     "UPLOADING_FILE": "جارٍ رفع الملف",
     "UPLOADING_FILES": "{{count}} ملفات",
     "UPLOAD_STAY": "ابقَ في هذه الشاشة حتى ينتهي الرفع.",
+    "PAGE_AFTER_WORK": "تم تحديث Vocaldent. أنهِ ما هو جارٍ على هذه الشاشة، ثم افتح الصفحة من جديد.",
+    "PAGE_NOT_OPENED": "تعذّر فتح هذه الصفحة. تحقّق من الاتصال ثم أعد المحاولة.",
     "WELCOME": "مرحباً بكم في Vocaldent",
     "DASHBOARD": "لوحة القيادة",
     "OVERVIEW": "نظرة عامة",

@@ -14,6 +14,7 @@ import { Appointment } from '../../../core/models/patient.model';
 import { InvoiceService } from '../../billing/services/invoice.service';
 import { Invoice } from '../../billing/models/billing.model';
 import { PageLabelService } from '../../../core/services/page-label.service';
+import { MissingPageService } from '../../../core/services/missing-page.service';
 import { PatientTreatmentService } from '../../../core/services/patient-treatment.service';
 import { PatientTreatment } from '../../../core/models/patient-treatment.model';
 import { ClinicalRecordService } from '../../../core/services/clinical-record.service';
@@ -383,6 +384,9 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
    * navigation away was under way, so the next screen was titled with this patient (P0-5).
    */
   private readonly pageLabel = inject(PageLabelService);
+  private readonly missingPage = inject(MissingPageService);
+  /** A full page load would drop what is being recorded or reviewed. */
+  private readonly holdReload = effect(() => this.missingPage.hold.set(this.consultation.isOpen() || this.voiceSession.isActive()));
   private readonly routeId = toSignal(this.route.paramMap.pipe(map(p => p.get('id'))), { initialValue: null });
   private readonly breadcrumbName = effect(() => {
     const patient = this.patientService.currentPatient();
@@ -575,6 +579,7 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.pageLabel.clear(this);
+    this.missingPage.hold.set(false);
     this.destroy$.next();
     this.destroy$.complete();
     DOSSIER_TABS.forEach(tab => this.commandRegistry.unregister(`dossier.tab.${tab.id}`));

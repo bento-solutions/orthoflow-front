@@ -3,6 +3,8 @@
     "UPLOADING_FILE": "Envoi du fichier",
     "UPLOADING_FILES": "{{count}} fichiers",
     "UPLOAD_STAY": "Restez sur cet écran jusqu’à la fin de l’envoi.",
+    "PAGE_AFTER_WORK": "Vocaldent a été mis à jour. Terminez ce qui est en cours sur cet écran, puis rouvrez la page.",
+    "PAGE_NOT_OPENED": "Cette page n’a pas pu s’ouvrir. Vérifiez la connexion, puis réessayez.",
     "WELCOME": "Bienvenue sur Vocaldent",
     "DASHBOARD": "Tableau de bord",
     "OVERVIEW": "Vue d'ensemble",

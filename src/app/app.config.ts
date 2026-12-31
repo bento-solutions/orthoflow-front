@@ -1,5 +1,5 @@
 import { ApplicationConfig, Injector, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { TitleStrategy, provideRouter, withPreloading } from '@angular/router';
+import { TitleStrategy, provideRouter, withNavigationErrorHandler, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -14,6 +14,7 @@ import { screenGuardInterceptor } from './core/assistant/screen-guard';
 import { uploadProgressInterceptor } from './core/uploads/upload-progress';
 import { TranslatedTitleStrategy } from './core/services/page-title.strategy';
 import { IdlePreloadStrategy } from './core/services/idle-preload.strategy';
+import { openMissingPage } from './core/services/missing-page.service';
 import { LanguageService } from './core/services/language.service';
 import { environment } from '../environments/environment';
 
@@ -51,7 +52,7 @@ export const appConfig: ApplicationConfig = {
       const lang = inject(LanguageService).currentLang();
       return firstValueFrom(inject(TranslateService).use(lang).pipe(timeout(6000))).then(() => undefined, () => undefined);
     }),
-    provideRouter(routes, withPreloading(IdlePreloadStrategy)),
+    provideRouter(routes, withPreloading(IdlePreloadStrategy), withNavigationErrorHandler(openMissingPage)),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withInterceptors([screenGuardInterceptor, authInterceptor, uploadProgressInterceptor])),
     { provide: LOCALE_ID, useValue: resolveLocaleId() },

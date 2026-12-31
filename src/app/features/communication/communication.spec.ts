@@ -267,6 +267,43 @@ describe('communication screens', () => {
       api['settings'] = vi.fn(async () => ({ appointmentReminders: false, reminderSendHour: 17, instalmentReminders: false, instalmentDaysBefore: 2, surveyEnabled: false, surveyDelayHours: 3, appointmentReminderDaysBefore: 1 }));
       api['saveSettings'] = vi.fn(async (s: unknown) => s);
       api['sendTest'] = vi.fn(async () => ({}));
+      api['whatsappBooking'] = vi.fn(async () => ({ enabled: false, unavailable: null, aiProvider: 'deepseek' }));
+      api['saveWhatsappBooking'] = vi.fn(async (enabled: boolean) => ({ enabled, unavailable: null, aiProvider: 'deepseek' }));
+    });
+
+    const bookingBox = () => document.querySelector('input[name=whatsappBooking]') as HTMLInputElement;
+
+    it('turns appointments by WhatsApp on at once, with the warning beside the box', async () => {
+      setup(MessagingSettingsComponent);
+      const fixture = await mount(MessagingSettingsComponent);
+      expect(bookingBox().checked).toBe(false);
+      expect(document.getElementById(bookingBox().getAttribute('aria-describedby')!)!.textContent).toContain('COM.SET.WAB.WARNING');
+      bookingBox().click();
+      await settleUi(fixture);
+      expect(api['saveWhatsappBooking']).toHaveBeenCalledWith(true);
+      expect(bookingBox().checked).toBe(true);
+    });
+
+    it('puts the box back when the server refuses', async () => {
+      api['saveWhatsappBooking'] = vi.fn(async () => { throw new Error('409'); });
+      setup(MessagingSettingsComponent);
+      const fixture = await mount(MessagingSettingsComponent);
+      bookingBox().click();
+      await settleUi(fixture);
+      expect(bookingBox().checked).toBe(false);
+      expect(bookingBox().disabled).toBe(false);
+    });
+
+    it('says why appointments by WhatsApp cannot be turned on, and still lets them be turned off', async () => {
+      api['whatsappBooking'] = vi.fn(async () => ({ enabled: false, unavailable: 'SHARED_NUMBER', aiProvider: 'deepseek' }));
+      setup(MessagingSettingsComponent);
+      const first = await mount(MessagingSettingsComponent);
+      expect(document.body.textContent).toContain('COM.SET.WAB.UNAVAILABLE.SHARED_NUMBER');
+      expect(bookingBox().disabled).toBe(true);
+      first.destroy();
+      api['whatsappBooking'] = vi.fn(async () => ({ enabled: true, unavailable: 'NO_AI', aiProvider: 'deepseek' }));
+      await mount(MessagingSettingsComponent);
+      expect(bookingBox().disabled).toBe(false);
     });
 
     it('shows the connection as healthy', async () => {
@@ -321,6 +358,7 @@ describe('communication screens', () => {
       await mount(MessagingSettingsComponent);
       // disabled through the fieldset around the form, which the :disabled selector sees and the element's own property does not
       expect((document.querySelector('input[name=appt]') as HTMLInputElement).matches(':disabled')).toBe(true);
+      expect(bookingBox().disabled).toBe(true);
       expect(buttonWith('COM.SET.SEND_TEST')).toBeUndefined();
     });
   });

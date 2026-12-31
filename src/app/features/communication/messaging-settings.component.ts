@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ApiErrors } from '../../core/services/api-error.service';
-import { MESSAGE_CHANNELS, MessageChannel, MessagingApi, MessagingSettings, WhatsAppStatus } from '../../core/services/messaging-api.service';
+import { MESSAGE_CHANNELS, MessageChannel, MessagingApi, MessagingSettings, WhatsAppBookingSettings, WhatsAppStatus } from '../../core/services/messaging-api.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formState } from '../../core/utils/form-state';
@@ -74,6 +74,23 @@ export const SEND_HOURS = Array.from({ length: 24 }, (_, h) => h);
         </form>
       </section>
 
+      <section class="card xl:col-span-2" id="whatsapp-booking">
+        <div class="card-head"><h2 class="card-title">{{ 'COM.SET.WAB.TITLE' | translate }}</h2></div>
+        <div class="space-y-3 p-4 text-sm">
+          @if (booking.data(); as b) {
+            <p class="text-ink-600">{{ 'COM.SET.WAB.HELP' | translate }}</p>
+            <p class="text-ink-600">{{ 'COM.SET.WAB.EXAMPLE' | translate }}</p>
+            <label class="flex items-center gap-2 font-semibold text-ink-900">
+              <input type="checkbox" name="whatsappBooking" aria-describedby="wab-warning" [checked]="b.enabled" [disabled]="!canEdit() || busy() || (!!b.unavailable && !b.enabled)" (change)="switchBooking($event)" />
+              {{ 'COM.SET.WAB.SWITCH' | translate }}</label>
+            @if (b.unavailable) { <p class="text-critical-700">{{ 'COM.SET.WAB.UNAVAILABLE.' + b.unavailable | translate }}</p> }
+            <p id="wab-warning" class="text-ink-600">{{ 'COM.SET.WAB.WARNING' | translate: { provider: b.aiProvider } }}</p>
+          } @else if (booking.loading()) {
+            <app-loader block />
+          }
+        </div>
+      </section>
+
       <section class="card xl:col-span-2">
         <div class="card-head"><h2 class="card-title">{{ 'COM.SET.REMINDERS' | translate }}</h2></div>
         <form class="space-y-5 p-4" (ngSubmit)="save()">
@@ -119,6 +136,7 @@ export class MessagingSettingsComponent {
   protected readonly testChannels: MessageChannel[] = MESSAGE_CHANNELS.filter(c => c !== 'IN_APP');
   protected readonly canEdit = computed(() => this.permissions.can('SETTINGS_MANAGE'));
   protected readonly whatsapp = loadable<WhatsAppStatus | null>(null);
+  protected readonly booking = loadable<WhatsAppBookingSettings | null>(null);
   protected readonly tone = computed(() => (this.whatsapp.data() ? whatsappTone(this.whatsapp.data()!) : 'off'));
   protected readonly toneClass = computed(() => ({ off: 'pill-idle', good: 'pill-done', bad: 'pill-critical', wait: 'pill-attention' })[this.tone()]);
 
@@ -134,6 +152,7 @@ export class MessagingSettingsComponent {
 
   constructor() {
     void this.whatsapp.load(() => this.api.whatsappStatus());
+    void this.booking.load(() => this.api.whatsappBooking());
     effect(() => {
       untracked(() => void this.loadSettings());
     });
@@ -160,6 +179,22 @@ export class MessagingSettingsComponent {
       this.saved.set(saved);
       this.toast.success(this.translate.instant('COM.SET.SAVED'));
     } catch (error) {
+      this.errors.report(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Takes effect at once; the box goes back when the server refuses. */
+  protected async switchBooking(event: Event): Promise<void> {
+    const box = event.target as HTMLInputElement;
+    const enabled = box.checked;
+    this.busy.set(true);
+    try {
+      this.booking.data.set(await this.api.saveWhatsappBooking(enabled));
+      this.toast.success(this.translate.instant('COM.SET.SAVED'));
+    } catch (error) {
+      box.checked = !enabled;
       this.errors.report(error);
     } finally {
       this.busy.set(false);

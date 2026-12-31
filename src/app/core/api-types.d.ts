@@ -4676,6 +4676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/whatsapp-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["whatsAppBooking"];
+        put: operations["switchWhatsAppBooking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff-messages/recipients": {
         parameters: {
             query?: never;
@@ -11870,6 +11886,15 @@ export interface components {
         };
         Week: {
             days: components["schemas"]["OpeningDay"][];
+        };
+        WhatsAppBookingSettings: {
+            aiProvider?: string;
+            enabled?: boolean;
+            /** @enum {string} */
+            unavailable?: "NO_WHATSAPP" | "SHARED_NUMBER" | "NO_AI";
+        };
+        WhatsAppBookingSwitch: {
+            enabled?: boolean;
         };
         WhatsAppStatus: {
             enabled?: boolean;
@@ -20684,6 +20709,50 @@ export interface operations {
                     "*/*": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    whatsAppBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppBookingSettings"];
+                };
+            };
+        };
+    };
+    switchWhatsAppBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppBookingSwitch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WhatsAppBookingSettings"];
                 };
             };
         };

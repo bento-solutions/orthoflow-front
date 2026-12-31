@@ -3189,7 +3189,19 @@
       "SURVEY": "Send a satisfaction survey after the visit",
       "SURVEY_HINT": "A link to a short form, sent after a completed appointment.",
       "SURVEY_DELAY": "Hours after the visit",
-      "SAVED": "Settings saved."
+      "SAVED": "Settings saved.",
+      "WAB": {
+        "TITLE": "Appointments by WhatsApp",
+        "HELP": "Staff write to the clinic's number, from the clinic's phone, in the “Message yourself” chat. Vocaldent finds the patient, proposes the appointment and adds it only after the reply OUI (yes).",
+        "EXAMPLE": "Example: “karima bnani tnin m3a 5 dl 3chiya, bghat t7eyed senna”.",
+        "SWITCH": "Accept appointments written on WhatsApp",
+        "WARNING": "Anyone holding this phone, or a computer linked to this WhatsApp account, can add an appointment and see the full names of the patients mentioned. The text of the message is sent to the AI service ({{provider}}) to be read; patient files are not. A personal note written in this chat with a day or a time is read too.",
+        "UNAVAILABLE": {
+          "NO_WHATSAPP": "No WhatsApp number is linked to this clinic.",
+          "SHARED_NUMBER": "This number is shared with the CRM: people outside the team can use it. Link a number of the clinic's own.",
+          "NO_AI": "No AI service allowed to receive patient data is set up on this server."
+        }
+      }
     }
   },
   "PUB": {

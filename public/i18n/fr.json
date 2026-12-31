@@ -3189,7 +3189,19 @@
       "SURVEY": "Envoyer une enquête de satisfaction après la visite",
       "SURVEY_HINT": "Un lien vers un court formulaire, envoyé après un rendez-vous terminé.",
       "SURVEY_DELAY": "Heures après la visite",
-      "SAVED": "Réglages enregistrés."
+      "SAVED": "Réglages enregistrés.",
+      "WAB": {
+        "TITLE": "Rendez-vous par WhatsApp",
+        "HELP": "L'équipe écrit au numéro du cabinet, depuis le téléphone du cabinet, dans la conversation « Message à vous-même ». Vocaldent retrouve le patient, propose le rendez-vous et ne l'ajoute qu'après la réponse OUI.",
+        "EXAMPLE": "Exemple : « karima bnani tnin m3a 5 dl 3chiya, bghat t7eyed senna ».",
+        "SWITCH": "Accepter les rendez-vous écrits par WhatsApp",
+        "WARNING": "Toute personne qui a ce téléphone, ou un ordinateur relié à ce compte WhatsApp, peut ajouter un rendez-vous et voir le nom complet des patients cités. Le texte du message est envoyé au service d'IA ({{provider}}) pour être lu ; les fiches des patients ne le sont pas. Une note personnelle écrite dans cette conversation avec un jour ou une heure est lue aussi.",
+        "UNAVAILABLE": {
+          "NO_WHATSAPP": "Aucun numéro WhatsApp n'est relié à ce cabinet.",
+          "SHARED_NUMBER": "Ce numéro est partagé avec le CRM : d'autres personnes que l'équipe y ont accès. Reliez un numéro propre au cabinet.",
+          "NO_AI": "Aucun service d'IA autorisé à recevoir des données de patients n'est configuré sur ce serveur."
+        }
+      }
     }
   },
   "PUB": {

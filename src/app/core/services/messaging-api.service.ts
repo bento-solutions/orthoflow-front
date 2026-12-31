@@ -13,6 +13,8 @@ export type TemplateInput = Req<'TemplateUpsert'>;
 export type TemplatePreview = Wire<'TemplatePreview'>;
 export type WhatsAppStatus = Wire<'WhatsAppStatus'>;
 export type MessagingSettings = Wire<'MessagingSettings'>;
+/** `unavailable` says why it cannot be turned on; null when it can. */
+export type WhatsAppBookingSettings = Omit<Wire<'WhatsAppBookingSettings'>, 'unavailable'> & { unavailable: Wire<'WhatsAppBookingSettings'>['unavailable'] | null };
 
 export type MessageChannel = MessageLog['channel'];
 export type MessageStatus = MessageLog['status'];
@@ -83,5 +85,12 @@ export class MessagingApi {
   }
   saveSettings(body: MessagingSettings): Promise<MessagingSettings> {
     return firstValueFrom(this.http.put<MessagingSettings>(api('/settings/messaging'), body));
+  }
+
+  whatsappBooking(): Promise<WhatsAppBookingSettings> {
+    return this.get('/settings/whatsapp-booking');
+  }
+  saveWhatsappBooking(enabled: boolean): Promise<WhatsAppBookingSettings> {
+    return firstValueFrom(this.http.put<WhatsAppBookingSettings>(api('/settings/whatsapp-booking'), { enabled }));
   }
 }

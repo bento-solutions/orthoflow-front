@@ -1,8 +1,9 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PageLabelService } from '../../core/services/page-label.service';
+import { PhoneScreenService } from '../../core/services/phone-screen.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { PracticeProfileService } from '../../core/services/practice-profile.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -11,6 +12,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { AssistantPillComponent } from '../../shared/ui/assistant-pill.component';
 import { CardHeaderComponent } from '../../shared/ui/card-header.component';
+import { DetailPanelComponent } from '../../shared/ui/detail-panel.component';
 import { FolderTab, FolderTabsComponent } from '../../shared/ui/folder-tabs.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
@@ -32,6 +34,9 @@ const PILL: Record<MoneyState, string> = {
   cancelled: 'pill-noshow',
 };
 
+/** How many invoices a phone lists at a time, each one being a card there. */
+export const PHONE_PAGE = 25;
+
 const METHODS: PaymentMethod[] = ['CASH', 'CARD', 'BANK_TRANSFER', 'CHEQUE', 'INSURANCE'];
 
 const todayIso = () => {
@@ -48,7 +53,7 @@ const todayIso = () => {
   selector: 'app-finance-invoices',
   standalone: true,
   imports: [LoaderComponent, FormsModule, RouterLink, TranslateModule, AppDatePipe, MoneyPipe, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent,
-    MoneyBarComponent, AssistantPillComponent, IconComponent],
+    MoneyBarComponent, AssistantPillComponent, IconComponent, DetailPanelComponent],
   template: `
     <app-page-header />
 
@@ -87,7 +92,7 @@ const todayIso = () => {
           </div>
           <div class="table-wrap table-plain mt-1" [attr.aria-busy]="invoices.loading()">
             <div class="table-scroll">
-              <table class="data-table">
+              <table class="data-table table-cards">
                 <thead>
                   <tr>
                     <th scope="col">{{ 'COMMON.PATIENT' | translate }}</th>
@@ -99,20 +104,20 @@ const todayIso = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  @for (r of rows(); track r.inv.id) {
-                    <tr class="row-clickable" [class.is-selected]="selected()?.inv?.id === r.inv.id" [attr.aria-selected]="selected()?.inv?.id === r.inv.id" (click)="selectedId.set(r.inv.id)">
+                  @for (r of shown(); track r.inv.id) {
+                    <tr class="row-clickable" [class.is-selected]="selected()?.inv?.id === r.inv.id" [attr.aria-selected]="selected()?.inv?.id === r.inv.id" (click)="openInvoice(r.inv.id)">
                       <td>
                         <span class="block leading-tight">
                           <!-- The row is a larger target for this button, which is what the keyboard uses. -->
-                          <button type="button" class="row-name" (click)="selectedId.set(r.inv.id); $event.stopPropagation()">{{ r.inv.patientName || '—' }}</button>
+                          <button type="button" class="row-name" (click)="openInvoice(r.inv.id); $event.stopPropagation()">{{ r.inv.patientName || '—' }}</button>
                           <span class="caption block truncate">{{ r.what }}</span>
                         </span>
                       </td>
-                      <td><span class="ltr-data">{{ r.inv.invoiceNumber }}</span></td>
-                      <td>@if (r.inv.issueDate) { {{ r.inv.issueDate | appDate }} } @else { — }</td>
-                      <td><span [class.text-critical-700]="r.state === 'overdue'">@if (r.inv.dueDate) { {{ r.inv.dueDate | appDate }} } @else { — }</span></td>
-                      <td class="font-semibold">{{ r.inv.total | money }}</td>
-                      <td><span class="pill" [class]="'pill ' + pill(r.state)">{{ 'FIN.INV.STATE.' + r.state | translate }}</span></td>
+                      <td [attr.data-label]="'BILLING.INVOICE_NUMBER' | translate"><span class="ltr-data">{{ r.inv.invoiceNumber }}</span></td>
+                      <td [attr.data-label]="'BILLING.ISSUE_DATE' | translate">@if (r.inv.issueDate) { {{ r.inv.issueDate | appDate }} } @else { — }</td>
+                      <td [attr.data-label]="'BILLING.DUE' | translate"><span [class.text-critical-700]="r.state === 'overdue'">@if (r.inv.dueDate) { {{ r.inv.dueDate | appDate }} } @else { — }</span></td>
+                      <td [attr.data-label]="'FIN.INV.AMOUNT' | translate" class="font-semibold">{{ r.inv.total | money }}</td>
+                      <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + pill(r.state)">{{ 'FIN.INV.STATE.' + r.state | translate }}</span></td>
                     </tr>
                   } @empty {
                     @if (invoices.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
@@ -122,11 +127,17 @@ const todayIso = () => {
               </table>
             </div>
           </div>
+          @if (shown().length < rows().length) {
+            <div class="mt-2 grid justify-items-center gap-2 px-4">
+              <p class="caption" role="status">{{ 'FIN.INV.SHOWN_OF' | translate: { shown: shown().length, count: rows().length } }}</p>
+              <button type="button" class="btn btn-secondary" (click)="showMore()">{{ 'FIN.INV.SHOW_MORE' | translate }}</button>
+            </div>
+          }
         </div>
       </app-folder-tabs>
 
       @if (selected(); as s) {
-        <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="s.inv.invoiceNumber">
+        <app-detail-panel [title]="s.inv.invoiceNumber" [open]="detailOpen()" (closed)="detailOpen.set(false)"><ng-template>
           <div class="px-1">
             <div class="flex items-center justify-between gap-2">
               <p class="eyebrow text-ink-500">{{ 'FIN.INV.PAYMENT' | translate }} · <span class="ltr-data">{{ s.inv.invoiceNumber }}</span></p>
@@ -162,7 +173,7 @@ const todayIso = () => {
             }
             <app-assistant-pill [link]="['/billing/invoices', s.inv.id]" [label]="'FIN.INV.OPEN' | translate" />
           </div>
-        </aside>
+        </ng-template></app-detail-panel>
       }
     </div>
   `,
@@ -186,10 +197,13 @@ export class FinanceInvoicesComponent {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   private readonly pageLabel = inject(PageLabelService);
+  private readonly small = inject(PhoneScreenService).small;
 
   protected readonly tab = signal<Tab>('all');
   protected readonly query = signal('');
   protected readonly selectedId = signal<string | null>(null);
+  /** The sheet a phone opens for the invoice tapped. */
+  protected readonly detailOpen = signal(false);
   protected readonly method = signal<PaymentMethod>('CASH');
   protected readonly methods = METHODS;
   protected readonly paying = signal(false);
@@ -249,6 +263,10 @@ export class FinanceInvoicesComponent {
       && (!q || (r.inv.patientName ?? '').toLowerCase().includes(q) || (r.inv.invoiceNumber ?? '').toLowerCase().includes(q)));
   });
 
+  /** How many a phone lists so far: back to the first ones when the tab or the search changes. */
+  private readonly limit = linkedSignal({ source: () => ({ tab: this.tab(), query: this.query() }), computation: () => PHONE_PAGE });
+  protected readonly shown = computed(() => (this.small() ? this.rows().slice(0, this.limit()) : this.rows()));
+
   protected readonly selected = computed(() => this.rows().find(r => r.inv.id === this.selectedId()) ?? this.rows()[0] ?? null);
 
   protected readonly tabs = computed<FolderTab[]>(() => {
@@ -262,6 +280,15 @@ export class FinanceInvoicesComponent {
       { value: 'overdue', label: t('FIN.INV.STATE.overdue'), count: n('overdue') },
     ];
   });
+
+  protected openInvoice(id: string): void {
+    this.selectedId.set(id);
+    this.detailOpen.set(true);
+  }
+
+  protected showMore(): void {
+    this.limit.update(n => n + PHONE_PAGE);
+  }
 
   protected setTab(value: string): void {
     if (value === 'all' || value === 'paid' || value === 'pending' || value === 'overdue') this.tab.set(value);

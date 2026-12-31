@@ -12,6 +12,7 @@ import { NgapAct, NgapService, cotation, plainText } from '../../../../core/serv
 import { DialogDirective } from '../../../../shared/ui/dialog.directive';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { FolderTab, FolderTabsComponent } from '../../../../shared/ui/folder-tabs.component';
+import { DetailPanelComponent } from '../../../../shared/ui/detail-panel.component';
 import { CardHeaderComponent } from '../../../../shared/ui/card-header.component';
 import { BarcodeStripComponent } from '../../../../shared/ui/barcode-strip.component';
 import { PageLabelService } from '../../../../core/services/page-label.service';
@@ -34,7 +35,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
 @Component({
   selector: 'app-treatments-list',
   standalone: true,
-  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, BarcodeStripComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, DetailPanelComponent, BarcodeStripComponent, MoneyPipe, DialogDirective, CommonModule, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
@@ -57,7 +58,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
             </div>
             <div class="table-wrap table-plain">
               <div class="table-scroll">
-                <table class="data-table">
+                <table class="data-table table-cards">
                   <thead>
                     <tr>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_TREATMENT' | translate }}</th>
@@ -72,23 +73,23 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                   <tbody>
                     @for (r of shown(); track r.t.id) {
                       <tr class="row-clickable" [class.is-selected]="selected()?.t?.id === r.t.id" [attr.aria-selected]="selected()?.t?.id === r.t.id"
-                          (click)="select(r.t.id!)">
+                          (click)="open(r.t.id!)">
                         <td>
                           <span class="block leading-tight">
                             <!-- The row is a larger target for this button, which is what the keyboard uses. -->
-                            <button type="button" class="row-name" (click)="select(r.t.id!); $event.stopPropagation()">{{ r.t.name }}</button>
+                            <button type="button" class="row-name" (click)="open(r.t.id!); $event.stopPropagation()">{{ r.t.name }}</button>
                             <span class="caption block truncate"><span class="ltr-data">{{ r.t.code }}</span> · {{ 'TREATMENTS.CAT.MATERIALS_N' | translate: { n: r.t.consumables?.length || 0 } }}</span>
                           </span>
                         </td>
-                        <td>@if (r.t.category) { {{ r.t.category }} } @else { <span class="text-ink-500">—</span> }</td>
-                        <td><span class="pill" [class.pill-active]="r.t.type === 'GENERAL'" [class.pill-idle]="r.t.type !== 'GENERAL'"
+                        <td [attr.data-label]="'TREATMENTS.CAT.COL_CATEGORY' | translate">@if (r.t.category) { {{ r.t.category }} } @else { <span class="text-ink-500">—</span> }</td>
+                        <td [attr.data-label]="'TREATMENTS.CAT.COL_SCOPE' | translate"><span class="pill" [class.pill-active]="r.t.type === 'GENERAL'" [class.pill-idle]="r.t.type !== 'GENERAL'"
                                   [title]="(r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL_HINT' : 'TREATMENTS.TYPE_SPECIFIC_HINT') | translate">{{ (r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</span></td>
-                        <td>
+                        <td [attr.data-label]="'TREATMENTS.ACT_CODE' | translate">
                           @if (r.t.actCode) { <span class="ltr-data">{{ r.t.actCode }}</span>@if (cotationOf(r.t); as c) { <span class="caption"> · {{ c }}</span> } } @else { <span class="text-ink-500">—</span> }
                         </td>
-                        <td class="font-semibold">{{ r.t.basePrice | money }}</td>
-                        <td>{{ r.cost | money }}</td>
-                        <td><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
+                        <td [attr.data-label]="'TREATMENTS.CAT.COL_PRICE' | translate" class="font-semibold">{{ r.t.basePrice | money }}</td>
+                        <td [attr.data-label]="'TREATMENTS.MATERIALS_COST' | translate">{{ r.cost | money }}</td>
+                        <td [attr.data-label]="'TREATMENTS.CAT.COL_MARGIN' | translate"><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
                       </tr>
                     } @empty {
                       @if (loading()) { <tr><td colspan="7"><app-loader block /></td></tr> } @else {
@@ -103,7 +104,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
         </app-folder-tabs>
 
         @if (selected(); as s) {
-          <aside class="card p-4 xl:mt-[2.625rem]" [attr.aria-label]="s.t.name">
+          <app-detail-panel [title]="s.t.name" [open]="detailOpen()" (closed)="detailOpen.set(false)"><ng-template>
             <div class="flex items-start justify-between gap-3 px-1">
               <div class="min-w-0">
                 <p class="eyebrow text-ink-500">{{ s.t.category || ('TREATMENTS.CAT.NO_TYPE' | translate) }} · {{ (s.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</p>
@@ -143,7 +144,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
 
             <section class="border-t border-ink-900/[0.08] px-1 pb-1 pt-5">
               <h3 class="text-md font-medium">{{ 'TREATMENTS.CAT.CONSUMPTIONS' | translate }}</h3>
-              <div class="bom-row caption mt-3 h-7">
+              <div class="bom-row bom-head caption mt-3 h-7">
                 <span>{{ 'TREATMENTS.CAT.MATERIAL' | translate }}</span>
                 <span>{{ 'TREATMENTS.CAT.QUANTITY' | translate }}</span>
                 <span>{{ 'TREATMENTS.CAT.UNIT' | translate }}</span>
@@ -151,7 +152,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                 <span class="text-end">{{ 'TREATMENTS.CAT.LINE_COST' | translate }}</span>
               </div>
               @for (c of s.t.consumables ?? []; track $index; let i = $index) {
-                <div class="bom-row bom-line text-sm">
+                <div class="bom-row bom-line bom-item text-sm">
                   <span class="truncate font-medium">{{ c.stockItem?.name }}</span>
                   <span class="flex items-center gap-1">
                     <button type="button" class="stepper" (click)="setQty(i, qty(i) - 1)" [attr.aria-label]="('COMMON.LESS' | translate) + ' ' + c.stockItem?.name"><app-icon name="minus" [size]="10" /></button>
@@ -178,7 +179,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
               }
               <p class="caption mt-3">{{ 'TREATMENTS.CAT.NOTE' | translate }}</p>
             </section>
-          </aside>
+          </ng-template></app-detail-panel>
         }
       </div>
 
@@ -427,6 +428,18 @@ export function isWholeMouth(name: string | null | undefined): boolean {
     .panel-figure { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
     .bom-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 2.75rem 4.25rem 4.75rem; align-items: center; column-gap: 0.5rem; }
     .bom-line { min-height: 2.75rem; box-shadow: 0 -1px 0 rgb(var(--ink-900) / 0.06); }
+    /* On a phone a material takes two lines: its name and what it costs, then the quantity, unit and unit price. */
+    @media (max-width: 639.98px) {
+      .bom-row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: .375rem; }
+      .bom-head { display: none; }
+      .bom-item { padding-block: .625rem; }
+      .bom-item > :nth-child(1) { grid-area: 1 / 1 / 2 / 3; }
+      .bom-item > :nth-child(2) { grid-area: 2 / 1; }
+      .bom-item > :nth-child(3) { grid-area: 2 / 2; }
+      .bom-item > :nth-child(4) { grid-area: 2 / 3; }
+      .bom-item > :nth-child(5) { grid-area: 1 / 3; }
+      .bom-line > .col-span-4 { grid-column: span 2; }
+    }
     .stepper { display: grid; place-items: center; flex: none; width: 1.375rem; height: 1.375rem; border: 0; border-radius: var(--radius-full); background: var(--surface-raised); box-shadow: var(--shadow-xs); cursor: pointer; }
     .stepper:hover { background: var(--surface-inverse); color: var(--text-inverse); }
     .stepper-input { width: 2.375rem; height: 1.375rem; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--surface-raised); box-shadow: var(--shadow-xs); text-align: center; font: inherit; font-size: var(--text-xs); font-weight: 500; appearance: textfield; }
@@ -640,6 +653,14 @@ export class TreatmentsListComponent implements OnInit {
     });
   }
 
+  /** The sheet a phone opens for the treatment tapped. */
+  protected readonly detailOpen = signal(false);
+
+  protected open(id: string): void {
+    this.select(id);
+    this.detailOpen.set(true);
+  }
+
   select(id: string): void {
     this.selectedId.set(id);
     this.draft.set({});
@@ -785,6 +806,7 @@ export class TreatmentsListComponent implements OnInit {
   }
 
   openEditModal(t: Treatment) {
+    this.detailOpen.set(false);
     this.editMode.set(true);
     this.form = { ...t, type: t.type || 'SPECIFIC' };
     this.scopeTouched = true;
@@ -863,6 +885,7 @@ export class TreatmentsListComponent implements OnInit {
 
     this.stockService.deleteTreatment(t.id!).subscribe({
       next: () => {
+        this.detailOpen.set(false);
         this.toast.success(this.translate.instant('TREATMENTS.UI.DELETED'));
         this.loadAllData();
       },

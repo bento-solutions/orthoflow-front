@@ -2913,6 +2913,8 @@
       "NOT_PAID": "Pas encore payée",
       "MARK_PAID": "Marquer payée",
       "OPEN": "Ouvrir la facture",
+      "SHOW_MORE": "Afficher plus de factures",
+      "SHOWN_OF": "{{shown}} factures sur {{count}}",
       "PAID_TOAST": "Paiement enregistré",
       "STATE": {
         "paid": "Payée",

@@ -137,7 +137,7 @@ const todayIso = () => {
       </app-folder-tabs>
 
       @if (selected(); as s) {
-        <app-detail-panel [title]="s.inv.invoiceNumber" [open]="detailOpen()" (closed)="detailOpen.set(false)"><ng-template>
+        <app-detail-panel [title]="s.inv.invoiceNumber" [open]="detailOpen() && s.inv.id === selectedId()" (closed)="detailOpen.set(false)"><ng-template>
           <div class="px-1">
             <div class="flex items-center justify-between gap-2">
               <p class="eyebrow text-ink-500">{{ 'FIN.INV.PAYMENT' | translate }} · <span class="ltr-data">{{ s.inv.invoiceNumber }}</span></p>

@@ -104,7 +104,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
         </app-folder-tabs>
 
         @if (selected(); as s) {
-          <app-detail-panel [title]="s.t.name" [open]="detailOpen()" (closed)="detailOpen.set(false)"><ng-template>
+          <app-detail-panel [title]="s.t.name" [open]="detailOpen() && s.t.id === selectedId()" (closed)="detailOpen.set(false)"><ng-template>
             <div class="flex items-start justify-between gap-3 px-1">
               <div class="min-w-0">
                 <p class="eyebrow text-ink-500">{{ s.t.category || ('TREATMENTS.CAT.NO_TYPE' | translate) }} · {{ (s.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</p>
@@ -509,7 +509,7 @@ export class TreatmentsListComponent implements OnInit {
   /** A margin under this share of the price is flagged as a risk. */
   readonly marginTarget = 50;
   readonly category = signal('all');
-  private readonly selectedId = signal<string | null>(null);
+  protected readonly selectedId = signal<string | null>(null);
   /** Quantities being tried in the panel, by line; saved only when the person says so. */
   private readonly draft = signal<Record<number, number>>({});
   readonly savingQty = signal(false);

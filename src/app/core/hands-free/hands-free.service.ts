@@ -12,6 +12,7 @@ import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { AudioCaptureService } from '../voice/audio-capture.service';
 import { EarconService } from '../voice/earcon.service';
+import { languageOf } from '../voice/language-filter';
 import { SpeechFeedbackService } from '../voice/speech-feedback.service';
 import { VoiceOrchestratorService } from '../voice/voice-orchestrator.service';
 import { HandsFreePreferencesService } from './hands-free-preferences.service';
@@ -292,7 +293,7 @@ export class HandsFreeService {
       return this.rest();
     }
     if (!/\p{L}{2}/u.test(text)) return;
-    const called = calledWith(text, this.prefs.preferences().name);
+    const called = calledWith(text, this.prefs.preferences().name, this.named);
     switch (this.stateSignal()) {
       case 'thinking':
         this.named = false;
@@ -320,7 +321,8 @@ export class HandsFreeService {
   private async transcribe(clip: Blob): Promise<string | null> {
     const form = new FormData();
     form.append('audio', clip, 'request.wav');
-    form.append('language', this.language.currentLang());
+    // Whatever language is spoken, whatever language the screen is in.
+    form.append('language', 'auto');
     try {
       return ((await firstValueFrom(this.http.post<Schema<'AssistantTranscript'>>(api('/assistant/transcribe'), form))).text ?? '').trim();
     } catch {
@@ -388,7 +390,7 @@ export class HandsFreeService {
     this.reply.set(entry);
     await this.say(entry.error ? this.translate.instant(this.errorKey(entry.error)) : entry.text);
     if (this.stateSignal() !== 'speaking') return;
-    if (entry.decision === 'pending' || /[?؟]\s*$/.test(entry.text)) this.openFloor(!this.speaksAloud());
+    if (entry.decision === 'pending' || /[?؟]\s*$/.test(entry.text)) this.openFloor(!this.speaksAloud(entry.text));
     else this.rest();
   }
 
@@ -397,21 +399,23 @@ export class HandsFreeService {
     return this.translate.instant(key) === key ? 'ASSISTANT.ERROR.FAILED' : key;
   }
 
-  private speaksAloud(): boolean {
-    return this.prefs.preferences().speak && this.feedback.isSupported() && this.feedback.voiceStatus(this.speechLocale()) !== 'missing';
+  private speaksAloud(text: string): boolean {
+    return this.prefs.preferences().speak && this.feedback.isSupported() && this.feedback.voiceStatus(this.speechLocale(text)) !== 'missing';
   }
 
-  private speechLocale(): string {
-    return { en: 'en-US', ar: 'ar-MA' }[this.language.currentLang() as string] ?? 'fr-FR';
+  /** The voice for a text: it answers in the language it was asked in, which may not be the screen's. */
+  private speechLocale(text: string): string {
+    const language = languageOf(text) ?? languageOf(this.heard()) ?? this.language.currentLang();
+    return { en: 'en-US', ar: 'ar-MA' }[language as string] ?? 'fr-FR';
   }
 
   /** Reads it aloud, and returns when it is over or was interrupted. */
   private async say(text: string): Promise<void> {
     this.enter('speaking');
-    if (!text.trim() || !this.speaksAloud()) return;
+    if (!text.trim() || !this.speaksAloud(text)) return;
     this.feedback.cancel();
     // Not interrupting asks for this computer's own voice: patients' names do not go to the server's.
-    this.feedback.speak(spoken(text), this.speechLocale(), false);
+    this.feedback.speak(spoken(text), this.speechLocale(text), false);
     while (this.stateSignal() === 'speaking' && this.feedback.isAudible()) await pause(100);
   }
 

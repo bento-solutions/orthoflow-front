@@ -5609,7 +5609,38 @@
       "APPOINTMENT_REMIND": "تذكير بالموعد",
       "INVOICE_REMIND": "تذكير بالدفع",
       "PATIENT_MESSAGE_SEND": "رسالة واتساب إلى المريض",
-      "PATIENT_CONSENT_SET": "موافقة المريض على الرسائل"
+      "PATIENT_CONSENT_SET": "موافقة المريض على الرسائل",
+      "PATIENTS_SOUNDING_LIKE": "بحث حسب نطق الاسم",
+      "CONSULTATIONS_LIST": "الاستشارات",
+      "BOOKING_REQUESTS_LIST": "طلبات المواعيد",
+      "REGISTRATIONS_LIST": "استمارات المرضى الجدد",
+      "CHEQUES_LIST": "الشيكات",
+      "FRONT_DESK_WALK_IN": "مريض دون موعد في قاعة الانتظار",
+      "FRONT_DESK_SEAT": "إدخال المريض إلى الكرسي",
+      "FRONT_DESK_FINISH": "انتهاء الموعد",
+      "FRONT_DESK_BACK_TO_WAITING": "إعادة إلى قاعة الانتظار",
+      "BOOKING_REQUESTS_CONFIRM": "قبول طلب الموعد",
+      "BOOKING_REQUESTS_DECLINE": "رفض طلب الموعد",
+      "REGISTRATIONS_APPROVE": "قبول استمارة المريض الجديد",
+      "REGISTRATIONS_REJECT": "رفض استمارة المريض الجديد",
+      "TASKS_REOPEN": "إعادة فتح المهمة",
+      "QUOTES_HAND_OVER": "تسليم عرض السعر للمريض",
+      "QUOTES_ACCEPT": "قبول المريض لعرض السعر",
+      "QUOTES_REFUSE": "رفض المريض لعرض السعر",
+      "QUOTES_INVOICE": "مسودة فاتورة من عرض السعر",
+      "INVOICES_ISSUE": "إصدار الفاتورة (نهائي)",
+      "CREDIT_APPLY": "استخدام رصيد المريض",
+      "INSTALMENTS_PAY": "أداء قسط",
+      "CHEQUES_DEPOSIT": "إيداع الشيك في البنك",
+      "CHEQUES_CASH": "تحصيل الشيك",
+      "INSURANCE_FORMS_CREATE": "ورقة علاج جديدة",
+      "INSURANCE_FORMS_SEND": "إرسال ورقة العلاج إلى الاستقبال",
+      "INSURANCE_FORMS_PRINTED": "طباعة ورقة العلاج",
+      "INSURANCE_FORMS_HANDED_OVER": "تسليم ورقة العلاج للمريض",
+      "EXPENSES_PAY": "أداء المصروف",
+      "MESSAGES_INBOX_HANDLED": "معالجة الرسالة",
+      "DOCUMENT_SHOW": "عرض الوثيقة",
+      "CONSULTATION_START": "بدء الاستشارة"
     },
     "FIELD": {
       "ACT_CODE": "رمز الإجراء",
@@ -5713,7 +5744,23 @@
       "TEXT": "الرسالة",
       "LANG": "اللغة",
       "CHANNEL": "القناة",
-      "OPTED_IN": "وافق"
+      "OPTED_IN": "وافق",
+      "AGREEMENT_NUMBER": "رقم الموافقة المسبقة",
+      "CARE_DATE": "تاريخ العلاج",
+      "CODE": "الرمز",
+      "COTATION": "المعامل",
+      "CREATE_TREATMENTS": "إضافة الأعمال إلى خطة العلاج",
+      "CURRENCY": "العملة",
+      "INSTALMENT_ID": "القسط",
+      "INVOICE": "الفاتورة",
+      "LINE_IDS": "البنود المقبولة",
+      "MERGE_INTO_PATIENT_ID": "إلحاق بملف",
+      "MESSAGE": "الرسالة",
+      "PAID_DATE": "تاريخ الأداء",
+      "PURPOSE": "الغرض",
+      "QUOTE_LINE_IDS": "بنود عرض السعر",
+      "SEND": "إرسال إلى الاستقبال",
+      "TREATMENT_PLAN_ID": "خطة العلاج"
     },
     "VALUE": {
       "CHIEF_COMPLAINT": "سبب الاستشارة",
@@ -5782,7 +5829,9 @@
       "NIGHTGUARD": "واقٍ ليلي",
       "RETAINER": "مثبّت",
       "WHATSAPP": "واتساب",
-      "EMAIL": "البريد الإلكتروني"
+      "EMAIL": "البريد الإلكتروني",
+      "PRIOR_AGREEMENT": "الموافقة المسبقة",
+      "EXECUTION": "ورقة العلاج"
     },
     "RAN": "نُفّذ دون تأكيد"
   },
@@ -6042,6 +6091,19 @@
       "TITLE": "عمليات الاستيراد السابقة",
       "UNDONE": "أُزيل",
       "INTERRUPTED": "توقف"
+    }
+  },
+  "DOC_VIEWER": {
+    "NEW_TAB": "فتح في علامة تبويب",
+    "KIND": {
+      "QUOTE": "عرض السعر",
+      "INVOICE": "الفاتورة",
+      "PRESCRIPTION": "الوصفة الطبية",
+      "INSURANCE_FORM": "ورقة العلاج",
+      "LAB_ORDER": "طلب المختبر",
+      "FILE": "وثيقة المريض",
+      "TREATMENT_PLAN": "خطة العلاج",
+      "DENTAL_CHART": "مخطط الأسنان"
     }
   }
 }

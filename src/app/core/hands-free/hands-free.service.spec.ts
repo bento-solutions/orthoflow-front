@@ -35,6 +35,7 @@ describe('HandsFreeService', () => {
   let log: ReturnType<typeof signal<ChatEntry[]>>;
   let answers: Partial<ChatEntry>[];
   let said: string[];
+  let voices: string[];
   let tones: string[];
   let service: HandsFreeService;
 
@@ -58,6 +59,7 @@ describe('HandsFreeService', () => {
     heard = [];
     answers = [];
     said = [];
+    voices = [];
     tones = [];
     log = signal<ChatEntry[]>([]);
     http = { post: vi.fn(() => { const t = heard.shift(); return t instanceof Error ? throwError(() => t) : of({ text: t ?? '' }); }) };
@@ -89,7 +91,7 @@ describe('HandsFreeService', () => {
         { provide: ConsultationService, useValue: { isRecording: recording } },
         { provide: DictationService, useValue: { state: signal('idle') } },
         { provide: VoiceOrchestratorService, useValue: { isListening: signal(false), setAssistantListener: (l: typeof fromConsultation) => { fromConsultation = l; } } },
-        { provide: SpeechFeedbackService, useValue: { isSupported: () => true, voiceStatus: () => 'ok', speak: (t: string, _l: string, interrupt: boolean) => said.push(`${t}|${interrupt}`), cancel: vi.fn(), isAudible: () => false, unlock: vi.fn() } },
+        { provide: SpeechFeedbackService, useValue: { isSupported: () => true, voiceStatus: () => 'ok', speak: (t: string, l: string, interrupt: boolean) => { said.push(`${t}|${interrupt}`); voices.push(l); }, cancel: vi.fn(), isAudible: () => false, unlock: vi.fn() } },
         { provide: EarconService, useValue: { play: (t: string) => tones.push(t) } },
         { provide: LanguageService, useValue: { currentLang: signal('fr') } },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
@@ -114,6 +116,22 @@ describe('HandsFreeService', () => {
     expect(chat.ask).toHaveBeenCalledWith('envoie le devis à Salma', { handsFree: true });
     expect(said).toEqual(['Le devis part à Salma Bennani.|false']);
     expect(service.state()).toBe('waiting');
+  });
+
+  it('understands any language on a French screen, and answers with the voice of the answer', async () => {
+    answers = [{ text: 'حليت ليك الدوسي ديال Salma Bennani.' }, { text: 'The quote is on the screen.' }];
+    await speak('كاليبسو، حل ليا الدوسي ديال سلمى', true);
+    expect((http.post.mock.calls[0][1] as FormData).get('language')).toBe('auto');
+    expect(chat.ask).toHaveBeenCalledWith('حل ليا الدوسي ديال سلمى', { handsFree: true });
+    await speak('Calypso, show me her quote');
+    expect(voices).toEqual(['ar-MA', 'en-US']);
+  });
+
+  it('takes a yes in Darija', async () => {
+    answers = [{ text: 'نقبل الدوفي؟', decision: 'pending', proposal: { id: 'p', steps: [] } }];
+    await speak('Calypso, قبل الدوفي ديال سلمى');
+    await speak('واخا، ديرها');
+    expect(chat.confirm).toHaveBeenCalledTimes(1);
   });
 
   it('opens at its name alone, takes the next sentence, and closes when nobody speaks', async () => {

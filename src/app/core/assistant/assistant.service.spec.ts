@@ -15,6 +15,7 @@ import { QueryCache } from '../services/query-cache.service';
 import { ScheduleService } from '../services/schedule.service';
 import { AssistantPanelService } from './assistant-panel.service';
 import { AssistantService, pageContext } from './assistant.service';
+import { DocumentViewerService } from './document-viewer.service';
 import { ScreenGuard } from './screen-guard';
 
 const PATIENT = '11111111-2222-4333-8444-555555555555';
@@ -24,6 +25,10 @@ describe('AssistantService', () => {
   let router: { url: string; navigateByUrl: ReturnType<typeof vi.fn> };
   let signOut: () => void;
   const consulting = signal(false);
+  const recording = signal(false);
+  const intro = signal(false);
+  const current = signal<{ id: string } | null>(null);
+  const documents = { show: vi.fn(), close: vi.fn() };
   const touched = signal(false);
   const opened = vi.fn();
   let chat: AssistantService;
@@ -49,6 +54,11 @@ describe('AssistantService', () => {
     order.length = 0;
     router = { url: `/patients/${PATIENT}?tab=billing`, navigateByUrl: vi.fn(async () => { order.push('page'); return true; }) };
     consulting.set(false);
+    recording.set(false);
+    intro.set(false);
+    current.set(null);
+    documents.show.mockReset().mockResolvedValue(null);
+    documents.close.mockReset();
     touched.set(false);
     opened.mockClear();
     fetched.mockReset();
@@ -64,9 +74,10 @@ describe('AssistantService', () => {
         { provide: CommandRegistryService, useValue: { availableFor: () => [
           { id: 'nav.schedule', label: 'CMD.SCHEDULE', category: 'navigation', execute: opened },
           { id: 'action.theme', label: 'CMD.THEME', category: 'action', execute: opened }] } },
-        { provide: ConsultationService, useValue: { isOpen: consulting } },
+        { provide: ConsultationService, useValue: { isOpen: consulting, isRecording: recording, intro, starting: signal(false) } },
+        { provide: DocumentViewerService, useValue: documents },
         { provide: ScreenGuard, useValue: { blocked: 0, arm: vi.fn() } },
-        { provide: PatientService, useValue: { refreshPatients: refresh('patients') } },
+        { provide: PatientService, useValue: { refreshPatients: refresh('patients'), currentPatient: current } },
         { provide: ScheduleService, useValue: { refreshAppointments: refresh('appointments') } },
         { provide: QueryCache, useValue: { clear: vi.fn() } },
         { provide: AssistantPanelService, useValue: { check: vi.fn(), pageTouched: touched } },
@@ -133,6 +144,49 @@ describe('AssistantService', () => {
     expect(chat.log()[1].decision).toBe('cancelled');
     await chat.confirm();
     expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  /** What the browser answers a step the model asked for on the screen. */
+  const step = async (tool: string, args: object) => {
+    http.post.mockClear();
+    answers(['start', { conversationId: 'c1' }], ['screen', { callId: 'k', tool, arguments: JSON.stringify(args) }], ['reply', { text: '' }], ['done', {}]);
+    await chat.ask('fais');
+    await vi.waitFor(() => expect(http.post).toHaveBeenCalled(), 3000);
+    return JSON.parse((http.post.mock.calls[0][1] as { result: string }).result) as { done: string[]; refused: string[] };
+  };
+
+  it('opens a part of a patient’s file, or an invoice', async () => {
+    await step('open_page', { id: `patient:${PATIENT}`, tab: 'billing' });
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith(`/patients/${PATIENT}?tab=billing`);
+    await step('open_page', { id: `patient:${PATIENT}`, tab: '../../settings' });
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith(`/patients/${PATIENT}`);
+    await step('open_page', { id: `invoice:${PATIENT}` });
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith(`/billing/invoices/${PATIENT}`);
+    expect(documents.close).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows a document, during a consultation too, or says why not', async () => {
+    consulting.set(true);
+    expect((await step('document_show', { kind: 'QUOTE', id: PATIENT })).done).toHaveLength(1);
+    expect(documents.show).toHaveBeenCalledWith('QUOTE', PATIENT);
+    documents.show.mockResolvedValue('no such document');
+    expect((await step('document_show', { kind: 'QUOTE', id: PATIENT })).refused).toEqual(['no such document']);
+  });
+
+  it('starts a consultation in the patient’s file, and says when the person’s press is needed', async () => {
+    router.navigateByUrl.mockImplementation(async () => { current.set({ id: PATIENT }); intro.set(true); return true; });
+    expect((await step('consultation_start', { patientId: PATIENT })).done[0]).toContain('not started');
+    expect(router.navigateByUrl).toHaveBeenCalledWith(`/patients/${PATIENT}?consultation=1`);
+    router.navigateByUrl.mockImplementation(async () => { consulting.set(true); recording.set(true); return true; });
+    expect((await step('consultation_start', { patientId: PATIENT })).done[0]).toContain('recording');
+    expect((await step('consultation_start', { patientId: PATIENT })).refused[0]).toContain('already open');
+    consulting.set(false);
+    expect((await step('consultation_start', { patientId: 'Salma' })).refused).toEqual(['no such patient']);
+  });
+
+  it('does not take a step it has never heard of for another one', async () => {
+    expect((await step('patients_erase', { id: 'nav.schedule' })).refused[0]).toContain('reload');
+    expect(opened).not.toHaveBeenCalled();
   });
 
   it('opens only a page it was offered or a patient, and none during a consultation', async () => {

@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { api } from '../api/url';
-import { LanguageService } from '../services/language.service';
 import { toUploadWav } from '../voice/audio-segmenter';
 import type { Schema } from './wire';
 
@@ -14,7 +13,6 @@ const MIN_MS = 400;
 @Injectable({ providedIn: 'root' })
 export class DictationService {
   private readonly http = inject(HttpClient);
-  private readonly language = inject(LanguageService);
 
   readonly state = signal<'idle' | 'listening' | 'transcribing'>('idle');
   /** Why nothing was heard, as the end of an `ASSISTANT.ERROR.` key. */
@@ -56,7 +54,8 @@ export class DictationService {
     try {
       const form = new FormData();
       form.append('audio', new Blob([await wav(clip)], { type: 'audio/wav' }), 'dictation.wav');
-      form.append('language', this.language.currentLang());
+      // Whatever language is spoken, whatever language the screen is in.
+      form.append('language', 'auto');
       const heard = await firstValueFrom(this.http.post<Schema<'AssistantTranscript'>>(api('/assistant/transcribe'), form));
       return (heard.text ?? '').trim();
     } catch {

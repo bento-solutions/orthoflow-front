@@ -34,6 +34,7 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     nav('nav.recalls', 'CMD.RECALLS', '/recalls', 'phone_callback', ['recall', 'follow up', 'rappels', 'relance', 'متابعة'], ['AGENDA_VIEW']),
     nav('nav.treatments', 'CMD.TREATMENTS', '/treatments', 'healing', ['procedures', 'treatment catalog', 'traitements', 'actes', 'العلاجات']),
     nav('nav.lab-orders', 'CMD.LAB_ORDERS', '/lab-orders', 'science', ['lab', 'laboratory', 'prosthesis', 'labo', 'laboratoire', 'prothèse', 'المختبر'], ['LAB_ORDERS_MANAGE']),
+    nav('nav.prescription-templates', 'RX.TEMPLATES_TITLE', '/prescription-templates', 'edit_note', ['prescription templates', 'modèles d\'ordonnance', 'ordonnances', 'قوالب الوصفات'], ['CLINICAL_WRITE']),
     nav('nav.tasks', 'CMD.TASKS', '/tasks', 'checklist', ['to do', 'todo', 'tâches', 'à faire', 'المهام'], ['TASKS_MANAGE']),
 
     // ── Sterilization ──────────────────────────────────────────────────
@@ -46,6 +47,8 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     // ── Money ──────────────────────────────────────────────────────────
     nav('nav.billing', 'CMD.BILLING', '/billing/invoices', 'payments', ['invoices', 'invoicing', 'factures', 'facturation', 'الفواتير'], ['BILLING_READ']),
     action('nav.billing.create', 'CMD.INVOICE_NEW', '/billing/invoices/create', 'receipt_long', ['create invoice', 'bill patient', 'nouvelle facture', 'facturer', 'فاتورة جديدة'], ['BILLING_WRITE']),
+    nav('nav.quotes', 'BILLING.QUOTES', '/billing/quotes', 'receipt_long', ['quotes', 'estimates', 'devis', 'عروض الأسعار', 'الدوفي'], ['BILLING_READ']),
+    nav('nav.insurance-forms', 'INSURANCE.PAGE_TITLE', '/insurance-forms', 'description', ['care forms', 'insurance', 'feuilles de soins', 'mutuelle', 'cnss', 'cnops', 'أوراق العلاج', 'التأمين'], ['BILLING_READ']),
     nav('nav.finance', 'CMD.FINANCE', '/finance', 'account_balance_wallet', ['finance', 'money', 'invoices', 'unpaid', 'overdue', 'finances', 'argent', 'impayés', 'المالية'], ['BILLING_READ']),
     nav('nav.retrocessions', 'CMD.RETROCESSIONS', '/retrocessions', 'percent', ['doctor pay', 'rétrocessions', 'paie des praticiens', 'الاستردادات'], ['RETROCESSION_VIEW']),
     nav('nav.analytics', 'CMD.ANALYTICS', '/analytics', 'insights', ['reports', 'statistics', 'analytique', 'statistiques', 'rapports', 'التحليلات'], ['ANALYTICS_VIEW', 'FINANCE_VIEW']),

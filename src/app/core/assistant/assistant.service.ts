@@ -13,6 +13,7 @@ import { QueryCache } from '../services/query-cache.service';
 import { ScheduleService } from '../services/schedule.service';
 import { parseSse } from '../services/sse';
 import { AssistantPanelService } from './assistant-panel.service';
+import { DocumentViewerService } from './document-viewer.service';
 import { ScreenAction, act, readScreen } from './screen-bridge';
 import { ScreenGuard } from './screen-guard';
 import type { Schema } from './wire';
@@ -67,12 +68,20 @@ export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 
 const UUID = '[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}';
 const PATIENT_PAGE = new RegExp(`^/patients/(${UUID})(?=$|[/?#])`);
-const PATIENT_ID = new RegExp(`^patient:(${UUID})$`);
+const RECORD = new RegExp(`^(patient|invoice):(${UUID})$`);
+const ONE_UUID = new RegExp(`^${UUID}$`);
+/** The parts of a patient's file, as its address names them (backend ScreenTools). */
+const TABS = ['summary', 'chart', 'visits', 'imaging', 'billing', 'documents'];
+/** The file, and any consultation left unfinished, load before one starts. */
+const CONSULTATION_WAIT_MS = 12_000;
 /** Commands that do something other than open a page. */
 const NOT_PAGES = new Set(['action.assistant', 'action.help', 'action.theme']);
 
 const settle = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 type Json = Record<string, unknown>;
+interface ScreenStep { done: string[]; refused: string[]; screen: string }
+const did = (what: string): ScreenStep => ({ done: [what], refused: [], screen: readScreen() });
+const refused = (why: string): ScreenStep => ({ done: [], refused: [why], screen: readScreen() });
 const isJson = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
@@ -94,6 +103,7 @@ export class AssistantService {
   private readonly patients = inject(PatientService);
   private readonly schedule = inject(ScheduleService);
   private readonly figures = inject(QueryCache);
+  private readonly documents = inject(DocumentViewerService);
 
   readonly log = signal<ChatEntry[]>([]);
   readonly phase = signal<'idle' | 'thinking' | 'applying' | 'stopping'>('idle');
@@ -300,30 +310,66 @@ export class AssistantService {
   private async screenStep(payload: Json): Promise<void> {
     const conversationId = this.conversationId;
     if (!conversationId) return;
-    let result: { done: string[]; refused: string[]; screen: string };
+    let result: ScreenStep;
     try {
       const args = JSON.parse(String(payload['arguments'] ?? '{}')) as Json;
       if (this.phase() === 'stopping') result = { done: [], refused: ['the person stopped'], screen: '' };
-      else if (payload['tool'] === 'screen_act') result = await act(Array.isArray(args['actions']) ? args['actions'] as ScreenAction[] : [], this.guard);
-      else result = await this.openPage(String(args['id'] ?? ''));
+      else {
+        switch (payload['tool']) {
+          case 'screen_act': result = await act(Array.isArray(args['actions']) ? args['actions'] as ScreenAction[] : [], this.guard); break;
+          case 'open_page': result = await this.openPage(String(args['id'] ?? ''), String(args['tab'] ?? '')); break;
+          case 'document_show': result = await this.showDocument(String(args['kind'] ?? ''), String(args['id'] ?? '')); break;
+          case 'consultation_start': result = await this.startConsultation(String(args['patientId'] ?? '')); break;
+          default: result = refused('this page is older than the assistant: the person must reload it');
+        }
+      }
     } catch {
-      result = { done: [], refused: ['the step failed'], screen: readScreen() };
+      result = refused('the step failed');
     }
     const body: Schema<'AssistantScreenResult'> = { conversationId, callId: String(payload['callId']), result: JSON.stringify(result) };
     await firstValueFrom(this.http.post(api('/assistant/screen-result'), body)).catch(() => undefined);
   }
 
-  private async openPage(id: string): Promise<{ done: string[]; refused: string[]; screen: string }> {
-    if (this.consultation.isOpen()) {
-      return { done: [], refused: ['a consultation is open on this page: the person must finish it before leaving'], screen: readScreen() };
-    }
-    const patient = id.match(PATIENT_ID)?.[1];
+  private async openPage(id: string, tab: string): Promise<ScreenStep> {
+    if (this.consultation.isOpen()) return refused('a consultation is open on this page: the person must finish it before leaving');
+    const [, kind, record] = id.match(RECORD) ?? [];
     const page = this.pageCommands().find(c => c.id === id);
-    if (!patient && !page) return { done: [], refused: ['no such page'], screen: readScreen() };
-    if (patient) await this.router.navigateByUrl(`/patients/${patient}`);
+    if (!record && !page) return refused('no such page');
+    this.documents.close();
+    if (kind === 'patient') await this.router.navigateByUrl(`/patients/${record}` + (TABS.includes(tab) && tab !== 'summary' ? `?tab=${tab}` : ''));
+    else if (kind === 'invoice') await this.router.navigateByUrl(`/billing/invoices/${record}`);
     else page!.execute();
     await settle(900);
-    return { done: [`opened ${id}`], refused: [], screen: readScreen() };
+    return did(`opened ${id}${kind === 'patient' && TABS.includes(tab) ? ` (${tab})` : ''}`);
+  }
+
+  /** Over the page, so it also works during a consultation. */
+  private async showDocument(kind: string, id: string): Promise<ScreenStep> {
+    const problem = await this.documents.show(kind, id);
+    if (problem) return refused(problem);
+    await settle(50);
+    return did('the document is on the screen');
+  }
+
+  /**
+   * The patient's file starts it, as its own button does. Someone who never chose to skip the card that
+   * says the patient was told gets that card: that press is theirs.
+   */
+  private async startConsultation(patientId: string): Promise<ScreenStep> {
+    if (!ONE_UUID.test(patientId)) return refused('no such patient');
+    if (this.consultation.isOpen()) return refused('a consultation is already open: the person must finish it first');
+    this.documents.close();
+    if (!await this.router.navigateByUrl(`/patients/${patientId}?consultation=1`)) return refused('the file could not be opened');
+    const here = () => this.patients.currentPatient()?.id === patientId;
+    for (const end = Date.now() + CONSULTATION_WAIT_MS; Date.now() < end; await settle(150)) {
+      if (!here()) continue;
+      if (this.consultation.isRecording()) return did('the consultation is started and recording');
+      if (this.consultation.isOpen()) return did('an unfinished consultation of this patient is open again, waiting to be reviewed');
+      if (this.consultation.intro() && !this.consultation.starting()) {
+        return did('the file is open and ready, not started: the person ticks "Patient informed" and presses Start, as the patient must have been told it is recorded');
+      }
+    }
+    return refused(here() ? 'the consultation did not start: the microphone or the service is not available' : 'the file could not be opened');
   }
 
   private pageCommands() {

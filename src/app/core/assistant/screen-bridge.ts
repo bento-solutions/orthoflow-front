@@ -59,13 +59,17 @@ const COMMITS = new RegExp([
   'حفظ', 'ارسال', 'حذف', 'دفع', 'تاكيد', 'نشر', 'اصدار', 'تصدير', 'استيراد', 'طباعه', 'طباعة', 'خروج', 'انهاء', 'بدء', 'قبول', 'رفض', 'دمج', 'تنزيل', 'الغاء .', 'تطبيق', 'اتصال',
 ].join('|'));
 
+/** The button that only puts a dialog away; "Close the till" is another matter. */
+const CLOSES = new Set(['close', 'fermer', 'اغلاق']);
+
 const strip = (s: string): string => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
 const cut = (s: string, n = MAX_TEXT): string => (s.length > n ? s.slice(0, n) + '…' : s);
 const quote = (s: string): string => JSON.stringify(cut(s));
 
 /** Whether a button commits something, by its name or because it submits its form; such buttons stay with the person. */
 export function commits(label: string, submits = false): boolean {
-  return submits || COMMITS.test(strip(label));
+  const name = strip(label);
+  return submits || (COMMITS.test(name) && !CLOSES.has(name));
 }
 
 const submits = (el: HTMLButtonElement | HTMLInputElement): boolean => el.type === 'submit' && el.form !== null;
@@ -73,6 +77,9 @@ const clinical = (el: HTMLElement): boolean => el.closest(CLINICAL) !== null;
 
 /** The front dialog or drawer when one is open, else the page; never the assistant or the help. */
 export function screenRoot(doc: Document = document): HTMLElement | null {
+  // A document shown over the page is not modal, and the page behind it is not what is being looked at.
+  const shown = doc.querySelector<HTMLElement>('app-document-viewer [role="dialog"]');
+  if (shown && visible(shown)) return shown;
   const dialogs = [...doc.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')]
     .filter(d => visible(d) && !d.closest(NOT_SCREEN));
   return dialogs.at(-1) ?? doc.querySelector<HTMLElement>('main') ?? doc.body;

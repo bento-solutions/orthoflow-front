@@ -42,6 +42,26 @@ describe('short answers', () => {
     ['Oui mais à 15 heures', null], ['Annule le rendez-vous de Salma', null], ['Envoie le devis', null], ['Ouistreham', null], ['Le patient a dit oui', null], ['', null],
   ])('%s → %s', (said, answer) => expect(answerOf(said)).toBe(answer));
 
+  it.each([
+    ['واخا، ديرها', 'yes'], ['أه، صافي', 'yes'], ['صافي ديرها', 'yes'], ['موافقة', 'yes'], ['متّفق', 'yes'], ['wakha safi', 'yes'], ['mzyan', 'yes'],
+    ['لا لا، خليها من بعد', 'no'], ['بلاش', 'no'], ['machi daba', 'no'], ['سكتي', 'stop'], ['باراكا', 'stop'], ['شكرا بزاف', 'thanks'], ['صافي', 'thanks'],
+    // Said to patients all day, or the start of something else: never a yes.
+    ['يالله', null], ['sir', null], ['إوا', null], ['لا، دير ليا مع الثلاثة', null], ['واخا ولكن غدا', null], ['حل ليا الدوسي ديال سلمى', null],
+  ])('in Darija, %s → %s', (said, answer) => expect(answerOf(said)).toBe(answer));
+
+  it('is called in Darija', () => {
+    expect(calledWith('أ كاليبسو، حل ليا الدوسي ديال سلمى بناني', 'Calypso')).toBe('حل ليا الدوسي ديال سلمى بناني');
+    expect(calledWith('عافاك كاليبسو وريني الدوفي', 'Calypso')).toBe('وريني الدوفي');
+    expect(opensAsAnswer('لا، ديرها مع الثلاثة')).toBe(true);
+  });
+
+  it('takes a spelling near its name only where this computer heard the name itself', () => {
+    const said = 'كليم سو حل لي الدوسي ديال سلمى بناني';
+    expect(calledWith(said, 'Calypso')).toBeNull();
+    expect(calledWith(said, 'Calypso', true)).toBe('حل لي الدوسي ديال سلمى بناني');
+    for (const room of ['la salle est prête', 'Vous pouvez vous asseoir', 'خليها حتى لغدا', 'كلشي مزيان', 'Calculez le total', 'the patient is here']) expect(calledWith(room, 'Calypso', true), room).toBeNull();
+  });
+
   it('tells a corrected answer from talk in the room', () => {
     expect(opensAsAnswer('Non, plutôt à 15 heures')).toBe(true);
     expect(opensAsAnswer('Vous pouvez vous asseoir')).toBe(false);

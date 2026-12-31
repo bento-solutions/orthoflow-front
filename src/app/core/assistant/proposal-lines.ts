@@ -12,8 +12,9 @@ export type Lookup = (key: string, params?: Record<string, unknown>) => string |
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REFERENCE = /^\$(\d+)(?:\.[A-Za-z0-9_.]+)?$/;
 const MONEY = new Set(['amount', 'unitPrice', 'cost']);
-/** Plumbing, not something to check. `ignoreBlocks` is shown only when it is on. */
-const HIDDEN = new Set(['sortOrder']);
+/** Plumbing, not something to check. `ignoreBlocks` is shown only when it is on, a currency when it is not the clinic's. */
+const HIDDEN = new Set(['sortOrder', 'regionCode', 'practiceId']);
+const plumbing = (k: string, v: unknown): boolean => HIDDEN.has(k) || (k === 'ignoreBlocks' && v !== true) || (k === 'currency' && v === 'MAD');
 
 /** `insuranceNumber` → `INSURANCE_NUMBER`, as the translation files name it. */
 export const fieldKey = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
@@ -45,7 +46,7 @@ export function proposalLines(args: Record<string, unknown>, names: Record<strin
   /** A quote or invoice line reads "2 × Scaling · 300,00 MAD"; any other object, field by field. */
   const item = (o: Record<string, unknown>): string => {
     const what = o['label'] ?? o['description'];
-    const rest = Object.entries(o).filter(([k, v]) => !empty(v) && !HIDDEN.has(k));
+    const rest = Object.entries(o).filter(([k, v]) => !empty(v) && !plumbing(k, v));
     if (typeof what !== 'string' || typeof o['unitPrice'] !== 'number') {
       return rest.map(([k, v]) => `${label(k)} : ${text(k, v)}`).join(', ');
     }
@@ -55,7 +56,7 @@ export function proposalLines(args: Record<string, unknown>, names: Record<strin
   };
 
   return Object.entries(args)
-    .filter(([k, v]) => !empty(v) && !HIDDEN.has(k) && !(k === 'ignoreBlocks' && v !== true))
+    .filter(([k, v]) => !empty(v) && !plumbing(k, v))
     .map(([k, v]) => ({ label: label(k), value: text(k, v) }));
 }
 

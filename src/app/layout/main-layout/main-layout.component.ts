@@ -12,6 +12,8 @@ import { HelpPanelComponent } from '../help-panel/help-panel.component';
 import { AssistantPanelComponent } from '../assistant-panel/assistant-panel.component';
 import { AssistantPanelService } from '../../core/assistant/assistant-panel.service';
 import { HandsFreeBarComponent } from '../hands-free-bar/hands-free-bar.component';
+import { DocumentViewerComponent } from '../document-viewer/document-viewer.component';
+import { DocumentViewerService } from '../../core/assistant/document-viewer.service';
 import { HandsFreePreferencesService } from '../../core/hands-free/hands-free-preferences.service';
 import { FirstRunService } from '../../core/help/first-run';
 import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.component';
@@ -19,7 +21,7 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, AssistantPanelComponent, HandsFreeBarComponent, FirstRunDialogComponent, TranslateModule],
+  imports: [RouterLink, RouterOutlet, SidebarComponent, HeaderComponent, BreadcrumbsComponent, HelpPanelComponent, DocumentViewerComponent, AssistantPanelComponent, HandsFreeBarComponent, FirstRunDialogComponent, TranslateModule],
   template: `
     <!-- A real link would leave the app: the address has a <base>, so #main-content would resolve against it. -->
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
@@ -57,6 +59,10 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
       </div>
     </div>
     <app-help-panel class="no-print" />
+    <!-- A document the assistant shows; before the assistant, which stays above it. -->
+    @defer (when documents.shown()) {
+      <app-document-viewer class="no-print" />
+    }
     <!-- The assistant: fetched the first time someone opens it, then kept, so its conversation stays. -->
     @defer (when assistant.open()) {
       <app-assistant-panel class="no-print" />
@@ -110,6 +116,7 @@ export class MainLayoutComponent {
   protected readonly counts = inject(NavCounts);
   protected readonly firstRun = inject(FirstRunService);
   protected readonly assistant = inject(AssistantPanelService);
+  protected readonly documents = inject(DocumentViewerService);
   protected readonly handsFree = inject(HandsFreePreferencesService);
   private currentPath = '';
 

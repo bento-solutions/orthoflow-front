@@ -5609,7 +5609,38 @@
       "APPOINTMENT_REMIND": "Rappel de rendez-vous",
       "INVOICE_REMIND": "Rappel de paiement",
       "PATIENT_MESSAGE_SEND": "Message WhatsApp au patient",
-      "PATIENT_CONSENT_SET": "Accord du patient pour les messages"
+      "PATIENT_CONSENT_SET": "Accord du patient pour les messages",
+      "PATIENTS_SOUNDING_LIKE": "Recherche par le son du nom",
+      "CONSULTATIONS_LIST": "Consultations",
+      "BOOKING_REQUESTS_LIST": "Demandes de rendez-vous",
+      "REGISTRATIONS_LIST": "Fiches des nouveaux patients",
+      "CHEQUES_LIST": "Chèques",
+      "FRONT_DESK_WALK_IN": "Patient sans rendez-vous en salle d'attente",
+      "FRONT_DESK_SEAT": "Installation au fauteuil",
+      "FRONT_DESK_FINISH": "Fin du rendez-vous",
+      "FRONT_DESK_BACK_TO_WAITING": "Retour en salle d'attente",
+      "BOOKING_REQUESTS_CONFIRM": "Demande de rendez-vous acceptée",
+      "BOOKING_REQUESTS_DECLINE": "Demande de rendez-vous refusée",
+      "REGISTRATIONS_APPROVE": "Fiche du nouveau patient acceptée",
+      "REGISTRATIONS_REJECT": "Fiche du nouveau patient refusée",
+      "TASKS_REOPEN": "Tâche rouverte",
+      "QUOTES_HAND_OVER": "Devis remis au patient",
+      "QUOTES_ACCEPT": "Devis accepté par le patient",
+      "QUOTES_REFUSE": "Devis refusé par le patient",
+      "QUOTES_INVOICE": "Brouillon de facture depuis le devis",
+      "INVOICES_ISSUE": "Émission de la facture (définitive)",
+      "CREDIT_APPLY": "Avance du patient utilisée",
+      "INSTALMENTS_PAY": "Échéance payée",
+      "CHEQUES_DEPOSIT": "Chèque remis à la banque",
+      "CHEQUES_CASH": "Chèque encaissé",
+      "INSURANCE_FORMS_CREATE": "Nouvelle feuille de soins",
+      "INSURANCE_FORMS_SEND": "Feuille de soins envoyée à l'accueil",
+      "INSURANCE_FORMS_PRINTED": "Feuille de soins imprimée",
+      "INSURANCE_FORMS_HANDED_OVER": "Feuille de soins remise au patient",
+      "EXPENSES_PAY": "Dépense réglée",
+      "MESSAGES_INBOX_HANDLED": "Message traité",
+      "DOCUMENT_SHOW": "Affichage du document",
+      "CONSULTATION_START": "Démarrage de la consultation"
     },
     "FIELD": {
       "ACT_CODE": "Code acte",
@@ -5713,7 +5744,23 @@
       "TEXT": "Message",
       "LANG": "Langue",
       "CHANNEL": "Canal",
-      "OPTED_IN": "Accord donné"
+      "OPTED_IN": "Accord donné",
+      "AGREEMENT_NUMBER": "N° d'entente préalable",
+      "CARE_DATE": "Date des soins",
+      "CODE": "Code",
+      "COTATION": "Cotation",
+      "CREATE_TREATMENTS": "Ajouter les actes au plan de traitement",
+      "CURRENCY": "Devise",
+      "INSTALMENT_ID": "Échéance",
+      "INVOICE": "Facture",
+      "LINE_IDS": "Lignes acceptées",
+      "MERGE_INTO_PATIENT_ID": "Rattacher au dossier de",
+      "MESSAGE": "Message",
+      "PAID_DATE": "Payée le",
+      "PURPOSE": "Objet",
+      "QUOTE_LINE_IDS": "Lignes du devis",
+      "SEND": "Envoyer à l'accueil",
+      "TREATMENT_PLAN_ID": "Plan de traitement"
     },
     "VALUE": {
       "CHIEF_COMPLAINT": "Motif de consultation",
@@ -5782,7 +5829,9 @@
       "NIGHTGUARD": "Gouttière de nuit",
       "RETAINER": "Contention",
       "WHATSAPP": "WhatsApp",
-      "EMAIL": "E-mail"
+      "EMAIL": "E-mail",
+      "PRIOR_AGREEMENT": "Entente préalable",
+      "EXECUTION": "Feuille de soins"
     },
     "RAN": "Fait sans confirmation"
   },
@@ -6042,6 +6091,19 @@
       "TITLE": "Imports précédents",
       "UNDONE": "Retiré",
       "INTERRUPTED": "Interrompu"
+    }
+  },
+  "DOC_VIEWER": {
+    "NEW_TAB": "Ouvrir dans un onglet",
+    "KIND": {
+      "QUOTE": "Devis",
+      "INVOICE": "Facture",
+      "PRESCRIPTION": "Ordonnance",
+      "INSURANCE_FORM": "Feuille de soins",
+      "LAB_ORDER": "Bon de laboratoire",
+      "FILE": "Document du patient",
+      "TREATMENT_PLAN": "Plan de traitement",
+      "DENTAL_CHART": "Schéma dentaire"
     }
   }
 }

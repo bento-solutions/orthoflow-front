@@ -84,4 +84,12 @@ describe('what it may press', () => {
     const result = await act([{ do: 'press', id: idOf(readScreen(), '"Dehors"') }], guard(), document, 0);
     expect(result.refused[0]).toContain('locked');
   });
+
+  it('may put a dialog away, and reads a document shown over the page', () => {
+    expect(['Close', 'Fermer', 'إغلاق'].map(l => commits(l))).toEqual([false, false, false]);
+    expect(commits('Close the till')).toBe(true);
+    document.body.innerHTML = '<main><button>Nouveau</button></main><app-document-viewer><section role="dialog" aria-label="Devis"><button>Fermer</button></section></app-document-viewer>';
+    expect(readScreen()).toContain('b1 button "Fermer"');
+    expect(readScreen()).not.toContain('Nouveau');
+  });
 });

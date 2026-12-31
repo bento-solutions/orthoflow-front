@@ -41,7 +41,7 @@ export function blocks(text: string): Block[] {
   template: `
     @if (panel.open()) {
       <aside class="assistant-panel animate-scale-in fixed z-[var(--z-drawer)] flex flex-col rounded-card bg-card shadow-xl outline-none"
-        [class.above-drawer]="consultation.isOpen()" role="dialog" aria-modal="false" aria-labelledby="assistant-title" tabindex="-1"
+        [class.above-drawer]="consultation.isOpen() || consultation.intro()" role="dialog" aria-modal="false" aria-labelledby="assistant-title" tabindex="-1"
         (dragenter)="onDrag($event)" (dragover)="onDrag($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
         @if (dragging()) {
           <div class="drop-target pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-tab text-base font-medium text-ink-900">

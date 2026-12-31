@@ -5609,7 +5609,38 @@
       "APPOINTMENT_REMIND": "Appointment reminder",
       "INVOICE_REMIND": "Payment reminder",
       "PATIENT_MESSAGE_SEND": "WhatsApp message to the patient",
-      "PATIENT_CONSENT_SET": "Patient's agreement to messages"
+      "PATIENT_CONSENT_SET": "Patient's agreement to messages",
+      "PATIENTS_SOUNDING_LIKE": "Search by the sound of the name",
+      "CONSULTATIONS_LIST": "Consultations",
+      "BOOKING_REQUESTS_LIST": "Booking requests",
+      "REGISTRATIONS_LIST": "New patient forms",
+      "CHEQUES_LIST": "Cheques",
+      "FRONT_DESK_WALK_IN": "Walk-in added to the waiting room",
+      "FRONT_DESK_SEAT": "Seated in the chair",
+      "FRONT_DESK_FINISH": "Visit finished",
+      "FRONT_DESK_BACK_TO_WAITING": "Back to the waiting room",
+      "BOOKING_REQUESTS_CONFIRM": "Booking request accepted",
+      "BOOKING_REQUESTS_DECLINE": "Booking request declined",
+      "REGISTRATIONS_APPROVE": "New patient form accepted",
+      "REGISTRATIONS_REJECT": "New patient form rejected",
+      "TASKS_REOPEN": "Task reopened",
+      "QUOTES_HAND_OVER": "Quote handed to the patient",
+      "QUOTES_ACCEPT": "Quote accepted by the patient",
+      "QUOTES_REFUSE": "Quote refused by the patient",
+      "QUOTES_INVOICE": "Draft invoice from the quote",
+      "INVOICES_ISSUE": "Issue the invoice (final)",
+      "CREDIT_APPLY": "Patient's credit used",
+      "INSTALMENTS_PAY": "Instalment paid",
+      "CHEQUES_DEPOSIT": "Cheque deposited at the bank",
+      "CHEQUES_CASH": "Cheque cleared",
+      "INSURANCE_FORMS_CREATE": "New care form",
+      "INSURANCE_FORMS_SEND": "Care form sent to the front desk",
+      "INSURANCE_FORMS_PRINTED": "Care form printed",
+      "INSURANCE_FORMS_HANDED_OVER": "Care form handed to the patient",
+      "EXPENSES_PAY": "Expense paid",
+      "MESSAGES_INBOX_HANDLED": "Message handled",
+      "DOCUMENT_SHOW": "Showing the document",
+      "CONSULTATION_START": "Starting the consultation"
     },
     "FIELD": {
       "ACT_CODE": "Act code",
@@ -5713,7 +5744,23 @@
       "TEXT": "Message",
       "LANG": "Language",
       "CHANNEL": "Channel",
-      "OPTED_IN": "Agreed"
+      "OPTED_IN": "Agreed",
+      "AGREEMENT_NUMBER": "Prior agreement number",
+      "CARE_DATE": "Date of care",
+      "CODE": "Code",
+      "COTATION": "Coefficient",
+      "CREATE_TREATMENTS": "Add the acts to the treatment plan",
+      "CURRENCY": "Currency",
+      "INSTALMENT_ID": "Instalment",
+      "INVOICE": "Invoice",
+      "LINE_IDS": "Accepted lines",
+      "MERGE_INTO_PATIENT_ID": "Add to the file of",
+      "MESSAGE": "Message",
+      "PAID_DATE": "Paid on",
+      "PURPOSE": "Purpose",
+      "QUOTE_LINE_IDS": "Quote lines",
+      "SEND": "Send to the front desk",
+      "TREATMENT_PLAN_ID": "Treatment plan"
     },
     "VALUE": {
       "CHIEF_COMPLAINT": "Chief complaint",
@@ -5782,7 +5829,9 @@
       "NIGHTGUARD": "Night guard",
       "RETAINER": "Retainer",
       "WHATSAPP": "WhatsApp",
-      "EMAIL": "Email"
+      "EMAIL": "Email",
+      "PRIOR_AGREEMENT": "Prior agreement",
+      "EXECUTION": "Care form"
     },
     "RAN": "Done without asking"
   },
@@ -6042,6 +6091,19 @@
       "TITLE": "Past imports",
       "UNDONE": "Taken out",
       "INTERRUPTED": "Interrupted"
+    }
+  },
+  "DOC_VIEWER": {
+    "NEW_TAB": "Open in a tab",
+    "KIND": {
+      "QUOTE": "Quote",
+      "INVOICE": "Invoice",
+      "PRESCRIPTION": "Prescription",
+      "INSURANCE_FORM": "Care form",
+      "LAB_ORDER": "Lab slip",
+      "FILE": "Patient document",
+      "TREATMENT_PLAN": "Treatment plan",
+      "DENTAL_CHART": "Dental chart"
     }
   }
 }

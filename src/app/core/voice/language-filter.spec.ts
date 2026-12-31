@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classifyLanguage, isLanguageNeutralAnswer } from './language-filter';
+import { classifyLanguage, isLanguageNeutralAnswer, languageOf } from './language-filter';
+
+describe('the language of an answer', () => {
+  it.each([
+    ['J’ai ouvert le dossier de Salma Bennani.', 'fr'], ['The quote is on the screen.', 'en'], ['حليت ليك الدوسي ديال Salma Bennani.', 'ar'],
+    ['Salma Bennani', null], ['', null],
+  ])('%s → %s', (text, language) => expect(languageOf(text)).toBe(language));
+});
 
 describe('dictation language filter', () => {
   describe('French chosen', () => {

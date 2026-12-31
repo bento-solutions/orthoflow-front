@@ -118,6 +118,13 @@ function tally(text: string): Record<WordLanguage, number> {
   return counts;
 }
 
+/** The language a text is written in, or null when nothing in it says. Darija counts as Arabic. */
+export function languageOf(text: string): InputLanguage | null {
+  const counts = tally(text);
+  const [first, second] = [...INPUT_LANGUAGES].sort((a, b) => counts[b] - counts[a]);
+  return counts[first] > counts[second] ? first : null;
+}
+
 /**
  * Whether `text` is in the language the doctor dictates in. See the file
  * comment for the rules; in short, mostly-another-language is noise and a mix

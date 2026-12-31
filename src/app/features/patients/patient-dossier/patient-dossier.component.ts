@@ -446,6 +446,22 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
   private readonly queryTab = toSignal(this.route.queryParamMap.pipe(map(q => q.get('tab'))),
     { initialValue: this.route.snapshot.queryParamMap.get('tab') });
 
+  /** The address asks to start a consultation: from "add patient and start", or from the assistant. */
+  private readonly consultationAsked = toSignal(this.route.queryParamMap.pipe(map(q => q.has('consultation'))), { initialValue: false });
+  /** The patient whose unfinished consultation, if any, is back: a new one must not start before. */
+  private readonly restoredFor = signal<string | null>(null);
+
+  private readonly startWhenAsked = effect(() => {
+    const patient = this.restoredFor();
+    if (!patient || !this.consultationAsked()) return;
+    untracked(() => {
+      if (this.patientService.currentPatient()?.id !== patient) return;
+      if (!this.consultation.isOpen()) this.startConsultation();
+      // Asked once: Reload must not start another, and the next request is a change of address again.
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { consultation: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    });
+  });
+
   readonly activeTab = signal<DossierTab>('summary');
 
   /** The address says which tab: Reload, Back and a shared link land on it. */
@@ -547,6 +563,7 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
           this.chartView.reset();
           this.selectedToothForTreatments.set(null);
           this.historyOpen.set(false);
+          this.restoredFor.set(null);
           this.chartService.loadChart(patient.id, patient.dateOfBirth);
           this.loadPatientBilling(patient.id);
           this.patientQuotes.set([]);
@@ -760,10 +777,7 @@ export class PatientDossierComponent implements OnInit, OnDestroy {
     }
     await this.consultation.resumeOpen(patientId);
     await this.restoreVoiceSession(patientId);
-    // Arriving from "add patient and start the consultation".
-    if (this.route.snapshot.queryParamMap.has('consultation') && !this.consultation.isOpen()) {
-      this.startConsultation();
-    }
+    this.restoredFor.set(patientId);
   }
 
   private async restoreVoiceSession(patientId: string): Promise<void> {

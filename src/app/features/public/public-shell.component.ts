@@ -21,18 +21,26 @@ const LANGS = [{ code: 'fr', label: 'Français' }, { code: 'en', label: 'English
           <p class="truncate text-base font-bold text-ink-900">{{ clinic() }}</p>
           <div class="flex shrink-0 gap-1" role="group" [attr.aria-label]="'COMMON.LANGUAGE' | translate">
             @for (l of langs; track l.code) {
-              <button type="button" class="rounded-md px-2 py-1 text-xs font-semibold" [class.bg-petrol-600]="language.currentLang() === l.code" [class.text-white]="language.currentLang() === l.code"
+              <button type="button" class="lang rounded-md px-2 py-1 text-xs font-semibold" [class.bg-petrol-600]="language.currentLang() === l.code" [class.text-white]="language.currentLang() === l.code"
                 [class.text-ink-600]="language.currentLang() !== l.code" [attr.aria-pressed]="language.currentLang() === l.code" [attr.lang]="l.code" (click)="language.setLanguage(l.code)">{{ l.label }}</button>
             }
           </div>
         </div>
       </header>
-      <main id="main" class="mx-auto max-w-2xl px-4 py-6 pb-24 sm:pb-6">
+      <!-- Before the content: on a phone it takes its place here, on a wider screen it floats in the corner. -->
+      <app-emergency-button class="mx-auto block max-w-2xl" />
+      <main id="main" class="mx-auto max-w-2xl px-4 py-6">
         <ng-content />
       </main>
-      <app-emergency-button />
     </div>
   `,
+  // The buttons look as they did; on a touch screen what answers to the finger is 44 px tall.
+  styles: [`
+    @media (pointer: coarse) {
+      .lang { position: relative; min-width: 2.75rem; }
+      .lang::after { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 2.75rem; transform: translateY(-50%); }
+    }
+  `],
 })
 export class PublicShellComponent {
   readonly clinic = input('');

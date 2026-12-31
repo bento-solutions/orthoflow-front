@@ -51,7 +51,7 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
                     @if (!first) {
                       <app-icon name="chevron-right" [size]="12" class="shrink-0 rtl:rotate-180" aria-hidden="true" />
                     }
-                    <a [routerLink]="crumb.url" class="truncate rounded-full font-medium hover:text-ink-900 hover:underline">{{ crumb.key | translate }}</a>
+                    <a [routerLink]="crumb.url" class="crumb truncate rounded-full font-medium hover:text-ink-900 hover:underline">{{ crumb.key | translate }}</a>
                   </li>
                 }
               }
@@ -87,7 +87,12 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
       </div>
     </div>
   `,
-  styles: [':host { display: block; } .eyebrow-plain { font-size: var(--text-3xs); color: rgb(var(--ink-900) / 0.5); }'],
+  styles: [`
+    :host { display: block; }
+    .eyebrow-plain { font-size: var(--text-3xs); color: rgb(var(--ink-900) / 0.5); }
+    /* A finger needs more than a line of small type: the link reaches 44 px without moving anything. */
+    @media (pointer: coarse) { .crumb { position: relative; padding-block: 0.85rem; margin-block: -0.85rem; } }
+  `],
 })
 export class BreadcrumbsComponent {
   private readonly router = inject(Router);

@@ -15,10 +15,13 @@ import { IconComponent } from './icon.component';
       }
       <ng-content />
       @if (actionLabel(); as label) {
-        <button type="button" class="mt-auto inline-flex h-7 w-fit items-center gap-2 rounded-full bg-petrol-900 px-3 text-xs font-medium text-white transition-transform duration-1 active:scale-95"
-                [disabled]="busy()" (click)="action.emit()">
-          {{ label }} <app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" />
-        </button>
+        <!-- On a phone the card is only as tall as its text, so the button brings its own space above. -->
+        <div class="mt-auto flex max-md:pt-3">
+          <button type="button" class="inline-flex h-7 w-fit items-center gap-2 rounded-full bg-petrol-900 px-3 text-xs font-medium text-white transition-transform duration-1 active:scale-95"
+                  [disabled]="busy()" (click)="action.emit()">
+            {{ label }} <app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" />
+          </button>
+        </div>
       }
     </div>
   `,

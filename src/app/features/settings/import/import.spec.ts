@@ -6,6 +6,7 @@ import { ApiErrors } from '../../../core/services/api-error.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { ImportApi, ImportCheck, ImportJob, ImportOptions } from '../../../core/services/import-api.service';
 import { PermissionService } from '../../../core/services/permission.service';
+import { PhoneScreenService } from '../../../core/services/phone-screen.service';
 import { ImportSettingsComponent } from './import-settings.component';
 
 const CHECK: ImportCheck = {
@@ -37,13 +38,17 @@ describe('Settings › Import', () => {
     api.kinds.mockResolvedValue([{ kind: 'PATIENTS', allowed: true, fields: [] }, { kind: 'TREATMENTS', allowed: false, fields: [] }]);
     api.list.mockResolvedValue([]);
     api.check.mockResolvedValue(CHECK);
+    configure();
+  });
+
+  function configure() {
     TestBed.configureTestingModule({
       imports: [ImportSettingsComponent, TranslateModule.forRoot()],
       providers: [provideRouter([]), { provide: ImportApi, useValue: api }, { provide: ConfirmDialogService, useValue: confirm },
         { provide: PermissionService, useValue: { can: () => true } },
         { provide: ApiErrors, useValue: { report: vi.fn(), message: (e: Error) => e.message } }],
     });
-  });
+  }
 
   const settle = async (f: { detectChanges(): void; whenStable(): Promise<unknown> }) => {
     for (let i = 0; i < 4; i++) {
@@ -117,5 +122,18 @@ describe('Settings › Import', () => {
     undo();
     await settle(f);
     expect(api.undo).toHaveBeenCalledWith('j1');
+  });
+
+  it('offers a file from the computer, or just a file on a phone', async () => {
+    const button = async (phone: boolean) => {
+      TestBed.overrideProvider(PhoneScreenService, { useValue: { phone: () => phone } });
+      const f = TestBed.createComponent(ImportSettingsComponent);
+      await settle(f);
+      return (f.nativeElement as HTMLElement).querySelector('.drop .btn')!.textContent!.trim();
+    };
+    expect(await button(false)).toBe('IMPORT.CHOOSE');
+    TestBed.resetTestingModule();
+    configure();
+    expect(await button(true)).toBe('IMPORT.CHOOSE_PHONE');
   });
 });

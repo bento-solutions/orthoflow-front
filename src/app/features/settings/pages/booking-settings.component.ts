@@ -63,7 +63,9 @@ const PURPOSES: Purpose[] = ['BOOKING', 'REGISTRATION'];
         @for (p of purposes; track p) {
           <li class="flex flex-wrap items-center gap-3 px-5 py-3">
             <span class="w-40 text-sm font-semibold text-ink-800">{{ 'SET.BOOKING.PURPOSE.' + p | translate }}</span>
-            <input class="input mono min-w-0 flex-1" readonly [value]="links()[p] ?? ''" [attr.aria-label]="'SET.BOOKING.PURPOSE.' + p | translate" (focus)="$any($event.target).select()" />
+            <input class="input mono min-w-0 flex-1 max-sm:hidden" readonly [value]="links()[p] ?? ''" [attr.aria-label]="'SET.BOOKING.PURPOSE.' + p | translate" (focus)="$any($event.target).select()" />
+            <!-- A phone's one-line field showed the first few letters only: there the whole link is written out. -->
+            @if (links()[p]; as url) { <p class="mono basis-full select-all break-all text-sm text-ink-700 sm:hidden" dir="ltr">{{ url }}</p> }
             @if (linksLoading() && !links()[p]) { <app-loader /> }
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="!links()[p]" (click)="copy(p)"><app-icon name="copy" [size]="14" /> {{ 'SET.USERS.COPY' | translate }}</button>
             <button type="button" class="btn btn-ghost btn-sm" (click)="rotate(p)"><app-icon name="refresh" [size]="14" /> {{ 'SET.BOOKING.ROTATE' | translate }}</button>

@@ -25,12 +25,13 @@ type Note = Wire<'NoteView'>;
   imports: [LoaderComponent, FormsModule, TranslateModule, ModalComponent],
   template: `
     <section class="card">
-      <div class="card-head">
-        <div>
+      <div class="card-head flex-wrap">
+        <!-- On a phone the switch goes under the text rather than being squeezed into a column beside it. -->
+        <div class="min-w-0 flex-[1_1_14rem]">
           <h2 class="text-lg font-bold text-ink-900">{{ 'SET.HELP_NOTES.TITLE' | translate }}</h2>
           <p class="text-sm text-ink-500">{{ 'SET.HELP_NOTES.HINT' | translate }}</p>
         </div>
-        <div class="seg" role="group" [attr.aria-label]="'COMMON.LANGUAGE' | translate">
+        <div class="seg shrink-0 flex-nowrap" role="group" [attr.aria-label]="'COMMON.LANGUAGE' | translate">
           @for (l of languages; track l) {
             <button type="button" class="seg-item" [class.is-active]="lang() === l" [attr.aria-pressed]="lang() === l" (click)="setLang(l)">{{ l.toUpperCase() }}</button>
           }

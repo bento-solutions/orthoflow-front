@@ -57,6 +57,17 @@ import { RouterLink } from '@angular/router';
     .region.assistant-open { bottom: 9rem; }
     @media (min-width: 900px) { .region.assistant-open { bottom: var(--space-5); inset-inline-end: 28rem; } }
 
+    /* A phone's dialog is a sheet against the bottom edge, its Save button where the messages are:
+       while one is open they come from the top. */
+    @media (pointer: coarse) and (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
+      ::ng-deep body:has([aria-modal='true']) app-toast-container .region {
+        top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+        bottom: auto;
+        inset-inline: var(--space-3);
+        max-width: none;
+      }
+    }
+
     .toast {
       position: relative;
       display: flex;

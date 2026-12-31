@@ -5914,6 +5914,7 @@
     "HINT": "Your patients, appointments, prices or stock are already in a file? Drop it here, Vocaldent does the rest.",
     "DROP": "Drop your file here",
     "CHOOSE": "Choose a file on this computer",
+    "CHOOSE_PHONE": "Choose a file",
     "FORMATS": "Excel, Word, PDF, CSV, phone contacts, Google or Outlook calendar",
     "SAFE": "Nothing is saved before you say yes, and you can take it all out afterwards.",
     "READING": "Reading the file…",

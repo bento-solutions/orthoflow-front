@@ -15,6 +15,7 @@ import { CommandRegistryService } from '../../core/services/command-registry.ser
 import { LanguageService } from '../../core/services/language.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { LoaderComponent } from '../../shared/ui/loader.component';
+import { PhoneScreenService } from '../../core/services/phone-screen.service';
 
 /**
  * The help panel behind the "?" button: a box to ask a question, and the guided tours. Answers
@@ -121,7 +122,7 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
               <li><button type="button" class="help-row" (click)="openPalette()">
                 <span class="icon-circle" aria-hidden="true"><app-icon name="search" [size]="15" /></span>
                 <span class="min-w-0 flex-1"><span class="block text-base font-medium text-ink-900">{{ 'HELP.PALETTE' | translate }}</span><span class="caption block">{{ 'HELP.PALETTE_SUB' | translate }}</span></span>
-                <kbd class="kbd" aria-hidden="true">{{ shortcut }}</kbd>
+                @if (!phone()) { <kbd class="kbd" aria-hidden="true">{{ shortcut }}</kbd> }
               </button></li>
             </ul>
           </section>
@@ -168,6 +169,7 @@ export class HelpPanelComponent {
   /** Questions people ask in their first weeks, one press from an answer. */
   protected readonly suggestions = ['HELP.SUGGEST.ADD_PATIENT', 'HELP.SUGGEST.BOOK', 'HELP.SUGGEST.INVOICE'] as const;
   /** ⌘K on a Mac, iPhone or iPad; Ctrl K everywhere else. */
+  protected readonly phone = inject(PhoneScreenService).phone;
   protected readonly shortcut = /Mac|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && (navigator.platform || navigator.userAgent)) || '') ? '⌘K' : 'Ctrl K';
 
   protected readonly question = signal('');

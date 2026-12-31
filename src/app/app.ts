@@ -38,16 +38,18 @@ import type { VoiceOrchestratorService } from './core/voice/voice-orchestrator.s
   // dossier — that is the only context in which "add a finding to sixteen"
   // has a referent — so the HUD lives there now, and the session cannot be
   // started from anywhere else.
-  template: `<router-outlet />
+  // The emergency button comes before the page: on a phone it takes its place at the top of it.
+  template: `@if (showStandaloneEmergency()) {
+      <!-- Backed with the page's own colour, so the strip it takes on a phone reads as part of the page. -->
+      <app-emergency-button class="block" [class]="emergencyBackdrop()" />
+    }
+    <router-outlet />
     <app-toast-container />
     <app-confirm-dialog />
     <app-command-palette />
     <app-live-region />
     <app-session-expiry-banner />
-    <app-upload-progress />
-    @if (showStandaloneEmergency()) {
-      <app-emergency-button />
-    }`,
+    <app-upload-progress />`,
 })
 export class App {
   private readonly injector = inject(Injector);
@@ -62,6 +64,9 @@ export class App {
     const path = this.currentUrl().split(/[?#]/)[0];
     return path === '/landing' || path === '/login' || path === '/forgot-password' || path === '/reset-password';
   });
+
+  protected readonly emergencyBackdrop = computed(() =>
+    this.currentUrl().startsWith('/landing') ? 'bg-white' : 'bg-[rgb(var(--ink-50))]');
 
   constructor(
     private languageService: LanguageService,

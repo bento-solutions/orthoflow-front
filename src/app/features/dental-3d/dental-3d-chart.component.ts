@@ -1,8 +1,8 @@
 import { IconComponent } from '../../shared/ui/icon.component';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, afterNextRender, computed, effect, inject, input, model, output, signal, untracked, viewChild, viewChildren,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, NgZone, afterNextRender, computed, effect, inject, input, linkedSignal, model, output, signal, untracked, viewChild, viewChildren,
 } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { DentalChartState, ToothStatus } from '../../core/models/patient.model';
@@ -18,12 +18,14 @@ import { MouthGroup, summarizeMouth } from '../../core/clinical/mouth-summary';
 import { AnnouncerService } from '../../core/services/announcer.service';
 import { DENTITION_VIEWS, Dental3dViewService, DentitionView } from '../../core/services/dental-3d-view.service';
 import { ClinicalRecordService } from '../../core/services/clinical-record.service';
+import { PhoneScreenService } from '../../core/services/phone-screen.service';
 import { DentalChartService } from '../../core/services/dental-chart.service';
 import { ChartKeysComponent } from '../dental-chart/chart-keys.component';
 import { DentalChartComponent } from '../dental-chart/dental-chart.component';
 import { ToothDetailComponent } from '../dental-chart/tooth-detail/tooth-detail.component';
 import { DentitionEngine, DentitionHit, FACES, ToothFace, dentitionEngine, webGl2Available } from './dentition-engine';
 import { LoaderComponent } from '../../shared/ui/loader.component';
+import { ModalComponent } from '../../shared/ui/modal.component';
 
 /** One press of a turn key or button: enough to see it has turned, small enough to stop where wanted. */
 const TURN_STEP = Math.PI / 12;
@@ -52,7 +54,7 @@ interface HoverCard {
   selector: 'app-dental-3d-chart',
   standalone: true,
   host: { '[class.d3-compact]': 'compact()', '[class.d3-overlay]': 'overlayPanel()', '[class.d3-fill]': 'fill()' },
-  imports: [LoaderComponent, IconComponent, FormsModule, NgClass, TranslateModule, ChartKeysComponent, DentalChartComponent, ToothDetailComponent],
+  imports: [LoaderComponent, IconComponent, FormsModule, ModalComponent, NgClass, NgTemplateOutlet, TranslateModule, ChartKeysComponent, DentalChartComponent, ToothDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (fallback()) {
@@ -93,7 +95,7 @@ interface HoverCard {
                 </button>
               }
               <!-- Always there, so picking a tooth never rewraps the toolbar under the doctor's eyes (P1-6). -->
-              @if (!view.zoomedFdi()) {
+              @if (!view.zoomedFdi() && !(small() && sidePanel())) {
                 <button type="button" class="d3-tool" [disabled]="!selected()"
                   [title]="selected() ? ('DENTAL_3D.ZOOM_TOOTH' | translate: { fdi: selected() }) : ('DENTAL_3D.ZOOM_PICK_FIRST' | translate)"
                   [attr.aria-label]="selected() ? ('DENTAL_3D.ZOOM_TOOTH' | translate: { fdi: selected() }) : ('DENTAL_3D.ZOOM_PICK_FIRST' | translate)"
@@ -253,9 +255,9 @@ interface HoverCard {
           </p>
         </div>
 
-        @if (sidePanel() && (!overlayPanel() || selected())) {
+        @if (sidePanel() && (!overlayPanel() || panelTooth())) {
           <aside #panel class="d3-panel" [attr.aria-label]="'DENTAL_3D.PANEL' | translate" (keydown.escape)="backFromPanel($event)">
-            @if (selected(); as fdi) {
+            @if (panelTooth(); as fdi) {
               <header class="d3-panel-head">
                 <span class="d3-panel-fdi">{{ fdi }}</span>
                 <div class="d3-panel-title">
@@ -266,27 +268,7 @@ interface HoverCard {
                   <app-icon class="mi" name="close" size="1em" />
                 </button>
               </header>
-              <app-tooth-detail [patientId]="chart().patientId" [fdi]="fdi" [findings]="findings()" [(surface)]="pickedSurface" />
-              <p class="d3-hint">{{ 'DENTAL_3D.SURFACE_HINT' | translate }}</p>
-
-              @if (toothTreatments().length) {
-                <section class="d3-block">
-                  <h4>{{ 'DENTAL_3D.ASSIGNED' | translate }}</h4>
-                  <ul class="d3-treatments">
-                    @for (t of toothTreatments(); track t.id) {
-                      <li><span class="d3-dot" [style.background]="ringColour(t.status)"></span>{{ t.treatment.name }}<span class="d3-muted">{{ t.progress }}%</span></li>
-                    }
-                  </ul>
-                </section>
-              }
-
-              <section class="d3-block">
-                <label class="d3-field">
-                  <span>{{ 'DENTAL_CHART.NOTE_LABEL' | translate }}</span>
-                  <textarea rows="2" [ngModel]="noteOf(fdi)" (change)="saveNote(fdi, $any($event.target).value)"
-                    [placeholder]="'DENTAL_CHART.NOTE_PLACEHOLDER' | translate"></textarea>
-                </label>
-              </section>
+              <ng-container [ngTemplateOutlet]="toothWork" [ngTemplateOutletContext]="{ $implicit: fdi }" />
 
               <button type="button" class="d3-assign" (click)="assignTreatment.emit(fdi)">
                 <app-icon class="mi" name="add" size="1em" />{{ 'DENTAL_3D.ASSIGN' | translate: { fdi: fdi } }}
@@ -326,6 +308,47 @@ interface HoverCard {
         }
       </div>
     }
+
+    <!-- On a phone the panel would open far below the mouth, unseen: the tooth tapped comes up as a sheet. -->
+    <app-modal [open]="!!sheetTooth()" [focusField]="false" [title]="sheetTooth() ? sheetTooth() + ' · ' + ('TOOTH_NAME.' + sheetTooth() | translate) : ''" (closed)="closePanel(sheetTooth()!)">
+      @if (sheetTooth(); as fdi) {
+        <div class="d3-sheet">
+          <p class="d3-hint">{{ statusLabel(fdi) | translate }}</p>
+          <ng-container [ngTemplateOutlet]="toothWork" [ngTemplateOutletContext]="{ $implicit: fdi }" />
+        </div>
+      }
+      <div modal-footer class="flex flex-wrap items-center justify-end gap-2">
+        @if (sheetTooth(); as fdi) {
+          <button type="button" class="btn btn-secondary btn-icon" [title]="'DENTAL_3D.ZOOM_TOOTH' | translate: { fdi: fdi }" [attr.aria-label]="'DENTAL_3D.ZOOM_TOOTH' | translate: { fdi: fdi }"
+                  (click)="enterCloseUp(fdi)"><app-icon name="center_focus_strong" [size]="18" /></button>
+          <button type="button" class="btn btn-primary" (click)="assignFromSheet(fdi)"><app-icon name="add" [size]="16" /> {{ 'DENTAL_3D.ASSIGN' | translate: { fdi: fdi } }}</button>
+        }
+      </div>
+    </app-modal>
+
+    <ng-template #toothWork let-fdi>
+      <app-tooth-detail [patientId]="chart().patientId" [fdi]="fdi" [findings]="findings()" [(surface)]="pickedSurface" />
+      <p class="d3-hint">{{ 'DENTAL_3D.SURFACE_HINT' | translate }}</p>
+
+      @if (toothTreatments().length) {
+        <section class="d3-block">
+          <h4>{{ 'DENTAL_3D.ASSIGNED' | translate }}</h4>
+          <ul class="d3-treatments">
+            @for (t of toothTreatments(); track t.id) {
+              <li><span class="d3-dot" [style.background]="ringColour(t.status)"></span>{{ t.treatment.name }}<span class="d3-muted">{{ t.progress }}%</span></li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="d3-block">
+        <label class="d3-field">
+          <span>{{ 'DENTAL_CHART.NOTE_LABEL' | translate }}</span>
+          <textarea rows="2" [ngModel]="noteOf(fdi)" (change)="saveNote(fdi, $any($event.target).value)"
+            [placeholder]="'DENTAL_CHART.NOTE_PLACEHOLDER' | translate"></textarea>
+        </label>
+      </section>
+    </ng-template>
   `,
   styleUrl: './dental-3d-chart.component.css',
 })
@@ -391,6 +414,13 @@ export class Dental3dChartComponent {
   private readonly translate = inject(TranslateService);
   private readonly zone = inject(NgZone);
   private readonly announcer = inject(AnnouncerService);
+
+  protected readonly small = inject(PhoneScreenService).small;
+  /** The sheet closes for a close-up, which shows the tooth itself; any tooth picked opens it again. */
+  private readonly sheetOpen = linkedSignal(() => !!this.selected());
+  /** The tooth in the panel beside the mouth, and the one in the sheet a phone has instead. */
+  protected readonly panelTooth = computed(() => (this.small() ? null : this.selected()));
+  protected readonly sheetTooth = computed(() => (this.small() && this.sidePanel() && !this.fallback() && this.sheetOpen() ? this.selected() : null));
 
   protected readonly keysId = `d3-keys-${nextId++}`;
 
@@ -718,6 +748,7 @@ export class Dental3dChartComponent {
 
   protected toggleFace(face: ToothFace, fdi: string): void {
     if (this.selected() !== fdi) this.select(fdi);
+    this.sheetOpen.set(true);
     this.toggleSurface(this.faceSurface(face, fdi));
   }
 
@@ -728,6 +759,7 @@ export class Dental3dChartComponent {
     }
     if (hit.fdi === this.selected()) {
       this.togglePickedSurface(hit);
+      this.sheetOpen.set(true);
       return;
     }
     this.select(hit.fdi);
@@ -772,6 +804,7 @@ export class Dental3dChartComponent {
 
   protected enterCloseUp(fdi: string): void {
     this.select(fdi);
+    this.sheetOpen.set(false);
     this.view.zoomedFdi.set(fdi);
     this.focusLabel(fdi);
     this.announcer.announce(this.translate.instant('DENTAL_3D.ZOOMED', { fdi, name: this.translate.instant(`TOOTH_NAME.${fdi}`) }));
@@ -780,6 +813,8 @@ export class Dental3dChartComponent {
   protected leaveCloseUp(): void {
     const fdi = this.view.zoomedFdi();
     this.view.zoomedFdi.set(null);
+    // On a phone the tooth in hand is the one in the sheet, which the close-up had put away.
+    if (this.small() && this.sidePanel()) this.select(null);
     if (fdi) this.focusLabel(fdi);
     this.announcer.announce(this.translate.instant('DENTAL_3D.ZOOMED_OUT'));
   }
@@ -787,6 +822,12 @@ export class Dental3dChartComponent {
   protected closePanel(fdi: string): void {
     this.select(null);
     this.focusLabel(fdi);
+  }
+
+  /** The assign form is a dialog of its own, so the sheet makes way for it. */
+  protected assignFromSheet(fdi: string): void {
+    this.closePanel(fdi);
+    this.assignTreatment.emit(fdi);
   }
 
   /** Escape from the panel goes back to the tooth it is about, which stays selected. */
@@ -923,6 +964,7 @@ export class Dental3dChartComponent {
   private goToTooth(fdi: string): void {
     if (this.view.zoomedFdi()) {
       this.select(fdi);
+      this.sheetOpen.set(false);
       this.view.zoomedFdi.set(fdi);
     }
     this.focusLabel(fdi);

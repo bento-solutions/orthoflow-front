@@ -51,6 +51,19 @@ export interface PatientState {
                          (open)="openHistory.emit()" />
 
         <div class="pb-actions no-print">
+          <!-- Stuck to the top of an upright phone there is no room for the chips: one sign says there are alerts,
+               and opens the history. -->
+          @if (compact() && records.alertsState() === 'alerts') {
+            <button type="button" class="btn btn-icon pb-alert-sign" [class.critical]="hasAllergy()" data-alert-sign
+                    (click)="openHistory.emit()" [title]="'ALERTS.OPEN' | translate">
+              <app-icon name="alert-triangle" [size]="20" />
+              <span class="sr-only">{{ 'ALERTS.TITLE' | translate }}:
+                @for (a of records.medicalAlerts(); track a.id) {
+                  @if (a.kind === 'ALLERGY') { {{ 'ALERTS.ALLERGY' | translate }} } {{ a.label }},
+                }
+                {{ 'ALERTS.OPEN' | translate }}</span>
+            </button>
+          }
           <!-- Recording starts here and nowhere else: Start consultation. While one runs, its state takes the
                button's place; before the start (the drawer's ready bar) the button stays, since nothing records yet. -->
           @if (consultation.phase() === 'review') {
@@ -177,6 +190,12 @@ export interface PatientState {
     .pb-alerts-inline { flex: 1 1 auto; min-width: 0; }
     .pb-actions { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; flex: none; }
     .pb-label { white-space: nowrap; }
+    /* Only where the chips are hidden (below). Red when one of the alerts is an allergy, amber otherwise. */
+    .pb-alert-sign {
+      display: none; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; align-items: center; justify-content: center;
+      border: 1px solid rgb(var(--caution-300)); background: var(--status-attention-tint); color: var(--status-attention-text);
+    }
+    .pb-alert-sign.critical { border-color: rgb(var(--critical-300)); background: var(--status-critical-tint); color: var(--status-critical-text); }
     .btn-recording { background: rgb(var(--critical-600)); color: rgb(var(--on-inverse)); border-color: transparent; }
     .btn-recording app-icon { animation: pb-pulse 1.6s ease-in-out infinite; }
     @keyframes pb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
@@ -228,6 +247,7 @@ export interface PatientState {
       .pb-facts dd { white-space: normal; }
       .pb-facts > div + div { border-inline-start: 0; }
       :host(.is-compact) .pb-alerts-inline { display: none; }
+      .pb-alert-sign { display: inline-flex; }
     }
     @media (max-width: 359.98px) { .pb-facts > div { padding-inline: .625rem; } .pb-facts dd { font-size: var(--text-base); } }
     /* A phone: the facts run on as lines of text, label before value, instead of a two-column block that filled a
@@ -281,6 +301,7 @@ export class PatientBannerComponent {
 
   protected readonly fullName = computed(() => `${this.patient().firstName} ${this.patient().lastName}`.trim());
   protected readonly age = computed(() => ageOn(this.patient().dateOfBirth));
+  protected readonly hasAllergy = computed(() => this.records.medicalAlerts().some(a => a.tone === 'critical'));
 
   protected readonly invite = viewChild.required(RegistrationInviteComponent);
   protected readonly moreOpen = signal(false);

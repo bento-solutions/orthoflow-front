@@ -91,6 +91,30 @@ describe('PatientBannerComponent', () => {
     expect(fixture.nativeElement.querySelector('.pb-more')).toBeNull();
   });
 
+  it('has one sign for the alerts in the scrolled form, which names them and opens the history', async () => {
+    const fixture = await mount(true);
+    const opened = vi.fn();
+    fixture.componentInstance.openHistory.subscribe(opened);
+    const sign = fixture.nativeElement.querySelector('[data-alert-sign]') as HTMLButtonElement;
+    expect(sign.textContent).toContain('ALERTS.ALLERGY');
+    expect(sign.textContent).toContain('Pénicilline');
+    expect(sign.textContent).toContain('Diabète type 2');
+    expect(sign.classList).toContain('critical');
+    sign.click();
+    expect(opened).toHaveBeenCalled();
+    await expectNoA11yViolations(fixture.nativeElement);
+  });
+
+  it('has no alert sign at the top of the page, nor when there is nothing to warn about', async () => {
+    const top = await mount();
+    expect(top.nativeElement.querySelector('[data-alert-sign]')).toBeNull();
+    TestBed.resetTestingModule();
+    document.body.innerHTML = '';
+    state.set('not-asked');
+    const scrolled = await mount(true);
+    expect(scrolled.nativeElement.querySelector('[data-alert-sign]')).toBeNull();
+  });
+
   it('says when nobody has asked yet, instead of showing nothing', async () => {
     state.set('not-asked');
     const fixture = await mount();

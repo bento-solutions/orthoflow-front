@@ -931,6 +931,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .small .calendar-body { flex: none; height: calc(100dvh - 18.5rem - var(--talk-button-height)); min-height: 17rem; }
     .small .day-view { height: auto; }
     .small .hour-row, .small .time-slot { flex: none; height: 4.5rem; }
+    /* The shortest visit drawn is half an hour: 44 px of it for a finger. */
+    @media (pointer: coarse) { .small .hour-row, .small .time-slot { height: 5.5rem; } }
     .small .time-column { width: 3rem; flex: none; }
     .small .time-slot { padding-inline: 0.25rem; }
     /* Three doctors side by side leave a visit a third of a phone: the hour over the name, one line each. */

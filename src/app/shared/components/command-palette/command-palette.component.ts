@@ -7,6 +7,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CommandRegistryService, Command } from '../../../core/services/command-registry.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { PermissionService } from '../../../core/services/permission.service';
+import { PhoneScreenService } from '../../../core/services/phone-screen.service';
 import { PatientDirectoryApi } from '../../../features/patients/patient-directory-api.service';
 import { DialogDirective } from '../../ui/dialog.directive';
 import { LoaderComponent } from '../../ui/loader.component';
@@ -43,7 +44,12 @@ import { LoaderComponent } from '../../ui/loader.component';
               [attr.aria-activedescendant]="grouped().length ? 'palette-option-' + activeIndex() : null"
               [attr.aria-label]="'CMD.TITLE' | translate"
             />
-            <kbd class="palette-esc" aria-hidden="true">Esc</kbd>
+            @if (phone()) {
+              <!-- No Esc key to name: a button that closes. -->
+              <button type="button" class="palette-close" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate"><app-icon name="close" [size]="18" /></button>
+            } @else {
+              <kbd class="palette-esc" aria-hidden="true">Esc</kbd>
+            }
           </div>
 
           @if (grouped().length === 0) {
@@ -79,11 +85,13 @@ import { LoaderComponent } from '../../ui/loader.component';
             </div>
           }
 
-          <div class="palette-footer" aria-hidden="true">
-            <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'CMD.NAVIGATE' | translate }}</span>
-            <span><kbd>Enter</kbd> {{ 'CMD.SELECT' | translate }}</span>
-            <span><kbd>Esc</kbd> {{ 'CMD.CLOSE' | translate }}</span>
-          </div>
+          @if (!phone()) {
+            <div class="palette-footer" aria-hidden="true">
+              <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'CMD.NAVIGATE' | translate }}</span>
+              <span><kbd>Enter</kbd> {{ 'CMD.SELECT' | translate }}</span>
+              <span><kbd>Esc</kbd> {{ 'CMD.CLOSE' | translate }}</span>
+            </div>
+          }
         </div>
       </div>
     }
@@ -122,6 +130,7 @@ import { LoaderComponent } from '../../ui/loader.component';
     .search-icon { color: rgb(var(--ink-400)); }
     .palette-input {
       flex: 1;
+      min-width: 0;
       border: none;
       outline: none;
       font-size: var(--text-md);
@@ -134,6 +143,20 @@ import { LoaderComponent } from '../../ui/loader.component';
       border: 1px solid rgb(var(--ink-200));
       border-radius: var(--radius-xs);
       padding: 0.1rem 0.4rem;
+    }
+    .palette-close {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      margin: -0.5rem;
+      border: 0;
+      border-radius: var(--radius-full);
+      background: transparent;
+      color: rgb(var(--ink-500));
+      cursor: pointer;
     }
     .palette-empty {
       padding: 2rem 1.25rem;
@@ -202,6 +225,8 @@ export class CommandPaletteComponent implements AfterViewChecked {
   private readonly language = inject(LanguageService);
   private readonly permissions = inject(PermissionService);
   private readonly patientsApi = inject(PatientDirectoryApi);
+  /** A phone has no keys to hint at. A narrow window on a computer does. */
+  protected readonly phone = inject(PhoneScreenService).phone;
 
   @ViewChild('inputEl') inputEl?: ElementRef<HTMLInputElement>;
 

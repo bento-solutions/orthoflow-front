@@ -3,7 +3,7 @@
   <section class="relative overflow-hidden bg-white px-4 py-12 sm:px-6 sm:py-20">
     <div class="absolute inset-0 bg-[radial-gradient(#caf0f8_1px,transparent_1px)] [background-size:40px_40px] opacity-20"></div>
     <div class="relative mx-auto max-w-7xl">
-      <header class="flex items-center justify-between pb-8">
+      <header class="flex items-center justify-between pb-8 max-sm:flex-col max-sm:gap-5">
         <div class="flex items-center gap-3">
           <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-petrol-600 text-white font-bold">O</div>
           <div>
@@ -13,7 +13,7 @@
         </div>
 
         <div class="flex items-center gap-4">
-          <a routerLink="/login" class="text-sm font-bold text-ink-500 hover:text-ink-900 transition-colors">{{ 'LANDING.SIGN_IN' | translate }}</a>
+          <a routerLink="/login" class="text-sm font-bold text-ink-500 hover:text-ink-900 transition-colors max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">{{ 'LANDING.SIGN_IN' | translate }}</a>
           <a class="btn btn-primary" href="#demo">{{ 'LANDING.REQUEST_DEMO' | translate }}</a>
         </div>
       </header>
@@ -33,10 +33,10 @@
           </p>
 
           <div id="demo" class="mt-10 flex flex-col gap-4 sm:flex-row">
-            <a class="btn-primary py-4 px-8 text-base shadow-xl shadow-petrol-900/10" href="#demo">
+            <a class="btn-primary py-4 px-8 text-base shadow-xl shadow-petrol-900/10 max-sm:text-center" href="#demo">
               {{ 'LANDING.START_TRIAL' | translate }}
             </a>
-            <a class="btn-secondary py-4 px-8 text-base" href="#features">
+            <a class="btn-secondary py-4 px-8 text-base max-sm:text-center" href="#features">
               {{ 'LANDING.EXPLORE_FEATURES' | translate }}
             </a>
           </div>

@@ -58,6 +58,8 @@ import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
       <p class="mt-6 text-center text-sm text-ink-600">
         <a routerLink="/login" class="font-bold text-petrol-700 hover:underline">{{ 'AUTH.BACK_TO_LOGIN' | translate }}</a>
       </p>
+      <!-- Room under the last control, so it can be scrolled clear of the emergency bar across a phone's foot. -->
+      <div class="h-10 sm:hidden" aria-hidden="true"></div>
     </app-auth-layout>
   `,
 })

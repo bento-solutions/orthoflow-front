@@ -5912,6 +5912,7 @@
     "HINT": "Vos patients, rendez-vous, tarifs ou stock sont déjà dans un fichier ? Déposez-le ici, Vocaldent s'occupe du reste.",
     "DROP": "Déposez votre fichier ici",
     "CHOOSE": "Choisir un fichier sur l'ordinateur",
+    "CHOOSE_PHONE": "Choisir un fichier",
     "FORMATS": "Excel, Word, PDF, CSV, contacts du téléphone, agenda Google ou Outlook",
     "SAFE": "Rien n'est enregistré avant que vous disiez oui, et vous pourrez tout retirer après.",
     "READING": "Lecture du fichier…",

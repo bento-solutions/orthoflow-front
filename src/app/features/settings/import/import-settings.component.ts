@@ -13,6 +13,7 @@ import { LoaderComponent } from '../../../shared/ui/loader.component';
 import { ModalComponent } from '../../../shared/ui/modal.component';
 import { ImportCheckComponent } from './import-check.component';
 import { counted, saveBlob } from './import-text';
+import { PhoneScreenService } from '../../../core/services/phone-screen.service';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -87,7 +88,7 @@ const WHERE = ['SOFTWARE', 'EXCEL', 'PHONE', 'CALENDAR', 'PAPER'] as const;
             <input type="file" class="sr-only" (change)="picked($event)" data-testid="import-file" />
             <span class="empty-icon" aria-hidden="true"><app-icon name="upload" [size]="24" /></span>
             <span class="text-lg font-bold text-ink-900">{{ 'IMPORT.DROP' | translate }}</span>
-            <span class="btn btn-primary btn-lg" aria-hidden="true">{{ 'IMPORT.CHOOSE' | translate }}</span>
+            <span class="btn btn-primary btn-lg" aria-hidden="true">{{ (phone() ? 'IMPORT.CHOOSE_PHONE' : 'IMPORT.CHOOSE') | translate }}</span>
             <span class="text-sm text-ink-600">{{ 'IMPORT.FORMATS' | translate }}</span>
           </label>
           <p class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-600">
@@ -170,6 +171,7 @@ export class ImportSettingsComponent {
   private readonly errors = inject(ApiErrors);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
+  protected readonly phone = inject(PhoneScreenService).phone;
   protected readonly translate = inject(TranslateService);
   protected readonly counted = counted;
   protected readonly icon = KIND_ICON;

@@ -2132,6 +2132,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/google-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["googleCalendar"];
+        put: operations["options"];
+        post?: never;
+        delete: operations["unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/google-calendar/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["callback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/google-calendar/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consent_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/google-calendar/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["syncNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/guides": {
         parameters: {
             query?: never;
@@ -7821,8 +7885,10 @@ export interface components {
             color?: string;
             /** Format: date-time */
             endsAt?: string;
+            fromGoogle?: boolean;
             /** Format: uuid */
             id?: string;
+            mine?: boolean;
             notes?: string;
             /** Format: uuid */
             practitionerId?: string;
@@ -8063,6 +8129,38 @@ export interface components {
             yearTarget?: number;
             yearToDateActual?: number;
             yearToDateTarget?: number;
+        };
+        GoogleCalendarCallback: {
+            code: string;
+            state: string;
+        };
+        GoogleCalendarConsent: {
+            url?: string;
+        };
+        GoogleCalendarOptions: {
+            /** Format: uuid */
+            practitionerId?: string;
+            showPatientNames?: boolean;
+        };
+        GoogleCalendarStatus: {
+            allowed?: boolean;
+            canChooseAgenda?: boolean;
+            configured?: boolean;
+            /** Format: date-time */
+            connectedAt?: string;
+            email?: string;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            lastSyncError?: string;
+            lastSyncOk?: boolean;
+            /** Format: uuid */
+            practitionerId?: string;
+            practitionerName?: string;
+            showPatientNames?: boolean;
+            /** @enum {string} */
+            state?: "NONE" | "CONNECTED" | "NEEDS_RECONNECT" | "DISCONNECTED";
+            syncing?: boolean;
+            wholeClinic?: boolean;
         };
         GroupTotal: {
             grossMargin?: number;
@@ -15575,6 +15673,136 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    googleCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarStatus"];
+                };
+            };
+        };
+    };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleCalendarOptions"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarStatus"];
+                };
+            };
+        };
+    };
+    unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarStatus"];
+                };
+            };
+        };
+    };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleCalendarCallback"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarStatus"];
+                };
+            };
+        };
+    };
+    consent_1: {
+        parameters: {
+            query?: {
+                practitionerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarConsent"];
+                };
+            };
+        };
+    };
+    syncNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleCalendarStatus"];
+                };
             };
         };
     };

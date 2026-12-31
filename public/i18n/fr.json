@@ -6105,5 +6105,51 @@
       "TREATMENT_PLAN": "Plan de traitement",
       "DENTAL_CHART": "Schéma dentaire"
     }
+  },
+  "GCAL": {
+    "TITLE": "Google Agenda",
+    "HINT": "Vos rendez-vous Vocaldent dans votre Google Agenda, et vos occupations Google dans l'agenda du cabinet.",
+    "LINKING": "Liaison avec Google en cours…",
+    "CONNECTED": "Connecté",
+    "NEEDS_RECONNECT": "À reconnecter",
+    "RECONNECT_HINT": "Google n'autorise plus l'accès : reconnectez le compte pour reprendre la synchronisation.",
+    "SYNCING": "Synchronisation en cours…",
+    "LAST_SYNC": "Dernière synchronisation : {{when}}",
+    "AGENDA": "Agenda à relier",
+    "WHOLE_CLINIC": "Tout le cabinet",
+    "AGENDA_HINT": "Ses rendez-vous vont dans Google, et vos occupations Google bloquent ses créneaux.",
+    "WHOLE_CLINIC_HINT": "Tous les rendez-vous du cabinet vont dans Google. Vos occupations Google ne bloquent aucun créneau.",
+    "AGENDA_OF": "Agenda relié : {{name}}",
+    "NAMES": "Afficher le nom des patients dans Google",
+    "NAMES_HINT": "Sinon, seules les initiales y figurent. Le type de soin et les notes ne sont jamais envoyés.",
+    "SYNC_NOW": "Synchroniser",
+    "CONNECT": "Connecter Google Agenda",
+    "RECONNECT": "Reconnecter Google Agenda",
+    "WHAT_OUT": "Vos rendez-vous et les fermetures du cabinet s'ajoutent à votre Google Agenda.",
+    "WHAT_IN": "Ce que vous notez dans Google bloque vos créneaux dans Vocaldent.",
+    "WHAT_PRIVATE": "Vos collègues voient seulement « Occupé ».",
+    "WHAT_INITIALS": "Les patients n'apparaissent dans Google que par leurs initiales.",
+    "LINKED": "Google Agenda est connecté.",
+    "UNLINK": "Déconnecter",
+    "UNLINK_TITLE": "Déconnecter Google Agenda ?",
+    "UNLINK_TEXT": "La synchronisation s'arrête et vos événements Google quittent l'agenda du cabinet. Ce qui est déjà inscrit dans votre Google Agenda y reste.",
+    "UNLINKED": "Google Agenda est déconnecté.",
+    "BUSY": "Occupé",
+    "DELETE_CONFIRM": "Cet événement sera aussi supprimé de votre Google Agenda. Continuer ?",
+    "PROBLEM": {
+      "NOT_CONFIGURED": "Google Agenda n'est pas encore activé sur ce serveur.",
+      "NOT_ALLOWED": "Votre compte n'a pas d'agenda à relier. Demandez à l'administrateur du cabinet.",
+      "EXPIRED": "Cette demande de connexion a expiré. Recommencez.",
+      "REFUSED": "Google a refusé la connexion. Recommencez.",
+      "CALENDAR_UNTICKED": "L'accès à l'agenda n'a pas été coché sur la page de Google. Recommencez et cochez la case.",
+      "UNREACHABLE": "Google ne répond pas. Réessayez dans un instant.",
+      "DENIED": "La connexion a été annulée sur la page de Google."
+    },
+    "SYNC_ERROR": {
+      "UNREACHABLE": "Google ne répondait pas. Nouvel essai dans quelques minutes.",
+      "LIMIT": "Google demande de patienter. La suite se fera dans quelques minutes.",
+      "RECONNECT": "Google n'autorise plus l'accès : reconnectez le compte.",
+      "REFUSED": "Google a refusé certains rendez-vous. Nouvel essai dans quelques minutes."
+    }
   }
 }

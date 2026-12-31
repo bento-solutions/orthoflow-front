@@ -26,6 +26,7 @@ import { FURCATION_SITES, PERIO_MODES, PROBING_SITES, TOOTH_STATUSES } from './c
 import { modeKey } from '../features/patients/perio-chart/perio-palette';
 import { TREND_KEYS, TREND_METRICS } from '../features/patients/perio-chart/perio-progression';
 import { STAGE_VIEWS } from './consultation/consultation-focus.service';
+import { GOOGLE_LINK_PROBLEMS, GOOGLE_SYNC_ERRORS } from './services/google-calendar.service';
 import { FEEDBACK_LEVELS } from './voice/voice-preferences.service';
 import { DOCUMENT_KINDS } from './assistant/document-viewer.service';
 import { PATIENT_FIELDS } from './consultation/consultation-draft';
@@ -180,6 +181,8 @@ const FAMILIES: Record<string, readonly string[]> = {
   'HANDS_FREE.KEY_ERROR': ['NO_MODIFIER', 'RESERVED', 'TAKEN'] satisfies HotkeyProblem[],
   'HANDS_FREE.NAME_ERROR': ['SHORT', 'ONE_WORD'],
   'HANDS_FREE.LOCAL': ['READY', 'DOWNLOADABLE', 'DOWNLOADING', 'UNAVAILABLE'] satisfies Uppercase<LocalSpeech>[],
+  'GCAL.PROBLEM': GOOGLE_LINK_PROBLEMS,
+  'GCAL.SYNC_ERROR': GOOGLE_SYNC_ERRORS,
   'PAT.DUP.MERGE.FIELDS': [
     'email', 'phone', 'cin', 'address', 'dateOfBirth', 'gender', 'guardianName', 'guardianPhone', 'insuranceProvider', 'insuranceNumber',
     'occupation', 'referralSource', 'insurerId', 'primaryPractitionerId', 'photoFileId',

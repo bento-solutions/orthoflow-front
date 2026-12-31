@@ -6105,5 +6105,51 @@
       "TREATMENT_PLAN": "Treatment plan",
       "DENTAL_CHART": "Dental chart"
     }
+  },
+  "GCAL": {
+    "TITLE": "Google Calendar",
+    "HINT": "Your Vocaldent appointments in your Google Calendar, and your Google commitments in the clinic's schedule.",
+    "LINKING": "Connecting to Google…",
+    "CONNECTED": "Connected",
+    "NEEDS_RECONNECT": "Reconnect needed",
+    "RECONNECT_HINT": "Google no longer allows access: reconnect the account to resume syncing.",
+    "SYNCING": "Syncing…",
+    "LAST_SYNC": "Last sync: {{when}}",
+    "AGENDA": "Schedule to link",
+    "WHOLE_CLINIC": "The whole clinic",
+    "AGENDA_HINT": "Their appointments go to Google, and your Google commitments block their slots.",
+    "WHOLE_CLINIC_HINT": "All the clinic's appointments go to Google. Your Google commitments block no slots.",
+    "AGENDA_OF": "Linked schedule: {{name}}",
+    "NAMES": "Show patient names in Google",
+    "NAMES_HINT": "Otherwise only initials appear there. The treatment type and notes are never sent.",
+    "SYNC_NOW": "Sync now",
+    "CONNECT": "Connect Google Calendar",
+    "RECONNECT": "Reconnect Google Calendar",
+    "WHAT_OUT": "Your appointments and the clinic's closures are added to your Google Calendar.",
+    "WHAT_IN": "What you put in Google blocks your slots in Vocaldent.",
+    "WHAT_PRIVATE": "Your colleagues only see “Busy”.",
+    "WHAT_INITIALS": "Patients appear in Google by their initials only.",
+    "LINKED": "Google Calendar is connected.",
+    "UNLINK": "Disconnect",
+    "UNLINK_TITLE": "Disconnect Google Calendar?",
+    "UNLINK_TEXT": "Syncing stops and your Google events leave the clinic's schedule. What is already in your Google Calendar stays there.",
+    "UNLINKED": "Google Calendar is disconnected.",
+    "BUSY": "Busy",
+    "DELETE_CONFIRM": "This event will also be deleted from your Google Calendar. Continue?",
+    "PROBLEM": {
+      "NOT_CONFIGURED": "Google Calendar is not enabled on this server yet.",
+      "NOT_ALLOWED": "Your account has no schedule to link. Ask the clinic's administrator.",
+      "EXPIRED": "This connection request has expired. Please start again.",
+      "REFUSED": "Google refused the connection. Please start again.",
+      "CALENDAR_UNTICKED": "Calendar access was not ticked on Google's page. Start again and tick the box.",
+      "UNREACHABLE": "Google is not responding. Try again in a moment.",
+      "DENIED": "The connection was cancelled on Google's page."
+    },
+    "SYNC_ERROR": {
+      "UNREACHABLE": "Google was not responding. Trying again in a few minutes.",
+      "LIMIT": "Google asked us to wait. The rest will follow in a few minutes.",
+      "RECONNECT": "Google no longer allows access: reconnect the account.",
+      "REFUSED": "Google refused some appointments. Trying again in a few minutes."
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { formatDate } from '../../core/utils/format';
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -16,7 +16,7 @@ import { PractitionerService } from '../../core/services/practitioner.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService, APPOINTMENT_STATUSES, AppointmentType } from '../../core/services/agenda-config.service';
 import { LiveEventsService } from '../../core/services/live-events.service';
-import { pollEvery } from '../../core/services/live-refresh';
+import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { DialogDirective } from '../../shared/ui/dialog.directive';
@@ -24,6 +24,10 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { clinicDate, clinicIso, clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
 import { LoaderComponent } from '../../shared/ui/loader.component';
+import { GoogleCalendarService } from '../../core/services/google-calendar.service';
+import { loadable } from '../../core/utils/loadable';
+import { ClinicEvent, FrontDeskApi } from '../front-desk/front-desk-api.service';
+import { BlockedTime, blockedOn } from './blocked-times';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
 
@@ -46,6 +50,17 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
             <app-icon name="plus" [size]="16" />
             {{ 'SCHEDULE.NEW_APPOINTMENT' | translate }}
           </button>
+          @if (google.status(); as g) {
+            @if (g.configured && g.allowed) {
+              <a class="btn btn-secondary" routerLink="/account" fragment="google-calendar">
+                @switch (g.state) {
+                  @case ('CONNECTED') { <app-icon [style.color]="'var(--status-active-text)'" name="check-circle" [size]="15" /> {{ 'GCAL.TITLE' | translate }} }
+                  @case ('NEEDS_RECONNECT') { <app-icon class="text-critical-700" name="alert-triangle" [size]="15" /> {{ 'GCAL.RECONNECT' | translate }} }
+                  @default { <app-icon name="calendar" [size]="15" /> {{ 'GCAL.CONNECT' | translate }} }
+                }
+              </a>
+            }
+          }
         </div>
 
         <div class="header-right">
@@ -117,6 +132,12 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                       (click)="openAddModal(day.date); $event.stopPropagation()"
                     >{{ day.date.getDate() }}</button>
                     <div class="day-events">
+                      @for (block of blockedOf(day.date); track block.key) {
+                        <span class="event-pill blocked-pill" [attr.title]="blockTitle(block.event)">
+                          @if (!block.allDay) { <span class="event-time">{{ formatTime(block.event.startsAt) }}</span> }
+                          <span class="event-patient">{{ blockTitle(block.event) }}</span>
+                        </span>
+                      }
                       @for (event of day.events; track event.id) {
                         <button
                           type="button"
@@ -174,6 +195,13 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                         (drop)="onDrop($event, day.date, hour)"
                       ></div>
                     }
+                    @for (block of blockedOf(day.date); track block.key) {
+                      <div class="blocked-time" [class.whole-clinic]="!block.event.practitionerId" [attr.title]="blockTitle(block.event)"
+                        [style.top.%]="shareOfDay(block.from)" [style.height.%]="shareOfDay(block.to - block.from)"
+                        [style.inset-inline-start.%]="lanes().get(block.key)?.start ?? 0" [style.width.%]="lanes().get(block.key)?.width ?? 100">
+                        <span>{{ blockTitle(block.event) }}</span>
+                      </div>
+                    }
                     @for (event of day.events; track event.id) {
                       <div
                         class="day-event-card"
@@ -230,6 +258,13 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
               >
                 @for (hour of hours(); track hour) {
                   <div class="hour-row" aria-hidden="true" (click)="openAddModalWithTime(hour)"></div>
+                }
+                @for (block of blockedOf(currentDate()); track block.key) {
+                  <div class="blocked-time" [class.whole-clinic]="!block.event.practitionerId" [attr.title]="blockTitle(block.event)"
+                    [style.top.%]="shareOfDay(block.from)" [style.height.%]="shareOfDay(block.to - block.from)"
+                    [style.inset-inline-start.%]="lanes().get(block.key)?.start ?? 0" [style.width.%]="lanes().get(block.key)?.width ?? 100">
+                    <span>{{ blockTitle(block.event) }}</span>
+                  </div>
                 }
                 @for (event of dayEvents(); track event.id) {
                   <div
@@ -544,7 +579,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .calendar-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       grid-auto-rows: 1fr;
       flex: 1;
     }
@@ -714,6 +749,19 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       cursor: pointer;
       transition: transform 0.2s;
     }
+    /* Time taken by an event, not a visit: hatched, and the mouse goes through it to the hours beneath,
+       since the desk may still book there after a warning. */
+    .blocked-time {
+      position: absolute; box-sizing: border-box; overflow: hidden; pointer-events: none;
+      padding: 0.125rem 0.5rem; line-height: 1.3; border-radius: var(--radius-chip); border: 1px solid rgb(var(--ink-900) / 0.12);
+      background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch);
+      font-size: var(--text-xs); font-weight: 600; color: rgb(var(--ink-800));
+    }
+    .blocked-time.whole-clinic { border-radius: 0; border-inline: 0; }
+    .event-pill.blocked-pill { cursor: default; background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); box-shadow: none; color: rgb(var(--ink-800)); }
+    .event-pill.blocked-pill:hover { transform: none; }
+    .event-pill .event-patient { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
     .day-event-card:hover { transform: translateY(-2px); }
 
     .day-event-card.emergency { border-inline-start-color: rgb(var(--critical-500)); }
@@ -972,9 +1020,73 @@ export class ScheduleComponent {
 
     // Someone at the front desk checking a patient in changes this screen too.
     this.live.of('appointment').pipe(takeUntilDestroyed()).subscribe(() => this.scheduleService.refreshAppointments());
-    pollEvery(() => this.scheduleService.refreshAppointments(undefined, { silent: true }));
+    pollEvery(() => {
+      this.scheduleService.refreshAppointments(undefined, { silent: true });
+      void this.loadBlocked(this.onScreen());
+    });
+
+    void this.google.refresh().catch(() => undefined);
+    // Closures and what comes from Google: whenever the days on screen change, or the events do.
+    effect(() => {
+      const span = this.onScreen();
+      untracked(() => void this.loadBlocked(span));
+    });
+    refreshOnLive(['agenda-config'], () => void this.loadBlocked(this.onScreen()));
 
     this.openBookingFromAddress();
+  }
+
+  // ── Time taken by events: closures, meetings, a practitioner's own Google Calendar ──
+
+  protected readonly google = inject(GoogleCalendarService);
+  private readonly frontDesk = inject(FrontDeskApi);
+  private readonly blocked = loadable<ClinicEvent[]>([]);
+
+  /** First day on screen, and the day after the last. The year shows visits only. */
+  private readonly onScreen = computed<{ from: Date; to: Date } | null>(() => {
+    const date = this.currentDate();
+    const day = (offset: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+    switch (this.view()) {
+      case 'day': return { from: day(0), to: day(1) };
+      case 'week': { const monday = -((date.getDay() + 6) % 7); return { from: day(monday), to: day(monday + 7) }; }
+      case 'month': return { from: new Date(date.getFullYear(), date.getMonth(), 1), to: new Date(date.getFullYear(), date.getMonth() + 1, 1) };
+      case 'year': return null;
+    }
+  });
+
+  private async loadBlocked(span: { from: Date; to: Date } | null): Promise<void> {
+    if (span) await this.blocked.load(() => this.frontDesk.events(span.from, span.to), { silent: true });
+  }
+
+  /** By day, for the chosen practitioner. Looking for a patient leaves only their visits. */
+  private readonly blockedByDay = computed(() => {
+    const out = new Map<string, BlockedTime[]>();
+    const span = this.onScreen();
+    if (!span || this.patientFilterTerm().trim()) return out;
+    const doctor = this.practitionerFilter();
+    const events = this.blocked.data().filter(e => !doctor || !e.practitionerId || e.practitionerId === doctor);
+    const { workingHoursStart, workingHoursEnd } = this.practiceSettings.settings();
+    for (let day = span.from; day < span.to; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+      const list = blockedOn(events, day, workingHoursStart, workingHoursEnd);
+      if (list.length) out.set(day.toDateString(), list);
+    }
+    return out;
+  });
+
+  protected blockedOf(day: Date): BlockedTime[] {
+    return this.blockedByDay().get(day.toDateString()) ?? [];
+  }
+
+  /** What it is, or only that the time is taken, and whose time when the agenda shows everyone. */
+  protected blockTitle(event: ClinicEvent): string {
+    const name = event.mine ? event.title : this.translate.instant('GCAL.BUSY');
+    const who = event.practitionerId && !this.practitionerFilter() ? this.practitioners.active().find(p => p.id === event.practitionerId)?.displayName : null;
+    return who ? `${name} · ${who}` : name;
+  }
+
+  /** Minutes as a share of the working day, as visits are placed. */
+  protected shareOfDay(minutes: number): number {
+    return (minutes / Math.max(60, this.hours().length * 60)) * 100;
   }
 
   private readonly route = inject(ActivatedRoute);
@@ -1227,21 +1339,22 @@ export class ScheduleComponent {
 
   /**
    * Visits that overlap on a day sit side by side instead of on top of each other: each gets a lane,
-   * and a group of overlapping visits shares the day's width.
+   * and a group of overlapping visits shares the day's width. A practitioner's own events take a lane
+   * too; one that closes the whole clinic lies behind, over the full width.
    */
   lanes = computed(() => {
     const out = new Map<string, { start: number; width: number }>();
-    const byDay = new Map<string, Appointment[]>();
+    const byDay = new Map<string, { id: string; start: number; end: number }[]>();
+    const add = (day: string, id: string, start: number, end: number) => byDay.set(day, [...(byDay.get(day) ?? []), { id, start, end }]);
     for (const a of this.filteredAppointments()) {
-      const key = clinicDate(a.dateTime).toDateString();
-      byDay.set(key, [...(byDay.get(key) ?? []), a]);
+      const start = this.getEventTop(a);
+      add(clinicDate(a.dateTime).toDateString(), String(a.id), start, start + Math.max(30, a.durationMinutes || 30));
     }
-    const span = (a: Appointment) => {
-      const start = +new Date(a.dateTime);
-      return { start, end: start + Math.max(30, a.durationMinutes || 30) * 60_000 };
-    };
+    for (const [day, blocks] of this.blockedByDay()) {
+      for (const b of blocks) if (b.event.practitionerId) add(day, b.key, b.from, b.to);
+    }
     for (const events of byDay.values()) {
-      const sorted = [...events].sort((a, b) => span(a).start - span(b).start);
+      const sorted = [...events].sort((a, b) => a.start - b.start);
       let group: { id: string; lane: number }[] = [];
       let laneEnds: number[] = [];
       const flush = () => {
@@ -1250,12 +1363,12 @@ export class ScheduleComponent {
         laneEnds = [];
       };
       for (const a of sorted) {
-        const { start, end } = span(a);
+        const { id, start, end } = a;
         if (group.length && laneEnds.every(e => e <= start)) flush();
         let lane = laneEnds.findIndex(e => e <= start);
         if (lane < 0) lane = laneEnds.length;
         laneEnds[lane] = end;
-        group.push({ id: String(a.id), lane });
+        group.push({ id, lane });
       }
       flush();
     }

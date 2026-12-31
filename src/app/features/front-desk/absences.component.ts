@@ -63,9 +63,10 @@ export function absenceWindow(today: Date = clinicNow()): { from: Date; to: Date
           <tbody>
             @for (e of events.data(); track e.id) {
               <tr>
-                <td class="font-semibold"><span class="me-2 inline-block h-2.5 w-2.5 rounded-full" [style.background]="e.color || '#64748b'" aria-hidden="true"></span>{{ e.title }}</td>
+                <td class="font-semibold"><span class="me-2 inline-block h-2.5 w-2.5 rounded-full" [style.background]="e.color || '#64748b'" aria-hidden="true"></span>{{ nameOf(e) }}
+                  @if (e.fromGoogle) { <span class="pill ms-2">{{ 'GCAL.TITLE' | translate }}</span> }</td>
                 <td>{{ e.startsAt | appDate:'datetime' }}</td><td>{{ e.endsAt | appDate:'datetime' }}</td>
-                <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="removeEvent(e)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + e.title"><app-icon name="trash" [size]="16" /></button></td>
+                <td class="cell-actions">@if (e.mine) { <button type="button" class="btn btn-ghost btn-icon" (click)="removeEvent(e)" [attr.aria-label]="('COMMON.DELETE' | translate) + ' ' + e.title"><app-icon name="trash" [size]="16" /></button> }</td>
               </tr>
             } @empty {
               @if (events.loading()) { <tr><td colspan="4"><app-loader block /></td></tr> }
@@ -171,8 +172,15 @@ export class AbsencesComponent {
     }
   }
 
+  /** What it is; from someone else's Google Calendar, only that they are busy. */
+  protected nameOf(e: ClinicEvent): string {
+    const name = e.mine ? e.title : this.translate.instant('GCAL.BUSY');
+    const who = e.practitionerId ? this.practitioners.active().find(p => p.id === e.practitionerId)?.displayName : null;
+    return who ? `${name} · ${who}` : name;
+  }
+
   protected async removeEvent(e: ClinicEvent): Promise<void> {
-    if (await this.confirm.confirm(this.translate.instant('COMMON.DELETE_CONFIRM'), { danger: true })) {
+    if (await this.confirm.confirm(this.translate.instant(e.fromGoogle ? 'GCAL.DELETE_CONFIRM' : 'COMMON.DELETE_CONFIRM'), { danger: true })) {
       await this.run(() => this.api.removeEvent(e.id));
     }
   }

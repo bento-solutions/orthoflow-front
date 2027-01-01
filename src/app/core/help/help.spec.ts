@@ -9,9 +9,12 @@ import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelpPanelComponent } from '../../layout/help-panel/help-panel.component';
 import { screenMocks } from '../../testing/screen-mocks';
+import { NavCounts } from '../services/nav-counts.service';
 import { HelpApi } from '../services/help-api.service';
 import { HelpPanelService } from '../services/help-panel.service';
 import { LanguageService } from '../services/language.service';
+import { NavModel } from '../services/nav-model.service';
+import { HELP_VIDEOS, VIDEOS, VIDEO_HOST, isAbout, playableVideos } from './help-videos';
 import { helpPageKey, noteBlocks } from './help-pages';
 import { TOURS, TourService, tourFor, visibleSteps } from './tours';
 
@@ -48,6 +51,51 @@ describe('noteBlocks', () => {
   it('copes with empty text and Windows line endings', () => {
     expect(noteBlocks('')).toEqual([]);
     expect(noteBlocks('a\r\n\r\nb')).toEqual([{ kind: 'p', text: 'a' }, { kind: 'p', text: 'b' }]);
+  });
+});
+
+describe('help videos', () => {
+  const about = (url: string) => VIDEOS.filter(v => isAbout(v, url)).map(v => v.id.slice(0, 2));
+
+  it('offers each screen the videos about it', () => {
+    expect(about('/')).toEqual(['01', '24']);
+    expect(about('/patients?q=x')).toEqual(['02']);
+    expect(about('/patients/duplicates')).toEqual(['02']);
+    expect(about('/patients/12')).toEqual(['03', '04', '05']);
+    expect(about('/patients/12/edit')).toEqual(['03', '04', '05']);
+    expect(about('/settings/team')).toEqual(['23']);
+    expect(about('/tasks')).toEqual(['21']);
+    expect(about('/messages/')).toEqual(['21']);
+    expect(about('/account')).toEqual([]);
+  });
+
+  it('only knows uploaded videos by a well-formed id, each used once', () => {
+    const ids = VIDEOS.map(v => v.youtube).filter(Boolean);
+    expect(ids.filter(id => !/^[\w-]{11}$/.test(id))).toEqual([]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('leaves out a video with no id, a malformed one, and one about a screen the person cannot open', () => {
+    const [a, b, c, d] = VIDEOS.slice(5, 9);
+    const list = [{ ...a, youtube: '' }, { ...b, youtube: 'x"></iframe>' }, { ...c, youtube: 'abcdefghijk' }, { ...d, youtube: 'abcdefghij_' }];
+    expect(playableVideos(list, new Set([a.screen, b.screen, c.screen]))).toEqual([list[2]]);
+  });
+
+  it('has a title for every video, in every language', () => {
+    for (const lang of ['fr', 'en', 'ar']) {
+      const titles = JSON.parse(readFileSync(join(process.cwd(), 'public', 'i18n', `${lang}.json`), 'utf-8')).HELP.VIDEO;
+      expect(VIDEOS.filter(v => !titles[v.title.replace('HELP.VIDEO.', '')]), lang).toEqual([]);
+    }
+  });
+
+  it('is about screens that are in the menu', () => {
+    const menu = new Set(TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { events: new Subject(), url: '/' } }, ...screenMocks().providers, { provide: NavCounts, useValue: {} }] }).inject(NavModel).groups.flatMap(g => g.items.map(i => i.path)));
+    expect(VIDEOS.filter(v => !menu.has(v.screen))).toEqual([]);
+  });
+
+  it('may be framed: the content security policy names the player host', () => {
+    const csp = readFileSync(join(process.cwd(), 'nginx.conf'), 'utf-8').match(/set \$csp .*?frame-src ([^;]+);/)![1];
+    expect(csp.split(' ')).toContain(VIDEO_HOST);
   });
 });
 
@@ -95,6 +143,9 @@ describe('HelpPanelComponent', () => {
   let events: Subject<unknown>;
   let url: string;
   let mocks: ReturnType<typeof screenMocks>;
+  let screens: string[];
+  const uploaded = VIDEOS.map((v, i) => ({ ...v, youtube: `video-id-${String(i + 1).padStart(2, '0')}` }));
+  let videos = uploaded;
 
   const setup = () => {
     mocks = screenMocks();
@@ -103,6 +154,8 @@ describe('HelpPanelComponent', () => {
       imports: [HelpPanelComponent, TranslateModule.forRoot()],
       providers: [
         { provide: HelpApi, useValue: api },
+        { provide: HELP_VIDEOS, useValue: videos },
+        { provide: NavModel, useValue: { visibleGroups: signal([{ key: 'g', items: screens.map(path => ({ path })) }]) } },
         { provide: LanguageService, useValue: { currentLang: signal('fr') } },
         { provide: Router, useValue: { events, get url() { return url; } } },
         ...mocks.providers,
@@ -125,6 +178,8 @@ describe('HelpPanelComponent', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     url = '/finance/cheques';
+    videos = uploaded;
+    screens = ['/', '/patients', '/finance', '/billing'];
     api = {
       notes: vi.fn(async () => [note('finance', 'Finance'), note('patients', 'Patients')]),
       note: vi.fn(async (key: string) => { if (key === 'finance') return note('finance', 'Finance', 'Suivre la caisse.\n\n- clôturer\n- encaisser'); throw new Error('404'); }),
@@ -203,6 +258,47 @@ describe('HelpPanelComponent', () => {
     box.dispatchEvent(new Event('input', { bubbles: true }));
     await flush(fixture);
     expect((document.querySelector('aside form button[type=submit]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  const rows = () => [...document.querySelectorAll<HTMLElement>('[data-video]')].map(b => b.dataset['video']!.slice(0, 2));
+
+  it('offers this screen\'s video first and the others the person may see one press away', async () => {
+    const fixture = setup();
+    TestBed.inject(HelpPanelService).show();
+    await flush(fixture);
+    expect(rows()).toEqual(['10']);
+    (document.querySelector('[data-all-videos]') as HTMLButtonElement).click();
+    await flush(fixture);
+    expect(rows()).toEqual(['10', '01', '02', '03', '04', '05', '09', '24']);
+  });
+
+  it('says nothing about videos until one is uploaded', async () => {
+    videos = VIDEOS.map(v => ({ ...v, youtube: '' }));
+    const fixture = setup();
+    TestBed.inject(HelpPanelService).show();
+    await flush(fixture);
+    expect(document.querySelector('#videos-title')).toBeNull();
+  });
+
+  it('asks nothing of YouTube until a video is pressed, then plays it over the page; Escape comes back to the panel', async () => {
+    const fixture = setup();
+    const help = TestBed.inject(HelpPanelService);
+    help.show();
+    await flush(fixture);
+    expect(document.querySelector('iframe')).toBeNull();
+    const row = document.querySelector('[data-video]') as HTMLButtonElement;
+    row.focus();
+    row.click();
+    await flush(fixture);
+    expect(document.activeElement).not.toBe(row);
+    const frame = document.querySelector('iframe')!;
+    expect(frame.getAttribute('src')).toBe(`${VIDEO_HOST}/embed/video-id-10?autoplay=1&playsinline=1&rel=0&hl=fr`);
+    expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flush(fixture);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(help.open()).toBe(true);
+    expect(document.activeElement).toBe(row);
   });
 
   it('closes on Escape', async () => {

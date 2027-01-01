@@ -1,12 +1,16 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, HostListener, Injector, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, map, startWith } from 'rxjs';
 import { Block, helpPageKey, noteBlocks } from '../../core/help/help-pages';
+import { HELP_VIDEOS, HelpVideo, isAbout, playableVideos, playerUrl } from '../../core/help/help-videos';
 import { FirstRunService } from '../../core/help/first-run';
 import { TOURS, TourService, tourFor } from '../../core/help/tours';
+import { NavModel } from '../../core/services/nav-model.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { ApiErrors } from '../../core/services/api-error.service';
 import { HelpAnswer, HelpApi, HelpNote } from '../../core/services/help-api.service';
@@ -15,10 +19,11 @@ import { CommandRegistryService } from '../../core/services/command-registry.ser
 import { LanguageService } from '../../core/services/language.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { LoaderComponent } from '../../shared/ui/loader.component';
+import { ModalComponent } from '../../shared/ui/modal.component';
 import { PhoneScreenService } from '../../core/services/phone-screen.service';
 
 /**
- * The help panel behind the "?" button: a box to ask a question, and the guided tours. Answers
+ * The help panel behind the "?" button: a box to ask a question, the videos and the guided tours. Answers
  * come from the help notes (and, when the clinic has switched the assistant on, from the model
  * reading those notes); the panel says which, and never sends more than the question, the
  * language and which screen it was asked from.
@@ -26,7 +31,7 @@ import { PhoneScreenService } from '../../core/services/phone-screen.service';
 @Component({
   selector: 'app-help-panel',
   standalone: true,
-  imports: [LoaderComponent, FormsModule, TranslateModule, IconComponent],
+  imports: [LoaderComponent, FormsModule, NgTemplateOutlet, TranslateModule, IconComponent, ModalComponent],
   template: `
     @if (help.open()) {
       <aside class="help-panel animate-scale-in fixed z-[var(--z-drawer)] flex flex-col rounded-card bg-card shadow-xl outline-none" role="dialog" aria-modal="false" [attr.aria-labelledby]="'help-title'" tabindex="-1" #panel>
@@ -96,6 +101,29 @@ import { PhoneScreenService } from '../../core/services/phone-screen.service';
             </div>
           </section>
 
+          @if (videos().length) {
+            <section aria-labelledby="videos-title">
+              <p id="videos-title" class="caption px-3 pb-1.5">{{ 'HELP.VIDEOS' | translate }}</p>
+              <ul role="list" class="space-y-1">
+                @for (v of pageVideos(); track v.id) { <li><ng-container *ngTemplateOutlet="videoRow; context: { $implicit: v }" /></li> }
+                @if (otherVideos().length) {
+                  <li>
+                    <button type="button" class="help-row" data-all-videos (click)="allVideos.set(!allVideos())" [attr.aria-expanded]="allVideos()" aria-controls="help-videos-all">
+                      <span class="icon-circle" aria-hidden="true"><app-icon name="grid" [size]="15" /></span>
+                      <span class="min-w-0 flex-1 text-base font-medium text-ink-900">{{ (pageVideos().length ? 'HELP.OTHER_VIDEOS' : 'HELP.ALL_VIDEOS') | translate: { count: otherVideos().length } }}</span>
+                      <app-icon [name]="allVideos() ? 'chevron-up' : 'chevron-down'" [size]="15" class="text-ink-500" />
+                    </button>
+                    @if (allVideos()) {
+                      <ul id="help-videos-all" role="list" class="mt-1 space-y-1">
+                        @for (v of otherVideos(); track v.id) { <li><ng-container *ngTemplateOutlet="videoRow; context: { $implicit: v }" /></li> }
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
           <!-- Learn by doing: the guided tours, and the palette that finds everything. -->
           <section aria-labelledby="learn-title">
             <p id="learn-title" class="caption px-3 pb-1.5">{{ 'HELP.LEARN' | translate }}</p>
@@ -129,6 +157,26 @@ import { PhoneScreenService } from '../../core/services/phone-screen.service';
         </div>
       </aside>
     }
+
+    <ng-template #videoRow let-v>
+      <button type="button" class="help-row" [attr.data-video]="v.id" (click)="playing.set(v)">
+        <span class="icon-circle" aria-hidden="true"><app-icon name="play" [size]="15" /></span>
+        <span class="min-w-0 flex-1 text-base font-medium text-ink-900"><span class="sr-only">{{ 'HELP.WATCH' | translate }} </span>{{ v.title | translate }}</span>
+      </button>
+    </ng-template>
+
+    <!-- Outside the panel, which is too narrow to read a screen in. Closing it comes back to the panel. -->
+    <app-modal [open]="!!playing()" size="xl" [title]="(playing()?.title ?? 'HELP.VIDEOS') | translate" [focusField]="false" (closed)="playing.set(null)">
+      @if (playing(); as v) {
+        <!-- The app sends no referrer, and YouTube refuses to play without one: this frame alone gives the site's origin, never the page. -->
+        <iframe class="aspect-video w-full rounded-tab border-0 bg-black" [src]="playerSrc()" [title]="v.title | translate"
+          referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <p class="caption mt-3 flex flex-wrap items-center justify-between gap-2">
+          <span>{{ 'HELP.VIDEO_NOTE' | translate }}</span>
+          <a class="underline" [href]="'https://youtu.be/' + v.youtube" target="_blank" rel="noopener">{{ 'HELP.OPEN_YOUTUBE' | translate }}</a>
+        </p>
+      }
+    </app-modal>
   `,
   styles: [`
     .help-panel { top: 4.5rem; inset-inline-end: 0.75rem; width: min(24rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 5.25rem); transform-origin: top right; }
@@ -159,12 +207,27 @@ export class HelpPanelComponent {
   private readonly translate = inject(TranslateService);
   /** The getting-started guide is about the clinical screens, so it is offered to those who write in them. */
   protected readonly canReplay = computed(() => this.permissions.can('CLINICAL_WRITE'));
+  private readonly nav = inject(NavModel);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly allOfThem = inject(HELP_VIDEOS);
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private opener: HTMLElement | null = null;
 
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url), startWith(this.router.url)), { initialValue: '/' });
   protected readonly pageKey = computed(() => helpPageKey(this.url()));
   protected readonly pageTour = computed(() => tourFor(this.url()));
+
+  /** The videos about the screens this person may open: this screen's first, the others one press away. */
+  protected readonly videos = computed(() => playableVideos(this.allOfThem, new Set(this.nav.visibleGroups().flatMap(g => g.items.map(i => i.path)))));
+  protected readonly pageVideos = computed(() => this.videos().filter(v => isAbout(v, this.url())));
+  protected readonly otherVideos = computed(() => this.videos().filter(v => !isAbout(v, this.url())));
+  protected readonly allVideos = signal(false);
+  protected readonly playing = signal<HelpVideo | null>(null);
+  /** Safe to trust: a fixed host, and an id from our own list that has the shape of one. */
+  protected readonly playerSrc = computed(() => {
+    const v = this.playing();
+    return v && this.sanitizer.bypassSecurityTrustResourceUrl(playerUrl(v, this.language.currentLang()));
+  });
 
   /** Questions people ask in their first weeks, one press from an answer. */
   protected readonly suggestions = ['HELP.SUGGEST.ADD_PATIENT', 'HELP.SUGGEST.BOOK', 'HELP.SUGGEST.INVOICE'] as const;
@@ -187,10 +250,10 @@ export class HelpPanelComponent {
   });
 
   constructor() {
-    // Each opening starts from an empty question.
+    // Each opening starts from an empty question, with the list of videos folded.
     effect(() => {
       if (this.help.open()) {
-        untracked(() => this.reset());
+        untracked(() => { this.reset(); this.allVideos.set(false); });
       }
     });
     // Focus moves into the panel when it opens and back to what opened it when it closes.
@@ -210,7 +273,9 @@ export class HelpPanelComponent {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.help.open()) {
+    if (this.playing()) {
+      this.playing.set(null);
+    } else if (this.help.open()) {
       this.help.hide();
     }
   }

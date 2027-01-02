@@ -1,3 +1,4 @@
+import { serverDetail } from '../../core/interceptors/server-language.interceptor';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -268,9 +269,8 @@ export class WaitingListComponent {
     try {
       await this.api.scheduleFromWaitingList(id, body);
     } catch (error) {
-      const detail = (error as { status?: number; error?: { detail?: string } }).error?.detail ?? '';
-      if ((error as { status?: number }).status === 409 && detail.startsWith('This slot is blocked')
-        && (await this.confirm.confirm(detail, { confirmLabel: this.translate.instant('SCHEDULE.SCHEDULE_ANYWAY') }))) {
+      if ((error as { status?: number }).status === 409 && serverDetail(error).startsWith('This slot is blocked')
+        && (await this.confirm.confirm(this.errors.message(error), { confirmLabel: this.translate.instant('SCHEDULE.SCHEDULE_ANYWAY') }))) {
         await this.api.scheduleFromWaitingList(id, { ...body, ignoreBlocks: true });
         return;
       }

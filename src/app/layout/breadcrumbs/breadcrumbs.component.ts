@@ -1,14 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { filter, map, startWith } from 'rxjs/operators';
 import { PageLabelService } from '../../core/services/page-label.service';
 import { IconComponent } from '../../shared/ui/icon.component';
-import { CabinetService } from '../../core/services/cabinet.service';
-import { TranslateService } from '@ngx-translate/core';
-import { clinicNow } from '../../core/utils/clinic-clock';
 
 interface Crumb {
   /** Translation key of the route's own title. */
@@ -32,8 +29,8 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
 
 /**
  * The page's title row: the trail that leads here in small type, then the screen's own name as the
- * one heading, large and light, with the practice and the day at the end of the row. A screen may
- * give the title a muted second half ("Patients, 1,248 active") and its own controls.
+ * one heading. A screen may give the title a muted second half ("Patients, 1,248 active") and its
+ * own controls. The practice and the day are in the top bar, once (UX audit H8).
  */
 @Component({
   selector: 'app-breadcrumbs',
@@ -63,33 +60,14 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
             @if (current().label) { {{ current().label }} } @else { {{ current().key | translate }} }
             @if (accent(); as a) { <span class="accent">{{ a }}</span> }
           </h1>
-          @if (beside(); as tpl) { <div class="min-w-0 pb-2"><ng-container *ngTemplateOutlet="tpl" /></div> }
+          @if (beside(); as tpl) { <div class="min-w-0"><ng-container *ngTemplateOutlet="tpl" /></div> }
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pb-2">
-        @if (cabinet.cabinetInfo()?.name; as name) {
-          <div class="hidden items-center gap-2.5 md:flex">
-            <span class="icon-circle h-9 w-9"><app-icon name="building" [size]="15" /></span>
-            <div class="leading-tight">
-              <p class="eyebrow-plain">{{ 'NAV.PRACTICE_LABEL' | translate }}</p>
-              <p class="whitespace-nowrap text-base font-medium text-ink-900">{{ name }}</p>
-            </div>
-          </div>
-        }
-        <div class="hidden items-center gap-2.5 sm:flex">
-          <span class="icon-circle h-9 w-9"><app-icon name="clock" [size]="15" /></span>
-          <div class="leading-tight">
-            <p class="eyebrow-plain">{{ 'COMMON.TODAY' | translate }}</p>
-            <p class="whitespace-nowrap text-base font-medium text-ink-900">{{ today() }}</p>
-          </div>
-        </div>
-        @if (controls(); as tpl) { <ng-container *ngTemplateOutlet="tpl" /> }
-      </div>
+      @if (controls(); as tpl) { <div class="flex flex-wrap items-center gap-x-6 gap-y-2"><ng-container *ngTemplateOutlet="tpl" /></div> }
     </div>
   `,
   styles: [`
     :host { display: block; }
-    .eyebrow-plain { font-size: var(--text-3xs); color: rgb(var(--ink-900) / 0.5); }
     /* A finger needs more than a line of small type: the link reaches 44 px without moving anything. */
     @media (pointer: coarse) { .crumb { position: relative; padding-block: 0.85rem; margin-block: -0.85rem; } }
   `],
@@ -97,29 +75,9 @@ export function routeCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
 export class BreadcrumbsComponent {
   private readonly router = inject(Router);
   private readonly pageLabel = inject(PageLabelService);
-  protected readonly cabinet = inject(CabinetService);
-  private readonly translate = inject(TranslateService);
   protected readonly accent = this.pageLabel.accent;
   protected readonly controls = this.pageLabel.controls;
   protected readonly beside = this.pageLabel.beside;
-
-  private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
-    { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
-  private readonly tick = signal(0);
-  /** Now on the clinic's clock, whatever this computer's says. */
-  private readonly now = computed(() => { this.tick(); return clinicNow(); });
-
-  constructor() {
-    const timer = setInterval(() => this.tick.update(n => n + 1), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
-  }
-
-  /** "Thu 29 Oct · 11:40" in the person's language, on the 24-hour clock. */
-  protected readonly today = computed(() => {
-    const day = new Intl.DateTimeFormat(this.lang(), { weekday: 'short', day: '2-digit', month: 'short' }).format(this.now());
-    const time = new Intl.DateTimeFormat(this.lang(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(this.now());
-    return `${day} · ${time}`;
-  });
 
   private readonly crumbs = toSignal(
     this.router.events.pipe(

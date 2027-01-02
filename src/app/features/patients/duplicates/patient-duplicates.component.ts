@@ -131,7 +131,7 @@ export function preferSourceFields(choices: Record<string, Side>, differences: R
                       <tr>
                         <th scope="row" class="font-semibold">{{ 'PAT.DUP.MERGE.FIELDS.' + f.field | translate }}</th>
                         <td>
-                          <label class="flex items-center gap-2" [class.opacity-60]="f.targetBlank">
+                          <label class="flex items-center gap-2" [class.row-off]="f.targetBlank">
                             <input type="radio" [name]="'pick-' + f.field" [checked]="choices()[f.field] === 'TARGET'" [disabled]="f.targetBlank" (change)="pick(f.field, 'TARGET')" />
                             <span>{{ valueLabel(f.field, f.target) }}</span>
                           </label>

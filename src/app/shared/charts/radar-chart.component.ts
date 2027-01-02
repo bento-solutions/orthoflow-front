@@ -2,8 +2,8 @@ import { Component, computed, input } from '@angular/core';
 
 export interface RadarAxis {
   label: string;
-  /** 0 to 100. */
-  value: number;
+  /** 0 to 100; null when nothing was measured, which is a dash and not a zero. */
+  value: number | null;
   /** 0 to 100; when given, a value under it is drawn in ember and the target outline is dashed. */
   target?: number | null;
 }
@@ -25,7 +25,7 @@ const R = 60;
         <g>
           @if (a.below) { <circle [attr.cx]="a.vx" [attr.cy]="a.vy" r="2.2" class="risk" /> }
           <text [attr.x]="a.x" [attr.y]="a.y" [attr.text-anchor]="a.anchor" class="axis">{{ a.label }}</text>
-          <text [attr.x]="a.x" [attr.y]="a.y + 11" [attr.text-anchor]="a.anchor" class="value" [class.below]="a.below">{{ a.value }}%</text>
+          <text [attr.x]="a.x" [attr.y]="a.y + 11" [attr.text-anchor]="a.anchor" class="value" [class.below]="a.below">{{ a.value === null ? '—' : a.value + '%' }}</text>
         </g>
       }
     </svg>
@@ -37,8 +37,8 @@ const R = 60;
     .shape { fill: rgb(var(--periwinkle)); stroke: rgb(var(--ink-900)); }
     .target { fill: none; stroke: rgb(var(--ink-900) / 0.6); }
     .risk { fill: rgb(var(--ember)); }
-    .axis { fill: rgb(var(--ink-900) / 0.5); font-size: 8.5px; }
-    .value { fill: rgb(var(--ink-900)); font-size: 10px; font-weight: 600; }
+    .axis { fill: var(--text-muted); font-size: 11px; }
+    .value { fill: rgb(var(--ink-900)); font-size: 11px; font-weight: 600; }
     .value.below { fill: rgb(var(--ember)); }
   `],
 })
@@ -62,7 +62,7 @@ export class RadarChartComponent {
   protected readonly outer = computed(() => this.polygon(this.axes().map(() => R)));
   protected readonly inner = computed(() => this.polygon(this.axes().map(() => R / 2)));
   protected readonly spokes = computed(() => this.axes().map((_, i) => this.point(i, R)));
-  protected readonly shape = computed(() => this.polygon(this.axes().map(a => this.radius(a.value))));
+  protected readonly shape = computed(() => this.polygon(this.axes().map(a => this.radius(a.value ?? 0))));
   protected readonly targets = computed(() => {
     const axes = this.axes();
     return axes.length && axes.every(a => typeof a.target === 'number') ? this.polygon(axes.map(a => this.radius(a.target as number))) : null;

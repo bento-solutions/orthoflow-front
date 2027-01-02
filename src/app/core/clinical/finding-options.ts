@@ -126,3 +126,13 @@ export function findingFallbackLabel(code: string): string {
   const words = code.replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/** What a tooth simply is: nothing treats a tooth that is not there, or has just come through. */
+const STATES_OF_BEING = new Set([
+  'missing', 'extracted', 'avulsion', 'agenesis', 'partially_erupted', 'unerupted', 'erupting', 'persistent_deciduous', 'supernumerary', 'permanent_tooth',
+]);
+
+/** Whether "mark as treated" makes sense: for a problem or work to do, not for an old filling or a missing tooth (audit M7). */
+export function canBeTreated(finding: { kind: FindingKind; findingCode: string }): boolean {
+  return (finding.kind === 'CONDITION' || finding.kind === 'TREATMENT_REQUIRED') && !STATES_OF_BEING.has(finding.findingCode);
+}

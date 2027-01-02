@@ -4,11 +4,8 @@ export const BILLING_ROUTES: Routes = [
   {
     path: '',
     children: [
-      {
-        path: 'invoices',
-        title: 'BILLING.INVOICES',
-        loadComponent: () => import('./pages/invoice-list/invoice-list.component').then(m => m.InvoiceListComponent),
-      },
+      // The list of invoices is Finance's (UX audit H3): an old link or bookmark lands there.
+      { path: 'invoices', pathMatch: 'full', redirectTo: '/finance' },
       {
         path: 'invoices/create',
         title: 'BILLING.NEW_INVOICE',
@@ -27,7 +24,7 @@ export const BILLING_ROUTES: Routes = [
       },
       {
         path: '',
-        redirectTo: 'invoices',
+        redirectTo: '/finance',
         pathMatch: 'full'
       }
     ]

@@ -1,6 +1,6 @@
 import { IconComponent } from '../../../../shared/ui/icon.component';
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { InvoiceService } from '../../services/invoice.service';
@@ -30,23 +30,16 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
   imports: [LoaderComponent, IconComponent, MoneyPipe, AppDatePipe, TranslateModule, CommonModule, RouterModule, FormsModule, PatientPickerComponent],
   template: `
     <div class="create-invoice-container">
-      <header class="page-header">
-        <div class="header-content">
-          <button type="button" class="back-btn" [attr.aria-label]="'COMMON.BACK' | translate" routerLink="..">
-            <app-icon class="mi" name="arrow_back" size="1em" />
-          </button>
-        </div>
-      </header>
-
       <div class="form-grid">
         <div class="main-form">
           <section class="form-section">
             <h2>{{ 'BILLING.FORM.PATIENT_INFO' | translate }}</h2>
             <div class="field-group">
               <!-- Searched on the server as you type: a dropdown of every patient stopped at the first 200 (audit P1). -->
-              <span class="field-label" id="invoice-create-patient-label">{{ 'BILLING.FORM.SELECT_PATIENT' | translate }}</span>
+              <span class="field-label label-required" id="invoice-create-patient-label">{{ 'BILLING.FORM.SELECT_PATIENT' | translate }}</span>
               <app-patient-picker [value]="pickedPatient()" (valueChange)="pickPatient($event)"
-                [label]="'BILLING.FORM.SELECT_PATIENT' | translate" />
+                [label]="'BILLING.FORM.SELECT_PATIENT' | translate" [invalid]="tried() && !pickedPatient()" describedBy="invoice-patient-error" />
+              @if (tried() && !pickedPatient()) { <span class="field-error" id="invoice-patient-error">{{ 'BILLING.FORM.NEED_PATIENT' | translate }}</span> }
             </div>
           </section>
 
@@ -73,8 +66,8 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
             <div class="line-items-table">
               <div class="table-header">
                 <span class="col-treatment">{{ 'BILLING.FORM.TREATMENT' | translate }}</span>
-                <span class="col-act">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span>
-                <span class="col-desc">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span>
+                <span class="col-act label-required">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span>
+                <span class="col-desc label-required">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span>
                 <span class="col-qty">{{ 'BILLING.FORM.QTY' | translate }}</span>
                 <span class="col-price">{{ 'BILLING.FORM.UNIT_PRICE' | translate }}</span>
                 <span class="col-discount">{{ 'BILLING.FORM.DISCOUNT_PCT' | translate }}</span>
@@ -90,8 +83,8 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                       <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
                     }
                   </select></span>
-                  <span class="line-field col-act"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.ACT_CODE' | translate" [(ngModel)]="line.actCode" [placeholder]="'BILLING.FORM.ACT_CODE_HINT' | translate" class="form-control" required></span>
-                  <span class="line-field col-desc"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.DESCRIPTION' | translate" [(ngModel)]="line.label" [placeholder]="'BILLING.FORM.DESCRIPTION_HINT' | translate" class="form-control"></span>
+                  <span class="line-field col-act"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.ACT_CODE' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.ACT_CODE' | translate" [(ngModel)]="line.actCode" [placeholder]="'BILLING.FORM.ACT_CODE_HINT' | translate" class="form-control" required [attr.aria-invalid]="tried() && !line.actCode?.trim() ? true : null"></span>
+                  <span class="line-field col-desc"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.DESCRIPTION' | translate }}</span><input type="text" [attr.aria-label]="'BILLING.FORM.DESCRIPTION' | translate" [(ngModel)]="line.label" [placeholder]="'BILLING.FORM.DESCRIPTION_HINT' | translate" class="form-control" required [attr.aria-invalid]="tried() && !line.label?.trim() ? true : null"></span>
                   <span class="line-field col-qty"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.QTY' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.QTY' | translate" [(ngModel)]="line.quantity" (ngModelChange)="calculateTotal()" class="form-control"></span>
                   <span class="line-field col-price"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.UNIT_PRICE' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.UNIT_PRICE' | translate" [(ngModel)]="line.unitPrice" (ngModelChange)="calculateTotal()" class="form-control"></span>
                   <span class="line-field col-discount"><span class="line-label" aria-hidden="true">{{ 'BILLING.FORM.DISCOUNT_PCT' | translate }}</span><input type="number" [attr.aria-label]="'BILLING.FORM.DISCOUNT_PCT' | translate" [(ngModel)]="line.discountPct" (ngModelChange)="calculateTotal()" class="form-control"></span>
@@ -102,6 +95,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 </div>
               }
             </div>
+            @if (tried() && linesError(); as key) { <p class="field-error" role="alert">{{ key | translate }}</p> }
           </section>
 
           <section class="form-section">
@@ -175,6 +169,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 </ol>
               </div>
             }
+            @if (tried() && termsError(); as key) { <p class="field-error" role="alert">{{ key | translate }}</p> }
           </section>
         </div>
 
@@ -200,10 +195,11 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
             </div>
 
             <div class="sidebar-actions">
-              <button type="button" class="btn btn-primary full-width" (click)="saveInvoice()">
+              <button type="button" class="btn btn-primary full-width" [disabled]="loading()" (click)="saveInvoice()">
                 <app-icon class="mi" name="save" size="1em" />
                 {{ 'BILLING.FORM.CREATE' | translate }}
               </button>
+              <p class="caption"><span class="text-critical-700" aria-hidden="true">*</span> {{ 'COMMON.REQUIRED_FIELDS' | translate }}</p>
             </div>
           </div>
         </div>
@@ -211,47 +207,11 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     </div>
   `,
   styles: [`
-    .create-invoice-container {
-      padding: 2rem;
-      max-width: 1440px;
-      margin: 0 auto;
-    }
+    .create-invoice-container { padding: 0; }
 
-    .page-header {
-      margin-bottom: 2rem;
-    }
-
-    .header-content {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    .back-btn {
-      background: transparent;
-      border: 1px solid rgb(var(--ink-200));
-      border-radius: var(--radius-lg);
-      padding: 0.5rem;
-      min-width: 44px;
-      min-height: 44px;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      display: flex;
-      color: rgb(var(--ink-500));
-    }
-
-    .back-btn:focus-visible,
     .icon-btn-danger:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
-    }
-
-    .header-content h1 {
-      font-size: var(--text-2xl);
-      font-weight: 700;
-      color: rgb(var(--ink-900));
-      margin: 0;
     }
 
     .form-grid {
@@ -305,6 +265,10 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
       gap: 0.5rem;
     }
 
+    .field-error { margin: 0; font-size: var(--text-sm); color: rgb(var(--critical-700)); }
+    .line-items-table + .field-error, .schedule-preview + .field-error, .terms-fields + .field-error { margin-top: 0.75rem; }
+    .form-control[aria-invalid="true"] { border-color: rgb(var(--critical-600)); }
+
     label {
       font-size: var(--text-base);
       font-weight: 500;
@@ -312,7 +276,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     }
 
     .form-control {
-      border: 1px solid rgb(var(--ink-300));
+      border: 1px solid var(--field-border);
       border-radius: var(--radius-lg);
       padding: 0.75rem 1rem;
       font-size: var(--text-base);
@@ -509,8 +473,6 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
     .line-label { display: none; }
     .line-field.col-total { display: block; }
     @media (max-width: 767.98px) {
-      .create-invoice-container { padding: 0; }
-      .page-header { margin-bottom: 1rem; }
       .form-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
       .form-section, .summary-card { padding: 1rem; }
       .form-section { margin-bottom: 1rem; }
@@ -542,6 +504,7 @@ export class InvoiceCreateComponent implements OnInit {
   router = inject(Router);
   route = inject(ActivatedRoute);
   private toast = inject(ToastService);
+  private readonly page = inject(DOCUMENT);
 
   selectedPatientId = '';
   readonly pickedPatient = signal<PickedPatient | null>(null);
@@ -570,6 +533,18 @@ export class InvoiceCreateComponent implements OnInit {
   readonly selectedTreatmentToAdd = signal<string>('');
 
   loading = signal(false);
+  /** Create was pressed: from now on each fault is written beside its field, until it is put right. */
+  readonly tried = signal(false);
+
+  protected linesError(): string | null {
+    if (!this.lines().length) return 'BILLING.FORM.NEED_LINE';
+    return this.lines().some(l => !l.actCode?.trim() || !l.label?.trim()) ? 'BILLING.FORM.LINE_INCOMPLETE' : null;
+  }
+
+  protected termsError(): string | null {
+    const terms = this.paymentTerms();
+    return typeof terms === 'string' ? terms : null;
+  }
 
   // ── Payment terms ──
   readonly choices: PaymentChoice[] = ['IMMEDIATE', 'ONE_PAYMENT', 'INSTALMENTS'];
@@ -637,7 +612,7 @@ export class InvoiceCreateComponent implements OnInit {
         const id = params['patientId'];
         this.selectedPatientId = id;
         this.patientApi.getPatient(id).subscribe({
-          next: (p) => this.pickedPatient.set({ id: p.id, name: `${p.lastName} ${p.firstName}`.trim(), phone: p.phone || undefined }),
+          next: (p) => this.pickedPatient.set({ id: p.id, name: `${p.firstName} ${p.lastName}`.trim(), phone: p.phone || undefined }),
           error: () => this.pickedPatient.set(null),
         });
         if (params['quoteId']) void this.prefillFromQuote(params['quoteId'], String(params['quoteLines'] ?? '').split(',').filter(Boolean));
@@ -802,26 +777,15 @@ export class InvoiceCreateComponent implements OnInit {
   }
 
   saveInvoice() {
-    if (!this.selectedPatientId) {
-      this.toast.error(this.translate.instant('BILLING.FORM.NEED_PATIENT'));
-      return;
-    }
-    if (!this.lines().length) {
-      this.toast.error(this.translate.instant('BILLING.FORM.NEED_LINE'));
-      return;
-    }
-    /* actCode and label are @NotBlank on the server's InvoiceLineRequest.
-       Submitting without them returns a 400 that the user could only read as
-       a generic failure, so catch it here where the offending line is
-       visible. */
-    if (this.lines().some(l => !l.actCode?.trim() || !l.label?.trim())) {
-      this.toast.error(this.translate.instant('BILLING.FORM.LINE_INCOMPLETE'));
-      return;
-    }
-
+    // actCode and label are @NotBlank on the server's InvoiceLineRequest: caught here, beside the line.
+    this.tried.set(true);
     const payment = this.paymentTerms();
-    if (typeof payment === 'string') {
-      this.toast.error(this.translate.instant(payment));
+    if (!this.selectedPatientId || this.linesError() || typeof payment === 'string') {
+      setTimeout(() => {
+        const first = this.page.querySelector<HTMLElement>('app-invoice-create [aria-invalid="true"], app-invoice-create .field-error');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
       return;
     }
 
@@ -865,11 +829,11 @@ export class InvoiceCreateComponent implements OnInit {
         next: async () => {
           await this.syncTreatmentsToPlan(this.selectedPatientId);
           this.toast.success(this.translate.instant('BILLING.FORM.CREATED'));
-          this.router.navigate(['/billing/invoices']);
+          this.router.navigate(['/finance']);
         },
         error: (err) => {
           console.error('Failed to create invoice', err);
-          this.toast.error(err.error?.detail || 'Failed to create invoice. Please try again.');
+          this.toast.error(err.error?.detail || this.translate.instant('BILLING.CREATE_FAILED'));
         }
       });
   }

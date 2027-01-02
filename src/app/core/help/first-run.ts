@@ -81,8 +81,8 @@ export const FIRST_RUN: readonly Chapter[] = [
 /** After this many "later"s the guide stops offering itself; it stays one click away in the help panel. */
 export const MAX_SNOOZES = 2;
 
-/** The width from which the guide offers itself: the dashboard's three columns and the patient file's side by side. */
-export const WIDE_SCREEN = '(min-width: 1024px)';
+/** The width from which the guide offers itself: its first step points at the menu, which is a drawer under 1180 px. */
+export const WIDE_SCREEN = '(min-width: 1180px)';
 
 /** A chapter is settled once finished or turned down, for the version of it the person saw or a later one. */
 function settled(chapter: Chapter, progress: readonly GuideProgress[]): boolean {

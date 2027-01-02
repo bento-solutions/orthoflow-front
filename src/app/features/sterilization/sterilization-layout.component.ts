@@ -8,7 +8,7 @@ import { TranslateModule } from '@ngx-translate/core';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslateModule],
   template: `
-    <nav class="tabs mb-6 overflow-x-auto" data-tour="ster-tabs" [attr.aria-label]="'NAV.STERILIZATION' | translate">
+    <nav class="tabs mb-6" data-tour="ster-tabs" [attr.aria-label]="'NAV.STERILIZATION' | translate">
       @for (tab of tabs; track tab.path) {
         <a class="tab whitespace-nowrap" [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ tab.key | translate }}</a>
       }

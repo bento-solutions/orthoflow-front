@@ -13,7 +13,7 @@ import { DoctorTimeComponent, usableShare } from './doctor-time.component';
 import { BLANK_INPUTS, GoalsComponent, barWidth } from './goals.component';
 import { IncomeStatementComponent, amountsOf, rowClass } from './income-statement.component';
 import { ProceduresComponent, marginPercent } from './procedures.component';
-import { AnalyticsOverviewComponent, versusTarget } from './analytics-overview.component';
+import { AnalyticsOverviewComponent, elapsedShare, versusTarget } from './analytics-overview.component';
 import { FinanceApi } from '../../core/services/finance-api.service';
 import { PatientDirectoryApi } from '../patients/patient-directory-api.service';
 import { provideRouter } from '@angular/router';
@@ -230,6 +230,22 @@ describe('analytics overview', () => {
   it('measures a rate against its target in points', () => {
     expect(versusTarget(92, 75)).toEqual({ gap: 17, under: false });
     expect(versusTarget(64, 75)).toEqual({ gap: 11, under: true });
+  });
+
+  it('measures a period that is not over against what was due by now', () => {
+    expect(elapsedShare('today', new Date(2027, 0, 13, 8))).toBe(0);
+    expect(elapsedShare('today', new Date(2027, 0, 13, 14))).toBe(0.5);
+    // Wednesday at two: two days and a half of the six worked.
+    expect(elapsedShare('week', new Date(2027, 0, 13, 14))).toBeCloseTo(2.5 / 6);
+    expect(elapsedShare('month', new Date(2027, 0, 31, 20))).toBe(1);
+  });
+
+  it('shows a dash, not a red zero, for a rate nothing was measured for', async () => {
+    const { fixture, analytics } = await mount(['ANALYTICS_VIEW']);
+    analytics.clinicalKpis.mockResolvedValue({ acceptancePercent: null, confirmationPercent: null, attendancePercent: null, completionPercent: null, visitsBooked: 0, quotesDecided: 0 } as never);
+    fixture.componentInstance.range.set('today');
+    await settle(fixture);
+    expect(fixture.componentInstance.kpiRows().slice(0, 4).map(k => [k.value, k.under])).toEqual(Array(4).fill([null, false]));
   });
 
   it('shows production against the plan, each chair against the target and the KPIs against theirs', async () => {

@@ -1,3 +1,4 @@
+import { BLOCKED, voiceText } from './voice-text';
 import { Injectable, signal } from '@angular/core';
 
 /**
@@ -260,7 +261,7 @@ export class SpeechRecognitionService {
       if (continuous) this.armIdleTimer();
       return true;
     } catch (error) {
-      this.errorSignal.set('Could not start the microphone. Is another tab using it?');
+      this.errorSignal.set(voiceText('IN_OTHER_TAB', 'Could not start the microphone. Is another tab using it?'));
       this.statusSignal.set('error');
       return false;
     }
@@ -289,7 +290,7 @@ export class SpeechRecognitionService {
     if (!this.continuous) return;
     this.clearIdleTimer();
     this.idleTimer = setTimeout(() => {
-      this.errorSignal.set('Examination mode paused after a period of silence. Tap the microphone to resume.');
+      this.errorSignal.set(voiceText('PAUSED_SILENCE', 'Examination mode paused after a period of silence. Tap the microphone to resume.'));
       this.stop();
     }, CONTINUOUS_IDLE_TIMEOUT_MS);
   }
@@ -305,15 +306,15 @@ export class SpeechRecognitionService {
     switch (code) {
       case 'not-allowed':
       case 'service-not-allowed':
-        return 'Microphone access was blocked. Allow it in the browser\'s site settings, then try again.';
+        return voiceText('BLOCKED', BLOCKED);
       case 'audio-capture':
-        return 'No microphone was found.';
+        return voiceText('NONE', 'No microphone was found.');
       case 'network':
-        return 'Speech recognition could not reach its service. Check the network connection.';
+        return voiceText('NETWORK', 'Speech recognition could not reach its service. Check the network connection.');
       case 'language-not-supported':
-        return 'This browser does not support speech recognition in the selected language.';
+        return voiceText('LANGUAGE', 'This browser does not support speech recognition in the selected language.');
       default:
-        return `Speech recognition failed (${code}).`;
+        return voiceText('FAILED', 'Speech recognition stopped. Try again.');
     }
   }
 }

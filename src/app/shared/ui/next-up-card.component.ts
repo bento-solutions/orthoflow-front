@@ -7,17 +7,17 @@ import { IconComponent } from './icon.component';
   standalone: true,
   imports: [IconComponent],
   template: `
-    <div class="bg-nextup flex h-full flex-col rounded-tab p-[1.125rem] text-white">
-      <p class="eyebrow text-white/75">{{ eyebrow() }}</p>
+    <div class="bg-nextup flex min-w-0 flex-1 flex-col rounded-tab p-[1.125rem] text-white">
+      <p class="eyebrow text-white">{{ eyebrow() }}</p>
       <p class="mt-2 truncate text-[1.125rem] font-medium leading-tight tracking-[-0.01em]">{{ name() }}</p>
       @for (line of lines(); track $index) {
-        <p class="truncate text-2xs text-white/70" [class.mt-1]="$first" [class.mt-2]="!$first">{{ line }}</p>
+        <p class="text-2xs text-white" [class.mt-1]="$first" [class.mt-2]="!$first">{{ line }}</p>
       }
       <ng-content />
       @if (actionLabel(); as label) {
         <!-- On a phone the card is only as tall as its text, so the button brings its own space above. -->
-        <div class="mt-auto flex max-md:pt-3">
-          <button type="button" class="inline-flex h-7 w-fit items-center gap-2 rounded-full bg-petrol-900 px-3 text-xs font-medium text-white transition-transform duration-1 active:scale-95"
+        <div class="mt-auto flex pt-3">
+          <button type="button" class="inline-flex h-8 w-fit items-center gap-2 rounded-full bg-petrol-900 px-3 text-xs font-medium text-white transition-transform duration-1 active:scale-95"
                   [disabled]="busy()" (click)="action.emit()">
             {{ label }} <app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" />
           </button>
@@ -25,7 +25,8 @@ import { IconComponent } from './icon.component';
       }
     </div>
   `,
-  styles: [':host { display: block; }'],
+  // A flex box, so the card fills whatever height it is given and the button never lies over the text.
+  styles: [':host { display: flex; }'],
 })
 export class NextUpCardComponent {
   readonly eyebrow = input('');

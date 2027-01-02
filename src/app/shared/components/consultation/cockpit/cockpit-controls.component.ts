@@ -20,7 +20,7 @@ import { VoicePreferencesService } from '../../../../core/voice/voice-preference
   template: `
     <div class="ck-bar" role="toolbar" [attr.aria-label]="'COCKPIT.CONTROLS' | translate">
       <button type="button" class="ck-icon" (click)="leave.emit()" [attr.aria-label]="'COMMON.BACK' | translate" [title]="'COCKPIT.LEAVE' | translate">
-        <app-icon class="mi" name="arrow_back" size="1em" />
+        <app-icon class="mi rtl:rotate-180" name="arrow_back" size="1em" />
       </button>
       @if (model.patient(); as p) {
         <span class="ck-name">{{ p.firstName }} {{ p.lastName }}</span>

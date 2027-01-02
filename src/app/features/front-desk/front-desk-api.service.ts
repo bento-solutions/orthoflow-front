@@ -54,6 +54,11 @@ export class FrontDeskApi {
     return firstValueFrom(this.http.post<Appointment>(api(`/front-desk/${id}/finish`), null));
   }
 
+  /** Takes back the last step of a visit, for a click made by mistake. */
+  undo(id: string): Promise<Appointment> {
+    return firstValueFrom(this.http.post<Appointment>(api(`/front-desk/${id}/undo`), null));
+  }
+
   backToWaiting(id: string): Promise<Appointment> {
     return firstValueFrom(this.http.post<Appointment>(api(`/front-desk/${id}/back-to-waiting`), null));
   }

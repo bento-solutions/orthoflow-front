@@ -18,7 +18,7 @@ export type StatusTone = 'active' | 'done' | 'attention' | 'critical' | 'idle';
  * get wrong under time pressure, and this is software used between
  * patients.
  *
- *   active     petrol  live and proceeding normally
+ *   active     blue    live and proceeding normally
  *   done       green   finished, settled, received — no action left
  *   attention  amber   needs a human soon, but nothing is broken yet
  *   critical   red     money lost, care blocked, or a hard stop
@@ -63,7 +63,6 @@ const TONE_BY_STATUS: Readonly<Record<string, StatusTone>> = {
   PARTIALLY_RECEIVED: 'attention',
   ON_HOLD: 'attention',
   AWAITING: 'attention',
-  NO_SHOW: 'attention',
   EXPIRED: 'attention',
   REFUNDED: 'attention',
   LOW_STOCK: 'attention',
@@ -71,6 +70,7 @@ const TONE_BY_STATUS: Readonly<Record<string, StatusTone>> = {
 
   // blocked
   OVERDUE: 'critical',
+  NO_SHOW: 'critical',
   REJECTED: 'critical',
   OUT_OF_STOCK: 'critical',
   FAILED: 'critical',

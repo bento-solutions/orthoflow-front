@@ -166,7 +166,7 @@ export function patientState(status: string | null | undefined, treatments: read
         </div>
       </div>
 
-      <div class="dossier-content" [class.is-wide]="activeTab() === 'summary' || activeTab() === 'chart'">
+      <div class="dossier-content">
         <div class="tab-pane" role="tabpanel" [id]="'dossier-panel-' + activeTab()" [attr.aria-labelledby]="'dossier-tab-' + activeTab()" tabindex="0">
         @switch (activeTab()) {
           @case ('voice') {
@@ -311,8 +311,7 @@ export function patientState(status: string | null | undefined, treatments: read
     @keyframes dossier-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .tab-live-dot { animation: none; } }
 
-    .dossier-content { padding: 1.5rem 0 2rem; max-width: 75rem; margin: 0 auto; }
-    .dossier-content.is-wide { max-width: none; padding-top: .75rem; }
+    .dossier-content { padding: .75rem 0 2rem; }
     .tab-pane:focus-visible { outline: none !important; }
 
     /* Room for the recording dock, so it never covers the last row. */

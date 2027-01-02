@@ -2,8 +2,8 @@ import { Component, computed, input } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 /**
- * Money in three states on one bar, each as wide as its amount: collected (periwinkle), still to
- * come (butter), overdue (hatched). The amounts arrive formatted; the raw values set the widths.
+ * Money in three states on one bar, each as wide as its amount: collected (green), still to
+ * come (amber), overdue (red, hatched). The amounts arrive formatted; the raw values set the widths.
  */
 @Component({
   selector: 'app-money-bar',
@@ -21,7 +21,7 @@ import { IconComponent } from './icon.component';
         </div>
       }
       @if (overdue() > 0) {
-        <div class="bar hatch bar-overdue" [style.--amount]="grow(overdue())" [style.--share]="share(overdue())">
+        <div class="bar hatch-ember bar-overdue" [style.--amount]="grow(overdue())" [style.--share]="share(overdue())">
           <span class="dot">!</span>{{ overdueLabel() }}
         </div>
       }
@@ -29,13 +29,13 @@ import { IconComponent } from './icon.component';
   `,
   styles: [`
     :host { display: block; }
-    .bars { display: flex; gap: .375rem; }
+    .bars { display: flex; gap: .375rem; overflow: hidden; }
     .bar { --amount: 1; --share: 1; display: flex; align-items: center; gap: .5rem; flex: var(--amount) 1 0; height: 2.25rem; overflow: hidden; padding-inline: 3px .75rem; border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 500; color: rgb(21 22 23); white-space: nowrap; }
     .dot { display: grid; place-items: center; flex: none; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: rgb(255 255 255); color: rgb(21 22 23); }
     .dot-ink { background: rgb(21 22 23); color: rgb(255 255 255); }
-    .bar-collected { min-width: 11.875rem; background: rgb(var(--periwinkle)); }
-    .bar-pending { min-width: 8.125rem; background: rgb(var(--butter)); }
-    .bar-overdue { min-width: 6.5rem; color: var(--text); }
+    .bar-collected { min-width: 0; background: rgb(var(--positive-200)); color: var(--text); }
+    .bar-pending { min-width: max-content; background: rgb(var(--butter)); }
+    .bar-overdue { min-width: max-content; color: rgb(var(--critical-800)); }
     /* Side by side the three do not fit a phone: one under the other, still as long as their amounts. */
     @media (max-width: 639.98px) {
       .bars { flex-direction: column; }

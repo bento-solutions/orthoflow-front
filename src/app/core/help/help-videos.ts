@@ -35,7 +35,7 @@ export const VIDEOS: readonly HelpVideo[] = [
   video('06-agenda', 'Jwvuq8C_nMY', '/schedule', 'SCHEDULE'),
   video('07-reception', '4F7OAmqxCkU', '/front-desk', 'FRONT_DESK'),
   video('08-traitements', '', '/treatments', 'TREATMENTS'),
-  video('09-devis-factures', '', '/billing', 'BILLING'),
+  video('09-devis-factures', '', '/finance', 'BILLING', under('/billing', '/finance')),
   video('10-finance', '', '/finance', 'FINANCE'),
   video('11-demandes-en-ligne', 'o3WZ0cSTa38', '/booking', 'BOOKING'),
   video('12-rappels', '', '/recalls', 'RECALLS'),

@@ -62,6 +62,47 @@ const TOOTH_GAP = 0.12;
  * Teeth of one row in screen order, from the patient's right to their left. Ordered
  * by quadrant and position, not by where they stand, because a row must never swap teeth.
  */
+/** A tooth number on the stage, in pixels: where its middle is and how wide it is drawn. */
+export interface PlacedLabel { readonly fdi: string; x: number; y: number; readonly width: number; readonly facing: number }
+
+/**
+ * Moves numbers that lie on each other apart, until they can all be read (audit M8): seen along the
+ * arch the back teeth are one behind the other, and so were 17 and 18. Each overlapping pair parts the
+ * shorter way, sideways or up and down, a little at a time, so a number stays beside its tooth.
+ */
+export function spreadLabels(labels: PlacedLabel[], size: { height: number; stageWidth: number; stageHeight: number }): void {
+  const space = 2;
+  for (let round = 0; round < 40; round++) {
+    let moved = false;
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        const a = labels[i];
+        const b = labels[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const overX = (a.width + b.width) / 2 + space - Math.abs(dx);
+        const overY = size.height + space - Math.abs(dy);
+        if (overX <= 0.01 || overY <= 0.01) continue;
+        if (overX < overY) {
+          const push = (dx < 0 ? -overX : overX) / 2;
+          a.x -= push;
+          b.x += push;
+        } else {
+          const push = (dy < 0 ? -overY : overY) / 2;
+          a.y -= push;
+          b.y += push;
+        }
+        moved = true;
+      }
+    }
+    for (const l of labels) {
+      l.x = Math.min(Math.max(l.x, l.width / 2), size.stageWidth - l.width / 2);
+      l.y = Math.min(Math.max(l.y, size.height / 2), size.stageHeight - size.height / 2);
+    }
+    if (!moved) return;
+  }
+}
+
 export function rowOrder(teeth: readonly ToothMetrics[], upper: boolean): ToothMetrics[] {
   const row = teeth.filter((t) => isUpper(t.fdi) === upper);
   const right = row.filter((t) => isRightSide(t.fdi)).sort((a, b) => Number(b.fdi.charAt(1)) - Number(a.fdi.charAt(1)));

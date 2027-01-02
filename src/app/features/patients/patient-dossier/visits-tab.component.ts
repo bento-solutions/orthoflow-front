@@ -72,9 +72,6 @@ export function visitTimeline(items: readonly VisitItem[], now = Date.now()): { 
         @if (canWrite() && !noteForm()) {
           <button type="button" class="btn btn-secondary btn-sm" (click)="noteForm.set(true)"><app-icon name="edit" [size]="14" /> {{ 'PATIENTS.DOSSIER.VISITS.ADD_NOTE' | translate }}</button>
         }
-        @if (canBook()) {
-          <button type="button" class="btn btn-primary btn-sm" (click)="book.emit()"><app-icon name="calendar-plus" [size]="14" /> {{ 'PATIENTS.DOSSIER.BOOK' | translate }}</button>
-        }
       </div>
     </div>
 
@@ -244,7 +241,7 @@ export class VisitsTabComponent {
         this.note = { category: 'GENERAL', content: '' };
         this.noteForm.set(false);
       },
-      error: (err) => this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED')),
+      error: (err) => this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED')),
     });
   }
 
@@ -257,7 +254,7 @@ export class VisitsTabComponent {
     if (!ok) return;
     this.records.deleteNote(this.patientId(), item.noteId).subscribe({
       next: () => this.toast.success(this.translate.instant('PATIENTS.DOSSIER.UI.NOTE_DELETED')),
-      error: (err) => this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED')),
+      error: (err) => this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED')),
     });
   }
 }

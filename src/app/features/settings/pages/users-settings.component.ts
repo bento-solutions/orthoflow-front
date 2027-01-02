@@ -107,7 +107,7 @@ const GROUPS: ReadonlyArray<{ key: string; permissions: string[] }> = [
                 <tr><th scope="row" [attr.colspan]="roles.length + 1" class="bg-ink-50 text-start text-xs font-bold uppercase tracking-wide text-ink-600">{{ 'SET.PERMISSIONS.GROUP.' + group.key | translate }}</th></tr>
                 @for (p of group.permissions; track p) {
                   <tr>
-                    <td>{{ 'SET.PERMISSIONS.NAMES.' + p | translate }} <span class="mono text-2xs text-ink-500">{{ p }}</span></td>
+                    <td>{{ 'SET.PERMISSIONS.NAMES.' + p | translate }}</td>
                     @for (role of roles; track role) {
                       <td class="text-center">
                         <!-- The label is the box's tap area: all of it ticks, on a touch screen 44 px of it. -->

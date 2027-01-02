@@ -75,13 +75,13 @@ const PER_HOUR = { large: 10, normal: 9.5 };
   `,
   styles: [`
     :host { display: block; }
-    .hour { position: absolute; top: 0; transform: translateX(-50%); font-size: var(--text-3xs); line-height: 1; color: rgb(var(--ink-900) / .45); }
+    .hour { position: absolute; top: 0; transform: translateX(-50%); font-size: var(--text-3xs); line-height: 1; color: var(--text-muted); }
     :host-context([dir='rtl']) .hour, :host-context([dir='rtl']) .now-pill { transform: translateX(50%); }
-    .now-pill { position: absolute; top: 0; z-index: 20; transform: translateX(-50%); padding: 4px 7px; border-radius: var(--radius-full); background: rgb(var(--ember)); color: rgb(255 255 255); font-size: var(--text-3xs); font-weight: 600; line-height: 1; }
+    .now-pill { position: absolute; top: 0; z-index: 20; transform: translateX(-50%); padding: 4px 7px; border-radius: var(--radius-full); background: rgb(var(--critical-500)); color: rgb(255 255 255); font-size: var(--text-3xs); font-weight: 600; line-height: 1; }
     .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(var(--ink-900) / .07); }
     .now-line { position: absolute; top: 0; bottom: 0; z-index: 10; pointer-events: none; border-inline-start: 1px dashed rgb(var(--ember)); }
     .row-label { position: absolute; inset-inline-start: -3.125rem; top: 50%; width: 2.875rem; transform: translateY(-50%); line-height: 1.2; }
-    .row-sub { font-size: var(--text-3xs); color: rgb(var(--ink-900) / .45); }
+    .row-sub { font-size: var(--text-3xs); color: var(--text-muted); }
     .slot { position: absolute; }
     /* The dashboard's larger day: taller rows and chips, larger labels. */
     .large { --visit-chip-h: 3.5rem; --visit-chip-name: var(--text-base); --visit-chip-detail: var(--text-xs); }

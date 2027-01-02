@@ -16,7 +16,7 @@ import {
   StockItem, StockCategory, Supplier, StockMovement, MovementType,
   STOCK_CATEGORIES, MOVEMENT_TYPES, SOURCE_TYPE_LABELS, UNIT_OPTIONS, UNIT_SYMBOL_LABELS, movementNote, stockDelta
 } from '../../../../core/models/stock.model';
-import { RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ModalComponent } from '../../../../shared/ui/modal.component';
@@ -25,7 +25,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
 @Component({
   selector: 'app-stock-dashboard',
   standalone: true,
-  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, ModalComponent, CommonModule, FormsModule, TranslateModule],
+  imports: [LoaderComponent, IconComponent, PageHeaderComponent, FolderTabsComponent, CardHeaderComponent, AssistantPillComponent, AppDatePipe, MoneyPipe, ModalComponent, CommonModule, RouterLink, FormsModule, TranslateModule],
   template: `
     <div>
       <app-page-header />
@@ -107,7 +107,6 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                     <button type="button" class="sort-button group" (click)="sortCatalog('currentStock')">{{ 'STOCK.INV.ON_HAND' | translate }}</button>
                   </th>
                   <th scope="col">{{ 'STOCK.INV.REORDER_POINT' | translate }}</th>
-                  <th scope="col">{{ 'STOCK.INV.DAYS_COVER' | translate }}</th>
                   <th scope="col">{{ 'STOCK.UI.SUPPLIER' | translate }}</th>
                   <th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
                   <th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th>
@@ -116,15 +115,15 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
               <tbody>
                 @for (item of shownItems(); track item.id) {
                   <tr>
-                    <td>
+                    <td class="md:w-full md:max-w-0">
                       <span class="block leading-tight">
-                        <span class="block truncate text-sm font-semibold">{{ item.name }}</span>
+                        <span class="block truncate text-sm font-semibold" [title]="item.name">{{ item.name }}</span>
                         <span class="caption block truncate">
                           <span class="ltr-data">{{ item.sku }}</span> · {{ ('STOCK.CATEGORIES.' + item.category) | translate }} · {{ item.purchasePrice | money }} /{{ item.unitSize }} · {{ item.pricePerUse | money }}
                         </span>
                       </span>
                     </td>
-                    <td [attr.data-label]="'STOCK.INV.ON_HAND' | translate">
+                    <td class="md:whitespace-nowrap" [attr.data-label]="'STOCK.INV.ON_HAND' | translate">
                       <span class="font-semibold" [class.text-critical-700]="item.currentStock <= item.minimumStock">
                         @if (item.packCount > 0) {
                           <!-- Nobody counts a shelf in millilitres: lead with the bottles. -->
@@ -133,18 +132,17 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                             {{ item.currentStock }} {{ unitOf(item) }}@if (item.packRemainder > 0) { · {{ 'STOCK.PACK_OPEN' | translate: { qty: item.packRemainder, unit: unitOf(item) } }} }
                           </span>
                         } @else {
-                          {{ item.currentStock }} <span class="font-normal opacity-70">{{ unitOf(item) }}</span>
+                          {{ item.currentStock }} <span class="font-normal text-ink-500">{{ unitOf(item) }}</span>
                         }
                         @if (item.usesPerUnit > 1) {
                           <span class="pill pill-active ms-1" [title]="'STOCK.UI.USES_IN_SERVICE' | translate">{{ item.usesOnCurrentUnit }}/{{ item.usesPerUnit }}</span>
                         }
                       </span>
+                      <!-- How long it lasts, only where something was used: a column of dashes said nothing (audit M9). -->
+                      @if (daysOfCover(item); as d) { <span class="caption block" [class.text-critical-700]="item.currentStock <= item.minimumStock">{{ 'STOCK.INV.LASTS' | translate: { count: d } }}</span> }
                     </td>
                     <td [attr.data-label]="'STOCK.INV.REORDER_POINT' | translate">{{ item.minimumStock }}</td>
-                    <td [attr.data-label]="'STOCK.INV.DAYS_COVER' | translate">
-                      @if (daysOfCover(item); as d) { <span [class.text-critical-700]="item.currentStock <= item.minimumStock">{{ 'STOCK.INV.DAYS' | translate: { days: d } }}</span> } @else { <span class="text-ink-500">—</span> }
-                    </td>
-                    <td [attr.data-label]="'STOCK.UI.SUPPLIER' | translate">{{ item.supplier?.name || '—' }}</td>
+                    <td [attr.data-label]="'STOCK.UI.SUPPLIER' | translate"><span class="block md:max-w-[9rem] md:truncate" [title]="item.supplier?.name ?? ''">{{ item.supplier?.name || '—' }}</span></td>
                     <td [attr.data-label]="'COMMON.STATUS' | translate">
                       @if (item.currentStock === 0) {
                         <span class="pill pill-critical">{{ 'STOCK.UI.EMPTY' | translate }}</span>
@@ -165,9 +163,9 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                     </td>
                   </tr>
                 } @empty {
-                  @if (itemsLoading()) { <tr><td colspan="7"><app-loader block /></td></tr> } @else {
+                  @if (itemsLoading()) { <tr><td colspan="6"><app-loader block /></td></tr> } @else {
                   <tr>
-                    <td colspan="7" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_ITEMS' | translate }}</td>
+                    <td colspan="6" class="p-8 text-center text-ink-500">{{ 'STOCK.UI.NO_ITEMS' | translate }}</td>
                   </tr>
                   }
                 }
@@ -264,7 +262,11 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                     <td [attr.data-label]="'STOCK.UI.SOURCE_REF' | translate" class="p-4">
                       <div class="flex items-center gap-1.5">
                         <span class="px-2 py-0.5 bg-ink-50 border border-ink-100 rounded text-xs font-bold text-ink-500">{{ sourceLabel(mov) | translate }}</span>
-                        <span class="font-semibold text-xs text-ink-700">{{ sourceReference(mov) }}</span>
+                        @if (mov.sourcePatient; as p) {
+                          <a class="text-sm font-semibold underline" [routerLink]="['/patients', p.id]">{{ p.name }}</a>
+                        } @else {
+                          <span class="font-semibold text-xs text-ink-700">{{ sourceReference(mov) }}</span>
+                        }
                       </div>
                     </td>
                     <td [attr.data-label]="'COMMON.NOTES' | translate" class="p-4 text-ink-500 max-w-xs truncate" [title]="noteOf(mov)">{{ noteOf(mov) || '-' }}</td>
@@ -532,9 +534,9 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
                 <span class="caption w-[4.25rem] shrink-0">{{ mov.createdAt | appDate:'datetime' }}</span>
                 <span class="min-w-0 flex-1 leading-tight">
                   <span class="block truncate text-sm font-semibold">{{ mov.stockItem?.name }}</span>
-                  <span class="caption block truncate">{{ sourceLabel(mov) | translate }} {{ sourceReference(mov) }}</span>
+                  <span class="caption block truncate">{{ sourceLabel(mov) | translate }} {{ mov.sourcePatient?.name ?? sourceReference(mov) }}</span>
                 </span>
-                <span class="shrink-0 text-sm font-medium">{{ signed(delta(mov)) }} <span class="text-ink-500">{{ unitOf(mov.stockItem) }}</span></span>
+                <span class="shrink-0 text-sm font-medium">{{ signed(delta(mov)) }} <span class="text-ink-500">{{ unitOf(mov.stockItem, delta(mov)) }}</span></span>
               </li>
             } @empty {
               @if (movementsLoading()) { <li><app-loader block /></li> } @else { <li class="caption px-1 py-2">{{ 'STOCK.UI.NO_MOVES' | translate }}</li> }
@@ -809,9 +811,9 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
   }
 
   /** The unit shown beside a quantity, in the person's language. */
-  protected unitOf(item: StockItem | null | undefined): string {
+  protected unitOf(item: StockItem | null | undefined, count?: number): string {
     const key = item?.unitOfMeasure && UNIT_SYMBOL_LABELS[item.unitOfMeasure];
-    return key ? this.translate.instant(key) : item?.unitSymbol || item?.unit || this.translate.instant('STOCK.UI.UNITS');
+    return key ? this.translate.instant(key, { count: count ?? item?.currentStock ?? 2 }) : item?.unitSymbol || item?.unit || this.translate.instant('STOCK.UI.UNITS');
   }
 
   /** A movement's note: the server's own sentences in the person's language, a typed one as it was typed. */
@@ -1079,7 +1081,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.loadReconciliationData();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not save the draft counts.');
+        this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED'));
       }
     });
   }
@@ -1108,12 +1110,12 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
             this.loadAllData();
           },
           error: (err) => {
-            this.toast.error(err.error?.detail || err.error?.message || 'Could not validate the reconciliation.');
+            this.toast.error(err.error?.detail || this.translate.instant('STOCK.UI.COUNT_VALIDATE_FAILED'));
           }
         });
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not save the counts before validating.');
+        this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED'));
       }
     });
   }
@@ -1134,7 +1136,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.loadReconciliationData();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not cancel the session.');
+        this.toast.error(err.error?.detail || this.translate.instant('STOCK.UI.COUNT_CANCEL_FAILED'));
       }
     });
   }
@@ -1250,7 +1252,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.reloadCatalog();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('STOCK.UI.DELETE_FAILED'));
+        this.toast.error(err.error?.detail || this.translate.instant('STOCK.UI.DELETE_FAILED'));
       }
     });
   }
@@ -1338,7 +1340,7 @@ export class StockDashboardComponent implements OnInit, OnDestroy {
         this.loadAllData();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('STOCK.UI.DELETE_FAILED'));
+        this.toast.error(err.error?.detail || this.translate.instant('STOCK.UI.DELETE_FAILED'));
       }
     });
   }

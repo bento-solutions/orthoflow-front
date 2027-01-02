@@ -104,7 +104,7 @@ export function wear(file: Pick<KitFile, 'atLimit' | 'nearLimit'>): 'LIMIT' | 'N
           <thead><tr><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col">{{ 'STER.ENDO.BRAND' | translate }}</th><th scope="col">{{ 'STER.ENDO.SIZE_TAPER' | translate }}</th><th scope="col" class="cell-num">{{ 'STER.ENDO.MAX_USES' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
           <tbody>
             @for (m of models(); track m.id) {
-              <tr [class.opacity-60]="!m.active"><td class="font-semibold">{{ m.name }}</td><td [attr.data-label]="'STER.ENDO.BRAND' | translate">{{ m.brand || '—' }}</td><td [attr.data-label]="'STER.ENDO.SIZE_TAPER' | translate">{{ m.sizeTaper || '—' }}</td><td [attr.data-label]="'STER.ENDO.MAX_USES' | translate" class="cell-num">{{ m.maxUses }}</td>
+              <tr [class.row-off]="!m.active"><td class="font-semibold">{{ m.name }}</td><td [attr.data-label]="'STER.ENDO.BRAND' | translate">{{ m.brand || '—' }}</td><td [attr.data-label]="'STER.ENDO.SIZE_TAPER' | translate">{{ m.sizeTaper || '—' }}</td><td [attr.data-label]="'STER.ENDO.MAX_USES' | translate" class="cell-num">{{ m.maxUses }}</td>
                 <td class="cell-actions"><button type="button" class="btn btn-ghost btn-icon" (click)="editModel(m)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + m.name"><app-icon name="edit" [size]="16" /></button></td></tr>
             } @empty { <tr><td colspan="5" class="py-4 text-center text-ink-500">{{ 'STER.ENDO.NO_MODELS' | translate }}</td></tr> }
           </tbody>

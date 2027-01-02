@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix4, Vector3 } from 'three';
-import { ToothMetrics, fitDistance, layoutFor, rowOrder } from './dentition-layout';
+import { ToothMetrics, fitDistance, layoutFor, rowOrder, PlacedLabel, spreadLabels } from './dentition-layout';
 
 const metrics = (fdi: string): ToothMetrics => {
   const quadrant = Number(fdi.charAt(0));
@@ -194,5 +194,28 @@ describe('the mouth view', () => {
 
   it('is the same on a portrait stage: the mouth is not cut into rows', () => {
     expect(layoutFor('overview', MOUTH, true).poses.get('16')!.position.toArray()).toEqual(layoutFor('overview', MOUTH, false).poses.get('16')!.position.toArray());
+  });
+});
+
+describe('spreadLabels', () => {
+  const overlap = (a: PlacedLabel, b: PlacedLabel, height: number) =>
+    Math.abs(a.x - b.x) < (a.width + b.width) / 2 - 0.5 && Math.abs(a.y - b.y) < height - 0.5;
+
+  it('parts numbers that lie on each other, wide ones too, and keeps them on the stage and near their tooth', () => {
+    const labels: PlacedLabel[] = [[340, 530, 28], [322, 534, 28], [318, 505, 46], [355, 498, 28], [5, 5, 28], [9, 8, 28]]
+      .map(([x, y, width], i) => ({ fdi: String(i), x, y, width, facing: 1 }));
+    const before = labels.map(l => ({ ...l }));
+    spreadLabels(labels, { height: 28, stageWidth: 1000, stageHeight: 560 });
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) expect(overlap(labels[i], labels[j], 28)).toBe(false);
+      expect(labels[i].x).toBeGreaterThanOrEqual(labels[i].width / 2);
+      expect(Math.hypot(labels[i].x - before[i].x, labels[i].y - before[i].y)).toBeLessThan(45);
+    }
+  });
+
+  it('leaves numbers that are clear of each other where they are', () => {
+    const labels: PlacedLabel[] = [{ fdi: '11', x: 100, y: 100, width: 28, facing: 1 }, { fdi: '12', x: 140, y: 100, width: 28, facing: 1 }];
+    spreadLabels(labels, { height: 28, stageWidth: 400, stageHeight: 300 });
+    expect(labels.map(l => [l.x, l.y])).toEqual([[100, 100], [140, 100]]);
   });
 });

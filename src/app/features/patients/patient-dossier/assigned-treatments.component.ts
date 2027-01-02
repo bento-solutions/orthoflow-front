@@ -346,7 +346,7 @@ export class AssignedTreatmentsComponent {
       },
       error: (err: { error?: { detail?: string; message?: string }; message?: string }) => {
         this.busy.set(false);
-        this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('PATIENTS.DOSSIER.UI.ASSIGNMENT_SAVE_FAILED'));
+        this.toast.error(err.error?.detail || this.translate.instant('PATIENTS.DOSSIER.UI.ASSIGNMENT_SAVE_FAILED'));
       },
     });
   }
@@ -355,7 +355,7 @@ export class AssignedTreatmentsComponent {
     if (!treatment.id) return;
     const ok = await this.confirmDialog.confirm(
       this.translate.instant('PATIENTS.DOSSIER.UI.ASSIGNMENT_DELETE_CONFIRM'),
-      { danger: true, confirmLabel: this.translate.instant('COMMON.DELETE') });
+      { danger: true, confirmLabel: this.translate.instant('TOOTH_DETAIL.REMOVE') });
     if (!ok) return;
     this.api.deletePatientTreatment(this.patientId(), treatment.id).subscribe({
       next: () => {

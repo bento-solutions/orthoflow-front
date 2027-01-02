@@ -96,7 +96,7 @@ export interface PatientState {
 
           @if (!compact()) {
             @if (canBook()) {
-              <button type="button" class="btn btn-secondary" (click)="book.emit()">
+              <button type="button" class="btn btn-secondary" (click)="book.emit()" [attr.aria-label]="'PATIENTS.DOSSIER.BOOK' | translate" [title]="'PATIENTS.DOSSIER.BOOK' | translate">
                 <app-icon name="calendar-plus" [size]="16" /><span class="pb-label">{{ 'PATIENTS.DOSSIER.BOOK' | translate }}</span>
               </button>
             }
@@ -227,9 +227,9 @@ export interface PatientState {
     }
     .pb-facts > div { display: flex; flex-direction: column-reverse; gap: .125rem; min-width: 0; padding-inline: 1rem; }
     .pb-facts > div + div { border-inline-start: 1px solid rgb(var(--ink-900) / .1); }
-    .pb-facts dt { font-size: var(--text-xs); font-weight: 500; color: rgb(var(--ink-900) / .7); }
+    .pb-facts dt { font-size: var(--text-xs); font-weight: 500; color: rgb(var(--ink-700)); }
     .pb-facts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; color: var(--text); white-space: nowrap; }
-    .pb-muted { color: rgb(var(--ink-900) / .7); font-weight: 500; }
+    .pb-muted { color: rgb(var(--ink-700)); font-weight: 500; }
     .pb-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--action-text); text-decoration: underline; cursor: pointer; }
     /* What is owed is the ember of the palette; a devis waiting is its butter. */
     .pb-due, .pb-quote { padding: .0625rem .5rem; border-radius: var(--radius-full); color: var(--text); text-decoration: none; }
@@ -238,6 +238,11 @@ export interface PatientState {
 
     /* Narrower: Book keeps its icon; on a phone the actions take their own row. */
     @media (max-width: 1279.98px) { .pb-label { display: none; } }
+    /* The alerts are safety information: where the row is short of room they take one of their own (audit M1). */
+    @media (max-width: 1099.98px) {
+      :host(:not(.is-compact)) .pb-row { flex-wrap: wrap; }
+      :host(:not(.is-compact)) .pb-alerts-inline { order: 3; flex: 1 1 100%; }
+    }
     @media (max-width: 767.98px) {
       .pb { padding: .75rem 1rem; }
       .pb-row { flex-wrap: wrap; }

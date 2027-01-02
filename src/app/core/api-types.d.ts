@@ -1556,6 +1556,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/front-desk/{appointmentId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/help/ask": {
         parameters: {
             query?: never;
@@ -1900,6 +1916,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getBillingSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["totals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8689,6 +8721,18 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "COMPLETED" | "CANCELLED";
         };
+        InvoiceRegisterTotals: {
+            billed?: number;
+            byState?: {
+                [key: string]: number;
+            };
+            collected?: number;
+            /** Format: int64 */
+            count?: number;
+            largestOverdue?: components["schemas"]["OverdueInvoice"][];
+            overdue?: number;
+            pending?: number;
+        };
         InvoiceResponse: {
             amountPaid?: number;
             balanceDue?: number;
@@ -9164,6 +9208,12 @@ export interface components {
             supplierId?: string;
             supplierName?: string;
             unitOfMeasure?: string;
+        };
+        OverdueInvoice: {
+            balanceDue?: number;
+            /** Format: uuid */
+            id?: string;
+            patientName?: string;
         };
         PageInvoiceResponse: {
             content?: components["schemas"]["InvoiceResponse"][];
@@ -10729,6 +10779,11 @@ export interface components {
             pageKey?: string;
             title?: string;
         };
+        SourcePatient: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
         SpeakRequest: {
             language?: string;
             text: string;
@@ -10936,6 +10991,7 @@ export interface components {
             quantityBefore?: number;
             /** Format: uuid */
             sourceId?: string;
+            sourcePatient?: components["schemas"]["SourcePatient"];
             sourceReference?: string;
             /** @enum {string} */
             sourceType?: "DELIVERY_NOTE" | "TREATMENT_INVOICE" | "SALES_ORDER" | "MANUAL_ADJUSTMENT" | "PATIENT_TREATMENT" | "INVENTORY_COUNT";
@@ -14681,6 +14737,28 @@ export interface operations {
             };
         };
     };
+    undo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentResponse"];
+                };
+            };
+        };
+    };
     ask: {
         parameters: {
             query?: never;
@@ -15256,6 +15334,8 @@ export interface operations {
         parameters: {
             query: {
                 patientId?: string;
+                q?: string;
+                state?: "PAID" | "PENDING" | "OVERDUE" | "DRAFT" | "CANCELLED";
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -15315,6 +15395,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BillingSummaryResponse"];
+                };
+            };
+        };
+    };
+    totals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceRegisterTotals"];
                 };
             };
         };

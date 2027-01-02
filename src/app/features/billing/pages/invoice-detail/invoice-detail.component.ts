@@ -28,7 +28,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader.component';
         <header class="page-header">
           <div class="header-content">
             <button type="button" class="back-btn" [attr.aria-label]="'COMMON.BACK' | translate" routerLink="..">
-              <app-icon class="mi" name="arrow_back" size="1em" />
+              <app-icon class="mi rtl:rotate-180" name="arrow_back" size="1em" />
             </button>
             <div class="title-with-status">
               <p class="print-name">{{ 'BILLING.INVOICE_NUMBER' | translate }} <span class="ltr-data">{{ inv.invoiceNumber }}</span></p>
@@ -661,7 +661,7 @@ export class InvoiceDetailComponent implements OnInit {
         },
         error: (err) => {
           console.error('Failed to record payment', err);
-          this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED'));
+          this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED'));
         }
       });
     }

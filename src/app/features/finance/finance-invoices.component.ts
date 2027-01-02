@@ -1,7 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { debounceTime, distinctUntilChanged, skip } from 'rxjs';
+import { ApiErrors } from '../../core/services/api-error.service';
+import { DownloadService } from '../../core/services/download.service';
+import { LanguageService } from '../../core/services/language.service';
+import { issueAndDownloadInvoicePdf } from '../../core/utils/invoice-pdf';
 import { PageLabelService } from '../../core/services/page-label.service';
 import { PhoneScreenService } from '../../core/services/phone-screen.service';
 import { PermissionService } from '../../core/services/permission.service';
@@ -17,24 +23,26 @@ import { FolderTab, FolderTabsComponent } from '../../shared/ui/folder-tabs.comp
 import { IconComponent } from '../../shared/ui/icon.component';
 import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
-import { Invoice, PaymentMethod } from '../billing/models/billing.model';
+import { Invoice, InvoiceMoneyState, PaymentMethod } from '../billing/models/billing.model';
 import { InvoiceService } from '../billing/services/invoice.service';
 import { clinicNow } from '../../core/utils/clinic-clock';
 import { LoaderComponent } from '../../shared/ui/loader.component';
 
 /** How the reference reads an invoice: money in, money still to come, money late. */
 type MoneyState = 'paid' | 'pending' | 'overdue' | 'draft' | 'cancelled';
-type Tab = 'all' | 'paid' | 'pending' | 'overdue';
+type Tab = 'all' | MoneyState;
+const TABS: readonly Tab[] = ['all', 'pending', 'overdue', 'paid', 'draft', 'cancelled'];
 
 const PILL: Record<MoneyState, string> = {
-  paid: 'pill-active',
-  pending: 'pill-pending',
+  paid: 'pill-done',
+  pending: 'pill-attention',
   overdue: 'pill-critical',
   draft: 'pill-idle',
-  cancelled: 'pill-noshow',
+  cancelled: 'pill-cancelled',
 };
 
-/** How many invoices a phone lists at a time, each one being a card there. */
+/** How many invoices are fetched and listed at a time; on a phone each one is a card. */
+export const PAGE = 50;
 export const PHONE_PAGE = 25;
 
 const METHODS: PaymentMethod[] = ['CASH', 'CARD', 'BANK_TRANSFER', 'CHEQUE', 'INSURANCE'];
@@ -45,9 +53,11 @@ const todayIso = () => {
 };
 
 /**
- * Finance as the reference draws it: every invoice in one table with a Paid, Pending or Overdue
- * pill, the collected, pending and overdue money on one bar above it, and the selected invoice's
- * payment beside it. It is the whole of Finance: there are no sub-pages.
+ * The clinic's invoices, all of them on one page: the money billed, collected, still to come and
+ * late, then the list, searched and sorted out by the server, with the selected invoice's payment
+ * beside it. The figures and the counts on the tabs cover every invoice, not the ones listed: they
+ * were once added up from the newest 200 (UX audit C1). It replaced the separate billing list, which
+ * showed the same invoices with other words, other colours and the month's figures only (H3).
  */
 @Component({
   selector: 'app-finance-invoices',
@@ -60,6 +70,7 @@ const todayIso = () => {
     <div class="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22.9375rem]">
       <app-folder-tabs class="min-w-0" [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)">
         <ng-container tabs-end>
+          <a routerLink="/billing/quotes" class="btn btn-secondary btn-sm no-underline"><app-icon name="file-text" [size]="15" /> {{ 'BILLING.QUOTES' | translate }}</a>
           @if (canWrite()) {
             <a routerLink="/billing/invoices/create" class="btn btn-primary btn-sm no-underline"><app-icon name="plus" [size]="15" /> {{ 'FIN.INV.ISSUE' | translate }}</a>
           }
@@ -82,15 +93,15 @@ const todayIso = () => {
           </div>
 
           <div class="mt-5 px-4">
-            <app-card-header icon="file-text" [title]="'BILLING.INVOICES' | translate" [subtitle]="'FIN.INV.LIST_SUB' | translate: { count: rows().length }">
-              <label class="search w-56">
+            <app-card-header icon="file-text" [title]="'BILLING.INVOICES' | translate" [subtitle]="'FIN.INV.LIST_SUB' | translate: { count: total() }">
+              <label class="search w-72 max-w-full">
                 <span class="sr-only">{{ 'COMMON.SEARCH' | translate }}</span>
                 <app-icon name="search" [size]="15" />
-                <input class="input input-sm" type="search" [placeholder]="'BILLING.SEARCH_PLACEHOLDER' | translate" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+                <input class="input input-sm" type="search" [attr.aria-label]="'BILLING.SEARCH_PLACEHOLDER' | translate" [placeholder]="'BILLING.SEARCH_PLACEHOLDER' | translate" [ngModel]="query()" (ngModelChange)="query.set($event)" />
               </label>
             </app-card-header>
           </div>
-          <div class="table-wrap table-plain mt-1" [attr.aria-busy]="invoices.loading()">
+          <div class="table-wrap table-plain mt-1" [attr.aria-busy]="loading()">
             <div class="table-scroll">
               <table class="data-table table-cards">
                 <thead>
@@ -99,12 +110,12 @@ const todayIso = () => {
                     <th scope="col">{{ 'BILLING.INVOICE_NUMBER' | translate }}</th>
                     <th scope="col">{{ 'BILLING.ISSUE_DATE' | translate }}</th>
                     <th scope="col">{{ 'BILLING.DUE' | translate }}</th>
-                    <th scope="col">{{ 'FIN.INV.AMOUNT' | translate }}</th>
+                    <th scope="col" class="cell-num">{{ 'FIN.INV.AMOUNT' | translate }}</th>
                     <th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (r of shown(); track r.inv.id) {
+                  @for (r of rows(); track r.inv.id) {
                     <tr class="row-clickable" [class.is-selected]="selected()?.inv?.id === r.inv.id" [attr.aria-selected]="selected()?.inv?.id === r.inv.id" (click)="openInvoice(r.inv.id)">
                       <td>
                         <span class="block leading-tight">
@@ -116,21 +127,29 @@ const todayIso = () => {
                       <td [attr.data-label]="'BILLING.INVOICE_NUMBER' | translate"><span class="ltr-data">{{ r.inv.invoiceNumber }}</span></td>
                       <td [attr.data-label]="'BILLING.ISSUE_DATE' | translate">@if (r.inv.issueDate) { {{ r.inv.issueDate | appDate }} } @else { — }</td>
                       <td [attr.data-label]="'BILLING.DUE' | translate"><span [class.text-critical-700]="r.state === 'overdue'">@if (r.inv.dueDate) { {{ r.inv.dueDate | appDate }} } @else { — }</span></td>
-                      <td [attr.data-label]="'FIN.INV.AMOUNT' | translate" class="font-semibold">{{ r.inv.total | money }}</td>
+                      <td [attr.data-label]="'FIN.INV.AMOUNT' | translate" class="cell-num">
+                        <span class="block font-semibold">{{ r.inv.total | money }}</span>
+                        @if (r.left > 0 && r.left < (r.inv.total ?? 0)) { <span class="caption block">{{ 'FIN.INV.LEFT' | translate: { amount: money(r.left) } }}</span> }
+                      </td>
                       <td [attr.data-label]="'COMMON.STATUS' | translate"><span class="pill" [class]="'pill ' + pill(r.state)">{{ 'FIN.INV.STATE.' + r.state | translate }}</span></td>
                     </tr>
                   } @empty {
-                    @if (invoices.loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
-                    @else { <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ 'FIN.INV.NONE' | translate }}</td></tr> }
+                    @if (loading()) { <tr><td colspan="6"><app-loader block /></td></tr> }
+                    @else if (failed()) {
+                      <tr><td colspan="6" class="py-10 text-center">
+                        <p role="alert" class="text-ink-700">{{ 'FIN.INV.LOAD_FAILED' | translate }}</p>
+                        <button type="button" class="btn btn-secondary btn-sm mt-3" (click)="reload()">{{ 'COMMON.RETRY' | translate }}</button>
+                      </td></tr>
+                    } @else { <tr><td colspan="6" class="py-10 text-center text-ink-500">{{ 'FIN.INV.NONE' | translate }}</td></tr> }
                   }
                 </tbody>
               </table>
             </div>
           </div>
-          @if (shown().length < rows().length) {
+          @if (rows().length && rows().length < total()) {
             <div class="mt-2 grid justify-items-center gap-2 px-4">
-              <p class="caption" role="status">{{ 'FIN.INV.SHOWN_OF' | translate: { shown: shown().length, count: rows().length } }}</p>
-              <button type="button" class="btn btn-secondary" (click)="showMore()">{{ 'FIN.INV.SHOW_MORE' | translate }}</button>
+              <p class="caption" role="status">{{ 'FIN.INV.SHOWN_OF' | translate: { shown: rows().length, count: total() } }}</p>
+              <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="showMore()">{{ 'FIN.INV.SHOW_MORE' | translate }}</button>
             </div>
           }
         </div>
@@ -171,7 +190,8 @@ const todayIso = () => {
               </select>
               <button type="button" class="btn btn-primary btn-sm" [disabled]="paying()" (click)="markPaid(s.inv)">{{ 'FIN.INV.MARK_PAID' | translate }}</button>
             }
-            <app-assistant-pill [link]="['/billing/invoices', s.inv.id]" [label]="'FIN.INV.OPEN' | translate" />
+            <a class="btn btn-secondary btn-sm no-underline" [routerLink]="['/billing/invoices', s.inv.id]">{{ 'FIN.INV.OPEN' | translate }}</a>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="printing()" (click)="downloadPdf(s.inv)"><app-icon name="download" [size]="15" /> {{ 'BILLING.DOWNLOAD_PDF' | translate }}</button>
           </div>
         </ng-template></app-detail-panel>
       }
@@ -198,8 +218,12 @@ export class FinanceInvoicesComponent {
   private readonly toast = inject(ToastService);
   private readonly pageLabel = inject(PageLabelService);
   private readonly small = inject(PhoneScreenService).small;
+  private readonly downloads = inject(DownloadService);
+  private readonly language = inject(LanguageService);
+  private readonly errors = inject(ApiErrors);
 
-  protected readonly tab = signal<Tab>('all');
+  /** `?state=overdue` opens the list on that tab, for a link from elsewhere. */
+  protected readonly tab = signal<Tab>(TABS.find(t => t === inject(ActivatedRoute, { optional: true })?.snapshot?.queryParamMap?.get('state')) ?? 'all');
   protected readonly query = signal('');
   protected readonly selectedId = signal<string | null>(null);
   /** The sheet a phone opens for the invoice tapped. */
@@ -207,6 +231,15 @@ export class FinanceInvoicesComponent {
   protected readonly method = signal<PaymentMethod>('CASH');
   protected readonly methods = METHODS;
   protected readonly paying = signal(false);
+  protected readonly printing = signal(false);
+
+  /** The invoices fetched so far for this tab and search, and how many there are in all. */
+  private readonly list = signal<Invoice[]>([]);
+  protected readonly total = signal(0);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  /** Each request carries its number: an answer that a newer request has overtaken is dropped. */
+  private asked = 0;
   protected readonly canWrite = computed(() => this.permissions.can('BILLING_WRITE'));
   private readonly langTick = signal(0);
 
@@ -216,7 +249,10 @@ export class FinanceInvoicesComponent {
       sub.unsubscribe();
       this.pageLabel.clear(this);
     });
-    this.invoices.refreshInvoices();
+    this.reload();
+    this.refreshTotals();
+    // Typing asks the server once it pauses; a tab asks at once.
+    toObservable(this.query).pipe(skip(1), debounceTime(250), distinctUntilChanged(), takeUntilDestroyed()).subscribe(() => this.reload());
     // "Finance, 42 600 billed": the muted half of the page title.
     effect(() => {
       this.langTick();
@@ -225,10 +261,10 @@ export class FinanceInvoicesComponent {
     });
   }
 
-  /** Every invoice with how the reference would call it and what it is for. */
-  private readonly all = computed(() => {
+  /** Each invoice listed, with its state in the page's words and what it is for. */
+  protected readonly rows = computed(() => {
     const today = todayIso();
-    return this.invoices.invoices().map(inv => {
+    return this.list().map(inv => {
       const open = (inv.balanceDue ?? 0) > 0;
       const state: MoneyState = inv.status === 'CANCELLED' ? 'cancelled'
         : inv.status === 'DRAFT' ? 'draft'
@@ -237,48 +273,32 @@ export class FinanceInvoicesComponent {
       const lines = inv.lines ?? [];
       const what = lines.length ? (lines[0].label ?? '') + (lines.length > 1 ? ` +${lines.length - 1}` : '') : '—';
       const payments = inv.payments ?? [];
-      return { inv, state, what, method: (payments[payments.length - 1]?.method ?? null) as PaymentMethod | null };
+      const left = state === 'pending' || state === 'overdue' ? inv.balanceDue ?? 0 : 0;
+      return { inv, state, what, left, method: (payments[payments.length - 1]?.method ?? null) as PaymentMethod | null };
     });
   });
 
+  /** Counted by the server over every invoice the clinic has. */
   protected readonly totals = computed(() => {
-    const live = this.all().filter(r => r.state !== 'cancelled' && r.state !== 'draft');
-    const sum = (rows: typeof live, pick: (i: Invoice) => number | undefined) => rows.reduce((a, r) => a + (pick(r.inv) ?? 0), 0);
-    const billed = sum(live, i => i.total);
-    const collected = sum(live, i => i.amountPaid);
-    const overdueRows = live.filter(r => r.state === 'overdue');
+    const t = this.invoices.totals();
+    const billed = t?.billed ?? 0;
     return {
-      billed, collected,
-      pending: sum(live.filter(r => r.state === 'pending'), i => i.balanceDue),
-      overdue: sum(overdueRows, i => i.balanceDue),
-      overdueCount: overdueRows.length,
-      rate: billed ? Math.round((collected / billed) * 100) : 0,
+      billed, collected: t?.collected ?? 0, pending: t?.pending ?? 0, overdue: t?.overdue ?? 0,
+      overdueCount: t?.byState?.['OVERDUE'] ?? 0,
+      rate: billed ? Math.round(((t?.collected ?? 0) / billed) * 100) : 0,
     };
   });
-
-  protected readonly rows = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    return this.all().filter(r =>
-      (this.tab() === 'all' || r.state === this.tab())
-      && (!q || (r.inv.patientName ?? '').toLowerCase().includes(q) || (r.inv.invoiceNumber ?? '').toLowerCase().includes(q)));
-  });
-
-  /** How many a phone lists so far: back to the first ones when the tab or the search changes. */
-  private readonly limit = linkedSignal({ source: () => ({ tab: this.tab(), query: this.query() }), computation: () => PHONE_PAGE });
-  protected readonly shown = computed(() => (this.small() ? this.rows().slice(0, this.limit()) : this.rows()));
 
   protected readonly selected = computed(() => this.rows().find(r => r.inv.id === this.selectedId()) ?? this.rows()[0] ?? null);
 
   protected readonly tabs = computed<FolderTab[]>(() => {
     this.langTick();
-    const n = (state: MoneyState) => this.all().filter(r => r.state === state).length;
-    const t = (key: string) => this.translate.instant(key);
-    return [
-      { value: 'all', label: t('FIN.INV.ALL'), count: this.all().length },
-      { value: 'paid', label: t('FIN.INV.STATE.paid'), count: n('paid') },
-      { value: 'pending', label: t('FIN.INV.STATE.pending'), count: n('pending') },
-      { value: 'overdue', label: t('FIN.INV.STATE.overdue'), count: n('overdue') },
-    ];
+    const t = this.invoices.totals();
+    const counted = (tab: Tab) => tab === 'all' ? t?.count : t?.byState?.[tab.toUpperCase()];
+    return TABS
+      // Drafts and cancelled invoices get a tab only when there are some.
+      .filter(tab => (tab !== 'draft' && tab !== 'cancelled') || tab === this.tab() || !!counted(tab))
+      .map(tab => ({ value: tab, label: this.translate.instant(tab === 'all' ? 'FIN.INV.ALL' : 'FIN.INV.STATES.' + tab), count: counted(tab) ?? '' }));
   });
 
   protected openInvoice(id: string): void {
@@ -286,12 +306,69 @@ export class FinanceInvoicesComponent {
     this.detailOpen.set(true);
   }
 
+  private pageSize(): number {
+    return this.small() ? PHONE_PAGE : PAGE;
+  }
+
+  /** The first page again: another tab, another search, or a payment that moved an invoice. */
+  protected reload(): void {
+    this.fetch(0);
+  }
+
   protected showMore(): void {
-    this.limit.update(n => n + PHONE_PAGE);
+    this.fetch(Math.floor(this.list().length / this.pageSize()));
+  }
+
+  private fetch(page: number): void {
+    const ask = ++this.asked;
+    const tab = this.tab();
+    if (page === 0) this.list.set([]);
+    this.loading.set(true);
+    this.failed.set(false);
+    this.invoices.searchInvoices({ q: this.query(), state: tab === 'all' ? null : tab.toUpperCase() as InvoiceMoneyState, page, size: this.pageSize() }).subscribe({
+      next: answer => {
+        if (ask !== this.asked) return;
+        const known = new Set(page === 0 ? [] : this.list().map(i => i.id));
+        // An invoice issued meanwhile shifts the pages by one: never list the same one twice.
+        this.list.update(list => [...(page === 0 ? [] : list), ...answer.content.filter(i => !known.has(i.id))]);
+        this.total.set(answer.totalElements);
+        this.loading.set(false);
+      },
+      error: () => {
+        if (ask !== this.asked) return;
+        this.loading.set(false);
+        this.failed.set(true);
+      },
+    });
+  }
+
+  private refreshTotals(): void {
+    this.invoices.refreshTotals().subscribe({ error: () => undefined });
   }
 
   protected setTab(value: string): void {
-    if (value === 'all' || value === 'paid' || value === 'pending' || value === 'overdue') this.tab.set(value);
+    const tab = TABS.find(t => t === value);
+    if (!tab || tab === this.tab()) return;
+    this.tab.set(tab);
+    this.reload();
+  }
+
+  /** The PDF handed to the patient. Printing a draft issues it: what leaves the clinic is never a draft. */
+  protected async downloadPdf(invoice: Invoice): Promise<void> {
+    this.printing.set(true);
+    try {
+      const printed = await issueAndDownloadInvoicePdf(id => this.invoices.issueInvoice(id), this.downloads, invoice, this.language.currentLang());
+      if (printed.status !== invoice.status) this.refreshAfterWrite();
+    } catch (error) {
+      this.errors.report(error, 'COMMON.EXPORT_FAILED');
+    } finally {
+      this.printing.set(false);
+    }
+  }
+
+  private refreshAfterWrite(): void {
+    this.reload();
+    this.refreshTotals();
   }
 
   protected pill(state: MoneyState): string {
@@ -316,10 +393,11 @@ export class FinanceInvoicesComponent {
       next: () => {
         this.paying.set(false);
         this.toast.success(this.translate.instant('FIN.INV.PAID_TOAST'));
+        this.refreshAfterWrite();
       },
       error: (err) => {
         this.paying.set(false);
-        this.toast.error(err?.error?.detail || err?.error?.message || 'Could not record the payment.');
+        this.errors.report(err, 'FIN.INV.PAY_FAILED');
       },
     });
   }

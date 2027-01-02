@@ -1,3 +1,4 @@
+import { voiceText } from './voice-text';
 import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService, SignOutReason } from '../services/auth.service';
@@ -863,7 +864,7 @@ export class VoiceOrchestratorService {
     this.transcriptionIssueSignal.set(null);
     this.transcriptionFailures = 0;
     if (this.needsConsent()) {
-      this.reportError('Enable the microphone first.');
+      this.reportError(voiceText('ENABLE_FIRST', 'Enable the microphone first.'));
       return;
     }
 
@@ -872,12 +873,12 @@ export class VoiceOrchestratorService {
     // open (an http:// address, a blocked permission).
     if (this.capture.isSupported() || !this.speech.isSupported()) {
       if (!(await this.capture.start())) {
-        this.reportError(this.capture.lastError() ?? 'Could not open the microphone.');
+        this.reportError(this.capture.lastError() ?? voiceText('OPEN_FAILED', 'Could not open the microphone.'));
         return;
       }
       this.capture.setPaused(false);
     } else if (!this.speech.start(this.context.locale(), true)) {
-      this.reportError(this.speech.lastError() ?? 'Could not start listening.');
+      this.reportError(this.speech.lastError() ?? voiceText('LISTEN_FAILED', 'Could not start listening.'));
       return;
     }
 
@@ -982,7 +983,7 @@ export class VoiceOrchestratorService {
     this.errorSignal.set(null);
     if (this.needsConsent()) return;
     if (!this.speech.start(this.context.locale(), false)) {
-      this.reportError(this.speech.lastError() ?? 'Could not start listening.');
+      this.reportError(this.speech.lastError() ?? voiceText('LISTEN_FAILED', 'Could not start listening.'));
       return;
     }
     this.stateSignal.set('listening');
@@ -1161,7 +1162,7 @@ export class VoiceOrchestratorService {
     if (inSession && !this.sessionService.isActive()) {
       const text = result?.text?.trim();
       if (text && this.wasAddressed(text)) {
-        this.toast.info(`Not added — the examination had already ended: “${text}”`);
+        this.toast.info(voiceText('TOO_LATE', 'Not added, the examination had already ended: “{{text}}”', { text }));
       }
       return;
     }
@@ -1260,7 +1261,7 @@ export class VoiceOrchestratorService {
       this.notify('sttFallback');
       return;
     }
-    this.reportError('Server transcription is switched off and this browser has no recogniser of its own. Type commands instead.');
+    this.reportError(voiceText('NO_RECOGNISER', 'Server transcription is switched off and this browser has no recogniser of its own. Type commands instead.'));
   }
 
   // ── The pipeline ────────────────────────────────────────────────────

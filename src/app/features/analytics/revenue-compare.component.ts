@@ -32,10 +32,10 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
             <div class="flex min-w-0 flex-col rounded-tab px-4 py-3" [class.bg-petrol-900]="$first" [class.text-white]="$first" [class.bg-surface]="!$first" [class.shadow-xs]="!$first">
               <p class="flex items-center justify-between gap-2 text-xs">
                 <span class="truncate font-semibold">{{ 'ANA.COMPARE.' + m.key | translate }}</span>
-                <span class="shrink-0 opacity-60">{{ m.label }}@if ($first) { · {{ 'ANA.COMPARE.TO_DATE' | translate }} }</span>
+                <span class="shrink-0" [class.text-ink-500]="!$first">{{ m.label }}@if ($first) { · {{ 'ANA.COMPARE.TO_DATE' | translate }} }</span>
               </p>
               <p class="mt-3 truncate text-[2rem] leading-none tracking-[-0.03em]">{{ m.production | money }}</p>
-              <p class="mt-1.5 truncate text-xs opacity-60">{{ 'ANA.COMPARE.COLLECTED' | translate: { amount: (m.collections | money) } }}</p>
+              <p class="mt-1.5 truncate text-xs" [class.text-ink-500]="!$first">{{ 'ANA.COMPARE.COLLECTED' | translate: { amount: (m.collections | money) } }}</p>
               <div class="mt-3 h-1.5 overflow-hidden rounded-full" [class.bg-white/20]="$first" [class.bg-ink-900/10]="!$first">
                 <div class="h-full rounded-full" [class.bg-periwinkle]="$first" [class.bg-petrol-900]="!$first" [style.width.%]="share(m)"></div>
               </div>

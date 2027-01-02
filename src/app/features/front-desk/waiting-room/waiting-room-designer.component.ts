@@ -707,7 +707,7 @@ export class WaitingRoomDesignerComponent {
     if (e?.status !== 409) {
       return '';
     }
-    return e.error?.message || e.error?.detail || '';
+    return e.error?.detail || '';
   }
 
   // ── Seating people ──

@@ -17,6 +17,7 @@ import { CardHeaderComponent } from '../../shared/ui/card-header.component';
 import { DirectoryKpis, PatientDirectoryApi } from '../patients/patient-directory-api.service';
 import { clinicNow } from '../../core/utils/clinic-clock';
 import { LoaderComponent } from '../../shared/ui/loader.component';
+import { RevenueCompareComponent } from './revenue-compare.component';
 
 type Range = 'today' | 'week' | 'month';
 
@@ -35,6 +36,18 @@ export const ANALYTICS_TARGETS = {
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** The clinic's day runs from nine to seven on the production chart; the plan is spread over the same hours. */
+const DAY_START = 9;
+const DAY_END = 19;
+
+/** How much of the period is behind us, from 0 to 1. */
+export function elapsedShare(range: Range, now: Date): number {
+  const today = Math.min(1, Math.max(0, (now.getHours() + now.getMinutes() / 60 - DAY_START) / (DAY_END - DAY_START)));
+  if (range === 'today') return today;
+  if (range === 'week') return Math.min(1, ((now.getDay() + 6) % 7 + today) / 6);
+  return (now.getDate() - 1 + today) / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+}
+
 /** A rate against its target: how far over or under, in points. */
 export function versusTarget(value: number, target: number): { gap: number; under: boolean } {
   return { gap: Math.abs(value - target), under: value < target };
@@ -43,12 +56,13 @@ export function versusTarget(value: number, target: number): { gap: number; unde
 /**
  * The top of Analytics: production against the plan, chair utilization and the clinical KPIs over
  * today, this week or this month. Every figure comes from the server for the chosen period; only
- * the targets are benchmarks (see ANALYTICS_TARGETS). The reports' tabs follow underneath.
+ * the targets are benchmarks (see ANALYTICS_TARGETS). A period that is not over is measured against what was
+ * due by now, never against its whole target, and a rate nothing was measured for is a dash, not a red 0.
  */
 @Component({
   selector: 'app-analytics-overview',
   standalone: true,
-  imports: [LoaderComponent, TranslateModule, CardHeaderComponent, LollipopChartComponent, RadarChartComponent, BarcodeStripComponent],
+  imports: [LoaderComponent, TranslateModule, CardHeaderComponent, LollipopChartComponent, RadarChartComponent, BarcodeStripComponent, RevenueCompareComponent],
   template: `
     <!-- The period switch, at the end of the page's title row. -->
     <ng-template #rangeCtl>
@@ -83,10 +97,10 @@ export function versusTarget(value: number, target: number): { gap: number; unde
                     <dt class="caption mt-0.5">{{ 'ANA.OVERVIEW.PRODUCED' | translate }}</dt>
                   </div>
                 }
-                @if (stillToPlan(); as left) {
+                @if (dueByNow(); as due) {
                   <div class="mt-4">
-                    <dd class="figure text-critical-700">{{ wholeMoney(left) }}</dd>
-                    <dt class="caption mt-0.5">{{ 'ANA.OVERVIEW.STILL_TO_PLAN' | translate }}</dt>
+                    <dd class="figure" [class.text-critical-700]="behind()">{{ wholeMoney(due) }}</dd>
+                    <dt class="caption mt-0.5">{{ 'ANA.OVERVIEW.DUE_BY_NOW' | translate }}</dt>
                   </div>
                 }
                 @if (bestBucket(); as best) {
@@ -117,7 +131,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
             <div class="mt-4 flex items-start justify-between gap-4">
               <div>
                 <p class="hero-figure">{{ u.utilizationPercent ?? 0 }}%</p>
-                <p class="caption mt-1">{{ 'ANA.OVERVIEW.AVG_OCCUPANCY' | translate }} · {{ signed((u.utilizationPercent ?? 0) - targets.chairUtilization) }}% {{ 'ANA.OVERVIEW.VS_TARGET' | translate }}</p>
+                <p class="caption mt-1">{{ 'ANA.OVERVIEW.AVG_OCCUPANCY' | translate }} · {{ 'ANA.OVERVIEW.VS_TARGET' | translate: { n: signed((u.utilizationPercent ?? 0) - targets.chairUtilization) } }}</p>
               </div>
               @if (chairs().length) {
                 <div class="text-end">
@@ -165,9 +179,9 @@ export function versusTarget(value: number, target: number): { gap: number; unde
               @for (k of kpiRows(); track k.key) {
                 <li class="kpi-row">
                   <span class="truncate text-sm font-medium">{{ k.key | translate }}</span>
-                  <app-barcode-strip class="h-6" [value]="k.value / 100" [riskFrom]="k.under ? 0 : null" [ticks]="64" />
+                  <app-barcode-strip class="h-6" [value]="(k.value ?? 0) / 100" [riskFrom]="k.under ? 0 : null" [ticks]="64" />
                   <span class="whitespace-nowrap text-end text-xs text-ink-500">
-                    <span class="font-semibold" [class.text-critical-700]="k.under" [class.text-ink-900]="!k.under">{{ k.value }}%</span>
+                    <span class="font-semibold" [class.text-critical-700]="k.under" [class.text-ink-900]="!k.under">{{ k.value === null ? '—' : k.value + '%' }}</span>
                     · {{ 'ANA.OVERVIEW.TARGET' | translate: { n: k.target } }}
                   </span>
                 </li>
@@ -180,6 +194,7 @@ export function versusTarget(value: number, target: number): { gap: number; unde
         </section>
       }
     </div>
+    @if (showProduction()) { <app-revenue-compare class="mt-3" /> }
   `,
   styles: [`
     :host { display: block; }
@@ -205,7 +220,8 @@ export class AnalyticsOverviewComponent {
   private readonly rangeCtl = viewChild<TemplateRef<unknown>>('rangeCtl');
 
   readonly targets = ANALYTICS_TARGETS;
-  readonly range = signal<Range>('today');
+  /** The month first: at nine in the morning a day has nothing to report yet. */
+  readonly range = signal<Range>('month');
   readonly ranges = [
     { value: 'today', key: 'DASH.RANGE_TODAY', accent: 'ANA.OVERVIEW.TODAY' },
     { value: 'week', key: 'DASH.RANGE_WEEK', accent: 'ANA.OVERVIEW.THIS_WEEK' },
@@ -285,7 +301,8 @@ export class AnalyticsOverviewComponent {
     if (this.showChairs()) {
       this.chairsReady.set(false);
       work.push(Promise.allSettled([
-        this.analyticsApi.chairUtilization(isoDay(from), isoDay(to)).then(keep((v) => this.chairLoad.set(v)), () => this.chairLoad.set(null)),
+        // Up to today: the days still to come are not booked yet, and would count as empty chairs.
+        this.analyticsApi.chairUtilization(isoDay(from), isoDay(now)).then(keep((v) => this.chairLoad.set(v)), () => this.chairLoad.set(null)),
         this.analyticsApi.clinicalKpis(isoDay(from), isoDay(to)).then(keep((v) => this.clinical.set(v)), () => this.clinical.set(null)),
         this.patientKpis() ? Promise.resolve() : this.directory.kpis().then((k) => this.patientKpis.set(k), () => undefined),
       ]).then(() => { if (this.range() === range) this.chairsReady.set(true); }));
@@ -376,12 +393,14 @@ export class AnalyticsOverviewComponent {
     return plan ? `${this.rangeLabel()} · ${this.t('DASH.OF_GOAL', { actual, target: this.wholeMoney(plan) })}` : `${this.rangeLabel()} · ${actual}`;
   });
 
-  /** What is left to produce to reach the plan; nothing once it is reached. */
-  readonly stillToPlan = computed(() => {
+  /** The part of the plan due by now: the plan spread evenly over the period, up to this hour. */
+  readonly dueByNow = computed(() => {
     const plan = this.productionPlan();
-    const left = plan ? plan - (this.finance()?.production ?? 0) : 0;
-    return left > 0 ? left : null;
+    return plan ? plan * elapsedShare(this.range(), this.clock()) : null;
   });
+
+  /** More than a tenth under what was due by now. */
+  readonly behind = computed(() => (this.finance()?.production ?? 0) < (this.dueByNow() ?? 0) * 0.9);
 
   readonly productionTrend = computed(() => {
     const before = this.previousProduction();
@@ -403,7 +422,7 @@ export class AnalyticsOverviewComponent {
       const [y, m, d] = date.split('-').map(Number);
       return { at: new Date(y, m - 1, d, time ? Number(time.slice(0, 2)) : 0), production: p.production ?? 0 };
     });
-    return s.bucket === 'HOUR' ? points.filter((p) => (p.at.getHours() >= 9 && p.at.getHours() < 19) || p.production > 0) : points;
+    return s.bucket === 'HOUR' ? points.filter((p) => (p.at.getHours() >= DAY_START && p.at.getHours() < DAY_END) || p.production > 0) : points;
   });
 
   private bucketLabel(at: Date): string {
@@ -462,15 +481,15 @@ export class AnalyticsOverviewComponent {
     const c = this.clinical();
     const k = this.patientKpis();
     const active = k?.active ?? 0;
-    const followed = active > 0 ? Math.round(((active - (k?.activeWithoutUpcoming ?? 0)) / active) * 100) : 0;
-    const rows = [
-      { key: 'DASH.KPI_ACCEPTED', value: c?.acceptancePercent ?? 0, target: ANALYTICS_TARGETS.acceptance },
-      { key: 'DASH.KPI_CONFIRMED', value: c?.confirmationPercent ?? 0, target: ANALYTICS_TARGETS.confirmation },
-      { key: 'DASH.KPI_ATTENDED', value: c?.attendancePercent ?? 0, target: ANALYTICS_TARGETS.attendance },
-      { key: 'DASH.KPI_COMPLETED', value: c?.completionPercent ?? 0, target: ANALYTICS_TARGETS.completion },
+    const followed = active > 0 ? Math.round(((active - (k?.activeWithoutUpcoming ?? 0)) / active) * 100) : null;
+    const rows: { key: string; value: number | null; target: number }[] = [
+      { key: 'DASH.KPI_ACCEPTED', value: c?.acceptancePercent ?? null, target: ANALYTICS_TARGETS.acceptance },
+      { key: 'DASH.KPI_CONFIRMED', value: c?.confirmationPercent ?? null, target: ANALYTICS_TARGETS.confirmation },
+      { key: 'DASH.KPI_ATTENDED', value: c?.attendancePercent ?? null, target: ANALYTICS_TARGETS.attendance },
+      { key: 'DASH.KPI_COMPLETED', value: c?.completionPercent ?? null, target: ANALYTICS_TARGETS.completion },
       { key: 'DASH.KPI_FOLLOWED', value: followed, target: ANALYTICS_TARGETS.followed },
     ];
-    return rows.map((r) => ({ ...r, under: r.value < r.target }));
+    return rows.map((r) => ({ ...r, under: r.value !== null && r.value < r.target }));
   });
 
   readonly radarAxes = computed<RadarAxis[]>(() => this.kpiRows().map((r) => ({ label: this.t(r.key), value: r.value, target: r.target })));

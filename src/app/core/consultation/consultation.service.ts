@@ -1925,7 +1925,7 @@ export class ConsultationService {
 
   private describe(error: unknown, fallbackKey: string): string {
     const http = error as HttpErrorResponse | null;
-    const detail = http?.error?.detail ?? http?.error?.message;
+    const detail = http?.error?.detail;
     if (typeof detail === 'string' && detail && http?.status && http.status < 500) return detail;
     return this.translate.instant(fallbackKey);
   }

@@ -45,11 +45,10 @@ export function registerAppCommands(registry: CommandRegistryService, router: Ro
     nav('nav.sterilization.endo', 'CMD.STER_ENDO', '/sterilization/endo', 'vaccines', ['endo files', 'limes', 'endodontie', 'مبارد'], ['STERILIZATION_MANAGE']),
 
     // ── Money ──────────────────────────────────────────────────────────
-    nav('nav.billing', 'CMD.BILLING', '/billing/invoices', 'payments', ['invoices', 'invoicing', 'factures', 'facturation', 'الفواتير'], ['BILLING_READ']),
     action('nav.billing.create', 'CMD.INVOICE_NEW', '/billing/invoices/create', 'receipt_long', ['create invoice', 'bill patient', 'nouvelle facture', 'facturer', 'فاتورة جديدة'], ['BILLING_WRITE']),
     nav('nav.quotes', 'BILLING.QUOTES', '/billing/quotes', 'receipt_long', ['quotes', 'estimates', 'devis', 'عروض الأسعار', 'الدوفي'], ['BILLING_READ']),
     nav('nav.insurance-forms', 'INSURANCE.PAGE_TITLE', '/insurance-forms', 'description', ['care forms', 'insurance', 'feuilles de soins', 'mutuelle', 'cnss', 'cnops', 'أوراق العلاج', 'التأمين'], ['BILLING_READ']),
-    nav('nav.finance', 'CMD.FINANCE', '/finance', 'account_balance_wallet', ['finance', 'money', 'invoices', 'unpaid', 'overdue', 'finances', 'argent', 'impayés', 'المالية'], ['BILLING_READ']),
+    nav('nav.finance', 'CMD.FINANCE', '/finance', 'account_balance_wallet', ['finance', 'money', 'invoices', 'invoicing', 'factures', 'facturation', 'الفواتير', 'unpaid', 'overdue', 'finances', 'argent', 'impayés', 'المالية'], ['BILLING_READ']),
     nav('nav.retrocessions', 'CMD.RETROCESSIONS', '/retrocessions', 'percent', ['doctor pay', 'rétrocessions', 'paie des praticiens', 'الاستردادات'], ['RETROCESSION_VIEW']),
     nav('nav.analytics', 'CMD.ANALYTICS', '/analytics', 'insights', ['reports', 'statistics', 'analytique', 'statistiques', 'rapports', 'التحليلات'], ['ANALYTICS_VIEW', 'FINANCE_VIEW']),
     nav('nav.analytics.income', 'CMD.INCOME_STATEMENT', '/analytics/income', 'balance', ['cpc', 'income statement', 'compte de résultat', 'حساب النتائج'], ['FINANCE_VIEW']),

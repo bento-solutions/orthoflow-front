@@ -1,3 +1,4 @@
+import { ToastService } from '../../core/services/toast.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -96,7 +97,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
         @if (canManage()) {
           <button type="button" class="btn btn-secondary btn-sm" (click)="openWalkIn()"><app-icon name="user-plus" [size]="15" /> {{ 'FD.WALK_IN' | translate }}</button>
         }
-        <a routerLink="/schedule" class="btn btn-primary btn-sm no-underline"><app-icon name="plus" [size]="15" /> {{ 'FD.NEW_BOOKING' | translate }}</a>
+        <a routerLink="/schedule" [queryParams]="{ new: 1 }" class="btn btn-primary btn-sm no-underline"><app-icon name="plus" [size]="15" /> {{ 'FD.NEW_BOOKING' | translate }}</a>
       </ng-container>
 
     <!-- The day as the reference front desk draws it: five columns, a chip per visit, one action under it. -->
@@ -114,12 +115,12 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of expected(); track a.id) {
                 <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" />
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" [clickable]="canOpen(a.patientId)" (pick)="openFile(a.patientId)" />
                   <div class="flow-foot">
-                    <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span>
-                    @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="checkIn(a)">{{ 'FD.CHECK_IN_ACTION' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
+                    <span class="caption">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span>
+                    @if (canManage()) { <button type="button" class="btn btn-sm" [class.btn-primary]="$first" [class.btn-secondary]="!$first" (click)="checkIn(a)">{{ 'FD.CHECK_IN_ACTION' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
                   </div>
-                  @if (a.replyStatus) { <p class="caption truncate ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
+                  @if (a.replyStatus) { <p class="caption ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
                 </li>
               } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
             </ul>
@@ -130,20 +131,20 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (w of b.waiting; track w.appointmentId) {
                 <li>
-                  <app-visit-chip state="lobby" [name]="w.patientName ?? ''" [detail]="w.typeName ?? ''" />
+                  <app-visit-chip state="lobby" [name]="w.patientName ?? ''" [detail]="w.typeName ?? ''" [clickable]="canOpen(w.patientId)" (pick)="openFile(w.patientId)" />
                   <div class="flow-foot">
-                    <span class="caption truncate" [class.text-critical-700]="tone(w) !== 'ok'">
+                    <span class="caption" [class.text-critical-700]="tone(w) !== 'ok'">
                       @if (!w.walkIn) { {{ w.scheduledFor | appDate:'time' }} · } {{ w.waitMinutes }} min
                     </span>
                     @if (canManage()) {
-                      <button type="button" class="btn btn-primary btn-xs" [disabled]="!freeChairs().length" (click)="seatClick(w)"
+                      <button type="button" class="btn btn-sm" [class.btn-primary]="$first" [class.btn-secondary]="!$first" [disabled]="!freeChairs().length" (click)="seatClick(w)"
                               [attr.aria-expanded]="seatPick() === w.appointmentId">{{ 'FD.SEAT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button>
                     }
                   </div>
                   @if (seatPick() === w.appointmentId) {
                     <div class="mt-1.5 flex flex-wrap gap-1 ps-1" role="group" [attr.aria-label]="'FD.CHAIR' | translate">
                       @for (c of freeChairs(); track c.chairId) {
-                        <button type="button" class="btn btn-secondary btn-xs" (click)="seatIn(w, c.chairId)">{{ c.name }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="seatIn(w, c.chairId)">{{ c.name }}</button>
                       }
                     </div>
                   }
@@ -157,10 +158,10 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (c of inChair(); track c.chairId) {
                 <li>
-                  <app-visit-chip state="chair" [name]="c.patientName ?? ''" [detail]="c.practitionerName ?? ''" />
+                  <app-visit-chip state="chair" [name]="c.patientName ?? ''" [detail]="c.practitionerName ?? ''" [clickable]="canOpen(inChairPatient(c))" (pick)="openFile(inChairPatient(c))" />
                   <div class="flow-foot">
-                    <span class="caption truncate">{{ c.name }} · {{ c.minutes }} min</span>
-                    @if (canManage()) { <button type="button" class="btn btn-primary btn-xs" (click)="finish(c)">{{ 'FD.FINISH' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
+                    <span class="caption">{{ c.name }} · {{ c.minutes }} min</span>
+                    @if (canManage()) { <button type="button" class="btn btn-sm" [class.btn-primary]="$first" [class.btn-secondary]="!$first" (click)="finish(c)">{{ 'FD.FINISH' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></button> }
                   </div>
                 </li>
               } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
@@ -172,10 +173,10 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of checkout(); track a.id) {
                 <li>
-                  <app-visit-chip state="checkout" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" />
+                  <app-visit-chip state="checkout" [name]="a.patientName ?? ''" [detail]="config.labelOf(a)" [clickable]="canOpen(a.patientId)" (pick)="openFile(a.patientId)" />
                   <div class="flow-foot">
-                    <span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ owed(a) | money }}</span>
-                    <a class="btn btn-primary btn-xs no-underline" [routerLink]="['/patients', a.patientId]" [queryParams]="{ tab: 'billing' }">{{ 'FD.TAKE_PAYMENT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></a>
+                    <span class="caption">{{ a.dateTime | appDate:'time' }} · <span class="whitespace-nowrap font-semibold text-ink-900">{{ owed(a) | money }}</span></span>
+                    <a class="btn btn-sm no-underline" [class.btn-primary]="$first" [class.btn-secondary]="!$first" [routerLink]="['/patients', a.patientId]" [queryParams]="{ tab: 'billing' }">{{ 'FD.TAKE_PAYMENT' | translate }} <app-icon name="arrow-right" [size]="10" class="rtl:rotate-180" /></a>
                   </div>
                 </li>
               } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
@@ -187,8 +188,8 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
             <ul class="space-y-2.5">
               @for (a of done(); track a.id) {
                 <li>
-                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.status === 'NO_SHOW' ? ('VISIT.NO_SHOW' | translate) : config.labelOf(a)" />
-                  <div class="flow-foot"><span class="caption truncate">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span></div>
+                  <app-visit-chip [state]="stateOf(a.status)" [name]="a.patientName ?? ''" [detail]="a.status === 'NO_SHOW' ? ('VISIT.NO_SHOW' | translate) : config.labelOf(a)" [clickable]="canOpen(a.patientId)" (pick)="openFile(a.patientId)" />
+                  <div class="flow-foot"><span class="caption">{{ a.dateTime | appDate:'time' }} · {{ a.practitionerName || '—' }}</span></div>
                 </li>
               } @empty { <li class="flow-empty">{{ 'FD.NO_ONE_HERE' | translate }}</li> }
             </ul>
@@ -243,16 +244,16 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                   </div>
                   @if (canManage()) {
                     <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                      <button type="button" class="btn btn-secondary btn-xs" (click)="assignSeat(w)">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="assignSeat(w)">
                         {{ (w.seatId ? 'FD.WR.MOVE_SEAT' : 'FD.WR.GIVE_SEAT') | translate }}
                       </button>
-                      <button type="button" class="btn btn-secondary btn-icon btn-icon-xs" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="('FD.MOVE_UP' | translate) + ' ' + w.patientName"><app-icon name="chevron-up" [size]="13" /></button>
-                      <button type="button" class="btn btn-secondary btn-icon btn-icon-xs" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="('FD.MOVE_DOWN' | translate) + ' ' + w.patientName"><app-icon name="chevron-down" [size]="13" /></button>
-                      <select class="select select-xs w-36" [ngModel]="chairChoice()[w.appointmentId] ?? ''" (ngModelChange)="chooseChair(w.appointmentId, $event)" [attr.aria-label]="('FD.CHAIR' | translate) + ' — ' + w.patientName">
+                      <button type="button" class="btn btn-secondary btn-icon btn-sm-icon" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="('FD.MOVE_UP' | translate) + ' ' + w.patientName"><app-icon name="chevron-up" [size]="13" /></button>
+                      <button type="button" class="btn btn-secondary btn-icon btn-sm-icon" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="('FD.MOVE_DOWN' | translate) + ' ' + w.patientName"><app-icon name="chevron-down" [size]="13" /></button>
+                      <select class="select w-40" [ngModel]="chairChoice()[w.appointmentId] ?? ''" (ngModelChange)="chooseChair(w.appointmentId, $event)" [attr.aria-label]="('FD.CHAIR' | translate) + ' — ' + w.patientName">
                         <option value="">{{ 'FD.CHOOSE_CHAIR' | translate }}</option>
                         @for (c of freeChairs(); track c.chairId) { <option [value]="c.chairId">{{ c.name }}</option> }
                       </select>
-                      <button type="button" class="btn btn-primary btn-xs" [disabled]="!chairChoice()[w.appointmentId]" (click)="seat(w)">{{ 'FD.SEAT' | translate }}</button>
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="!chairChoice()[w.appointmentId]" (click)="seat(w)">{{ 'FD.SEAT' | translate }}</button>
                     </div>
                   }
                 </li>
@@ -272,8 +273,8 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                     <p class="caption mt-1 truncate ps-1">{{ c.practitionerName || '—' }} · {{ c.minutes }} min</p>
                     @if (canManage()) {
                       <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                        <button type="button" class="btn btn-secondary btn-xs" (click)="backToWaiting(c)">{{ 'FD.BACK_TO_WAITING' | translate }}</button>
-                        <button type="button" class="btn btn-primary btn-xs" (click)="finish(c)">{{ 'FD.FINISH' | translate }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="backToWaiting(c)">{{ 'FD.BACK_TO_WAITING' | translate }}</button>
+                        <button type="button" class="btn btn-primary btn-sm" (click)="finish(c)">{{ 'FD.FINISH' | translate }}</button>
                       </div>
                     }
                   } @else {
@@ -330,17 +331,17 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                   <div class="flex items-center gap-2.5">
                     <app-avatar [name]="a.patientName ?? ''" />
                     <span class="min-w-0 flex-1 leading-tight">
-                      <span class="block truncate text-sm font-semibold">{{ a.patientName }}</span>
+                      @if (canOpen(a.patientId)) { <a class="name-link block truncate text-sm font-semibold" [routerLink]="['/patients', a.patientId]">{{ a.patientName }}</a> } @else { <span class="block truncate text-sm font-semibold">{{ a.patientName }}</span> }
                       <span class="caption block truncate">{{ a.dateTime | appDate:'time' }} · {{ config.labelOf(a) }} · {{ a.practitionerName || '—' }}</span>
                     </span>
                   </div>
                   @if (a.replyStatus) { <p class="caption mt-1.5 ps-1">{{ 'SCHEDULE.REPLY.' + a.replyStatus | translate }}</p> }
                   <div class="mt-2.5 flex flex-wrap gap-2">
                     @if (canConfirm()) {
-                      <button type="button" class="btn btn-primary btn-xs" (click)="confirmVisit(a)"><app-icon name="phone" [size]="10" /> {{ 'FD.MARK_CONFIRMED' | translate }}</button>
+                      <button type="button" class="btn btn-sm" [class.btn-primary]="$first" [class.btn-secondary]="!$first" (click)="confirmVisit(a)"><app-icon name="phone" [size]="10" /> {{ 'FD.MARK_CONFIRMED' | translate }}</button>
                     }
                     @if (a.patientPhone) {
-                      <a class="btn btn-secondary btn-xs ltr-data" [href]="'tel:' + a.patientPhone">{{ a.patientPhone }}</a>
+                      <a class="btn btn-secondary btn-sm ltr-data" [href]="'tel:' + a.patientPhone">{{ a.patientPhone }}</a>
                     }
                   </div>
                 </li>
@@ -359,14 +360,14 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
                 <li class="flex items-center gap-2.5 rounded-full bg-surface py-1.5 pe-2 ps-1.5 shadow-xs">
                   <app-avatar [name]="w.patientName ?? ''" />
                   <span class="min-w-0 flex-1 leading-tight">
-                    <span class="block truncate text-sm font-semibold">{{ w.patientName }}</span>
+                    @if (canOpen(w.patientId)) { <a class="name-link block truncate text-sm font-semibold" [routerLink]="['/patients', w.patientId]">{{ w.patientName }}</a> } @else { <span class="block truncate text-sm font-semibold">{{ w.patientName }}</span> }
                     <span class="caption block truncate">{{ w.typeName }} · {{ w.durationMinutes || 30 }} min</span>
                   </span>
                   @if (canManage()) {
                     @if (slotFor(w); as slot) {
-                      <button type="button" class="btn btn-primary btn-xs" (click)="fillSlot(w)">{{ 'FD.FILL' | translate: { time: slot.label } }}</button>
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="fillSlot(w)">{{ 'FD.FILL' | translate: { time: slot.label } }}</button>
                     } @else {
-                      <button type="button" class="btn btn-primary btn-xs" disabled>{{ 'FD.NO_SLOT' | translate }}</button>
+                      <span class="caption shrink-0">{{ 'FD.NO_SLOT' | translate }}</span>
                     }
                   }
                 </li>
@@ -414,13 +415,15 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
     `
       .flow-col { min-height: 12rem; padding: 0.625rem; border-radius: var(--radius-tab); background: rgb(var(--ink-900) / 0.035); }
       .flow-head { display: flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.25rem 0.625rem; font-size: var(--text-sm); font-weight: 600; }
-      .flow-count { font-size: var(--text-xs); font-weight: 400; color: rgb(var(--ink-900) / 0.45); }
-      .flow-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.25rem; padding-inline-start: 0.25rem; min-height: 1.5rem; }
-      .flow-empty { padding-inline: 0.25rem; font-size: var(--text-xs); color: rgb(var(--ink-900) / 0.4); }
+      .flow-count { font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
+      .flow-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem; margin-top: 0.25rem; padding-inline-start: 0.25rem; min-height: 2rem; }
+      .name-link { color: inherit; text-decoration: none; }
+      .name-link:hover, .name-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+      .flow-empty { padding-inline: 0.25rem; font-size: var(--text-xs); color: var(--text-muted); }
       @media (min-width: 1024px) { .flow-col { min-height: 29.375rem; } }
       @media (min-width: 1280px) { .with-side { grid-template-columns: minmax(0, 1fr) 22.9375rem; } }
-      .unconfirmed { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
-      .btn-sm-icon { width: 1.875rem; height: 1.875rem; min-height: 1.875rem; }
+      .unconfirmed { box-shadow: inset 0 0 0 1.5px var(--status-attention); }
+      .btn-sm-icon { width: 2rem; height: 2rem; min-height: 2rem; }
       .is-highlighted { outline: 2px solid rgb(var(--periwinkle)); outline-offset: 3px; }
       .gender-dot {
         display: inline-block;
@@ -443,6 +446,7 @@ export function waitTone(minutes: number): 'ok' | 'warn' | 'critical' {
 export class FrontDeskComponent {
   private readonly api = inject(FrontDeskApi);
   private readonly errors = inject(ApiErrors);
+  private readonly toast = inject(ToastService);
   private readonly permissions = inject(PermissionService);
   protected readonly live = inject(LiveEventsService);
   protected readonly config = inject(AgendaConfigService);
@@ -712,7 +716,7 @@ export class FrontDeskComponent {
 
   protected seatIn(w: WaitingCard, chairId: string): Promise<void> {
     this.seatPick.set(null);
-    return this.act(() => this.api.seat(w.appointmentId, chairId));
+    return this.step(w.appointmentId, 'FD.DONE.SEATED', w.patientName, () => this.api.seat(w.appointmentId, chairId));
   }
 
   protected readonly walkInValid = computed(() => !!this.walkInPatient() || (this.walkIn.value().firstName.trim() !== '' && this.walkIn.value().lastName.trim() !== ''));
@@ -759,6 +763,32 @@ export class FrontDeskComponent {
     ]);
   }
 
+  /** The chair board names the visit, not the patient's file: today's list has it. */
+  protected inChairPatient(c: ChairBoard): string | undefined {
+    return this.today.data().find(a => a.id === c.appointmentId)?.patientId;
+  }
+
+  protected canOpen(patientId: string | null | undefined): boolean {
+    return !!patientId && this.permissions.can('PATIENT_READ');
+  }
+
+  protected openFile(patientId: string | null | undefined): void {
+    if (patientId) void this.router.navigate(['/patients', patientId]);
+  }
+
+  /**
+   * A step of a visit, which takes effect at once: what was done is said, with a way back for a few
+   * seconds (UX audit H7). The server puts the visit back with the times it had.
+   */
+  private step(id: string | null | undefined, messageKey: string, patient: string | null | undefined, action: () => Promise<unknown>): Promise<void> {
+    return this.act(async () => {
+      await action();
+      if (!id) return;
+      this.toast.undoable(this.translate.instant(messageKey, { patient: patient ?? '' }), this.translate.instant('COMMON.UNDO'),
+        () => void this.act(() => this.api.undo(id)));
+    });
+  }
+
   private async act(action: () => Promise<unknown>): Promise<void> {
     try {
       await action();
@@ -773,18 +803,18 @@ export class FrontDeskComponent {
   }
 
   protected seat(w: WaitingCard): Promise<void> {
-    return this.act(async () => {
+    return this.step(w.appointmentId, 'FD.DONE.SEATED', w.patientName, async () => {
       await this.api.seat(w.appointmentId, this.chairChoice()[w.appointmentId]);
       this.chairChoice.update(c => ({ ...c, [w.appointmentId]: '' }));
     });
   }
 
   protected checkIn(a: Appointment): Promise<void> {
-    return this.act(() => this.api.checkIn(a.id));
+    return this.step(a.id, 'FD.DONE.ARRIVED', a.patientName, () => this.api.checkIn(a.id));
   }
 
   protected finish(c: ChairBoard): Promise<void> {
-    return this.act(() => this.api.finish(c.appointmentId));
+    return this.step(c.appointmentId, 'FD.DONE.FINISHED', c.patientName, () => this.api.finish(c.appointmentId));
   }
 
   protected backToWaiting(c: ChairBoard): Promise<void> {

@@ -69,7 +69,8 @@ import { TranslateModule } from '@ngx-translate/core';
       :host-context(.is-compact) .cm-trigger { min-width: 2.75rem; min-height: 2.75rem; }
     }
     .cm-trigger:disabled { opacity: .7; }
-    .cm-trigger.is-off { opacity: .6; }
+    /* Quiet but readable: it still answers a press, with the reason it is off. */
+    .cm-trigger.is-off { border-color: transparent; background: rgb(var(--ink-200)); color: rgb(var(--ink-700)); }
     .cm-group:has(.cm-more) .cm-trigger { border-start-end-radius: 0; border-end-end-radius: 0; }
     .cm-more {
       padding-inline: .5rem; border-start-start-radius: 0; border-end-start-radius: 0;

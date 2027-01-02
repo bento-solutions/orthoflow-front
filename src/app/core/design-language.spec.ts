@@ -87,11 +87,10 @@ describe('one design language', () => {
     expect(offending(literalRadius, skip)).toEqual([]);
   });
 
-  it('never sets text under 8.5 px', () => {
-    // The steel design (new-design branch, 1 Dec 2026) sets its captions and eyebrows at 8.5 to 9.5 px,
-    // as the reference front end does, so the floor moved from 12 px to that design's smallest size.
-    // This is below what the 16 Nov audit asked for (P2-4); the owner chose the reference's look.
-    const small = /font-size:\s*(0?\.(?:[0-4]\d*|5[0-2]\d*)rem|(?:[0-7](?:\.\d+)?|8(?:\.[0-4]\d*)?)px)\b|text-\[[0-8]px\]/;
+  it('never sets text under 11 px', () => {
+    // The steel design first went down to 8.5 px, as its reference did. The 1 Jan 2027 audit found 83% of
+    // the characters on a computer under 12 px, so the floor is back up: captions 12 px, eyebrows 11 px.
+    const small = /font-size:\s*(0?\.(?:[0-5]\d*|6(?:[0-7]\d*|8[0-6]\d*)?)rem|(?:\d|10)(?:\.\d+)?px)\b|text-\[(?:\d|10)(?:\.\d+)?px\]/;
     expect(offending(small, path => /svg-data|generated/.test(path))).toEqual([]);
   });
 

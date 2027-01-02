@@ -1,4 +1,6 @@
-import { Component, HostListener, Input, Output, EventEmitter, inject, computed, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, Input, Output, EventEmitter, inject, computed, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
@@ -11,6 +13,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { NotificationBellComponent } from './notification-bell.component';
 import { CabinetService } from '../../core/services/cabinet.service';
 import { NavModel } from '../../core/services/nav-model.service';
+import { clinicNow } from '../../core/utils/clinic-clock';
 
 /**
  * Application header.
@@ -33,7 +36,7 @@ import { NavModel } from '../../core/services/nav-model.service';
       <button
         type="button"
         (click)="menuToggle.emit()"
-        class="nav-pill nav-pill-circle shrink-0 lg:hidden"
+        class="nav-pill nav-pill-circle shrink-0 min-[1180px]:hidden"
         data-menu-toggle
         [attr.aria-label]="'NAV.MAIN' | translate"
         [attr.aria-expanded]="menuOpen"
@@ -52,13 +55,13 @@ import { NavModel } from '../../core/services/nav-model.service';
         }
       </a>
 
-      <!-- The day's destinations as pills; the rest under More. Icons only under 1280 px, the drawer under 1024 px. -->
-      <nav class="hidden min-w-0 items-center gap-1.5 lg:flex" [attr.aria-label]="'NAV.MAIN' | translate" data-tour="nav">
+      <!-- The day's destinations as pills, always with their names; the rest under More. The drawer under 1180 px. -->
+      <nav class="hidden min-w-0 items-center gap-1.5 min-[1180px]:flex" [attr.aria-label]="'NAV.MAIN' | translate" data-tour="nav">
         @for (item of nav.primaryItems(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive="is-active" ariaCurrentWhenActive="page"
              [routerLinkActiveOptions]="{ exact: item.exact ?? false }" class="nav-pill" [title]="item.key | translate">
-            <app-icon [name]="item.icon" [size]="14" />
-            <span class="hidden min-[1360px]:inline">{{ item.key | translate }}</span>
+            <app-icon [name]="item.icon" [size]="14" class="hidden min-[1480px]:inline-flex" />
+            <span>{{ item.key | translate }}</span>
             @if (nav.count(item.badge); as n) { <span class="nav-badge">{{ n > 99 ? '99+' : n }}</span> }
           </a>
         }
@@ -66,9 +69,8 @@ import { NavModel } from '../../core/services/nav-model.service';
           <div class="relative">
             <button type="button" class="nav-pill" [class.is-active]="nav.inMore()" (click)="toggleMore($event)"
                     [attr.aria-expanded]="moreOpen()" aria-controls="nav-more-menu" [title]="'NAV.MORE' | translate">
-              <app-icon name="more" [size]="14" />
-              <span class="hidden min-[1360px]:inline">{{ 'NAV.MORE' | translate }}</span>
-              @if (nav.moreCount(); as n) { <span class="nav-badge">{{ n > 99 ? '99+' : n }}</span> }
+              <span>{{ 'NAV.MORE' | translate }}</span>
+              @if (nav.moreWaiting()) { <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-critical-500" data-testid="more-waiting"></span><span class="sr-only">{{ 'NAV.MORE_WAITING' | translate }}</span> }
               <app-icon [name]="moreOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" />
             </button>
             @if (moreOpen()) {
@@ -105,14 +107,14 @@ import { NavModel } from '../../core/services/nav-model.service';
                   [attr.aria-expanded]="quickOpen()" aria-controls="quick-actions-menu">
             <app-icon name="zap" [size]="14" />
             <!-- On a phone, and between these widths where the navigation's labels need the room: read out, not shown. -->
-            <span class="sr-only sm:not-sr-only min-[1360px]:sr-only min-[1480px]:not-sr-only">{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</span>
+            <span class="sr-only sm:not-sr-only min-[1180px]:sr-only min-[1600px]:not-sr-only">{{ 'DASHBOARD.QUICK_ACTIONS' | translate }}</span>
             <span class="hidden sm:inline-flex"><app-icon [name]="quickOpen() ? 'chevron-up' : 'chevron-down'" [size]="12" /></span>
           </button>
           @if (quickOpen()) {
             <div id="quick-actions-menu" role="menu" class="animate-scale-in absolute inset-x-0 top-12 z-40 space-y-1.5 sm:inset-x-auto sm:end-0 sm:top-11 sm:w-[17rem] sm:max-w-[calc(100vw-2rem)] rounded-card bg-card p-2 shadow-lg"
                  (click)="$event.stopPropagation()">
               @for (action of quickActions; track action.key) {
-                <a role="menuitem" [routerLink]="action.link" (click)="quickOpen.set(false)"
+                <a role="menuitem" [routerLink]="action.link" [queryParams]="action.params" (click)="quickOpen.set(false)"
                    class="flex items-center gap-3 rounded-full bg-surface py-1.5 pe-1.5 ps-1.5 no-underline shadow-xs hover:bg-card">
                   <span class="icon-circle bg-card shadow-none"><app-icon [name]="action.icon" [size]="15" /></span>
                   <span class="flex-1 truncate text-sm font-medium text-ink-900">{{ action.key | translate }}</span>
@@ -122,6 +124,12 @@ import { NavModel } from '../../core/services/nav-model.service';
             </div>
           }
         </div>
+
+        <!-- The clinic's own day and time, once for every page; the clinic's name is on its mark, and here when there is room. -->
+        <p class="hidden whitespace-nowrap text-end leading-tight min-[1400px]:block" data-testid="clinic-day">
+          @if (cabinet.cabinetInfo()?.name; as name) { <span class="hidden max-w-[14rem] truncate text-xs text-ink-700 min-[1760px]:block">{{ name }}</span> }
+          <span class="text-sm font-medium text-ink-900">{{ today() }}</span>
+        </p>
 
         <!-- Search is the command palette's affordance. Showing the shortcut
              on the control is how the shortcut gets learned. -->
@@ -213,15 +221,33 @@ export class HeaderComponent {
   readonly assistant = inject(AssistantPanelService);
   readonly nav = inject(NavModel);
   readonly cabinet = inject(CabinetService);
+  private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)),
+    { initialValue: this.translate.currentLang || this.translate.getDefaultLang() || 'fr' });
+  private readonly tick = signal(0);
+
+  constructor() {
+    const timer = setInterval(() => this.tick.update(n => n + 1), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** "jeu. 29 oct. · 11:40" in the person's language, on the clinic's clock whatever this computer's says. */
+  protected readonly today = computed(() => {
+    this.tick();
+    const now = clinicNow();
+    const day = new Intl.DateTimeFormat(this.lang(), { weekday: 'short', day: '2-digit', month: 'short' }).format(now);
+    const time = new Intl.DateTimeFormat(this.lang(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+    return `${day} · ${time}`;
+  });
+
   /** The More menu is out. */
   readonly moreOpen = signal(false);
 
   /** The Quick actions list is out. */
   readonly quickOpen = signal(false);
   /** Shortcuts to the most frequent starts, from any screen. */
-  readonly quickActions: { key: string; link: string; icon: IconName }[] = [
+  readonly quickActions: { key: string; link: string; params?: Record<string, number>; icon: IconName }[] = [
     { key: 'DASHBOARD.ACTION_NEW_PATIENT', link: '/patients/register', icon: 'user-plus' },
-    { key: 'DASHBOARD.ACTION_SCHEDULE', link: '/schedule', icon: 'calendar' },
+    { key: 'DASHBOARD.ACTION_SCHEDULE', link: '/schedule', params: { new: 1 }, icon: 'calendar' },
     { key: 'DASHBOARD.ACTION_NEW_INVOICE', link: '/billing/invoices/create', icon: 'receipt' },
     { key: 'DASHBOARD.ACTION_STOCK', link: '/stock', icon: 'box' },
   ];

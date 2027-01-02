@@ -46,6 +46,6 @@ export const VISIT_PILL: Readonly<Record<VisitState, string>> = {
   open: 'pill-idle',
   offer: 'pill-booked',
   checkout: 'pill-idle',
-  finished: 'pill-idle',
-  cancelled: 'pill-noshow',
+  finished: 'pill-done',
+  cancelled: 'pill-cancelled',
 };

@@ -553,7 +553,7 @@ export class OnboardingComponent {
 
     readAndValidateLogo(input.files[0])
       .then(dataUrl => this.logoPreview.set(dataUrl))
-      .catch((err: LogoValidationError) => this.toast.error(err.message))
+      .catch((err: LogoValidationError) => this.toast.error(this.translate.instant(err.key, err.params)))
       .finally(() => { input.value = ''; });
   }
 

@@ -48,7 +48,7 @@ import { BrandMarkComponent } from '../../shared/ui/brand-mark.component';
           <button
             type="submit"
             [disabled]="submitting()"
-            class="w-full rounded-xl bg-petrol-600 py-4 font-bold text-white transition-all hover:bg-petrol-700 hover:shadow-lg disabled:opacity-60"
+            class="w-full rounded-xl bg-petrol-600 py-4 font-bold text-white transition-all hover:bg-[var(--action-hover)] hover:shadow-lg disabled:opacity-60"
           >
             {{ (submitting() ? 'AUTH.SENDING' : 'AUTH.SEND_RESET_LINK') | translate }}
           </button>

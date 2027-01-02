@@ -2,7 +2,7 @@ import { Component, computed, inject, input, model, output, signal, viewChild } 
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { findingLabel } from '../../../core/clinical/finding-options';
+import { canBeTreated, findingLabel } from '../../../core/clinical/finding-options';
 import { StagedFinding } from '../../../core/clinical/tooth-paint';
 import { ClinicalNote, Severity, ToothFinding } from '../../../core/models/clinical-record.model';
 import { DentalChartState, Patient } from '../../../core/models/patient.model';
@@ -81,7 +81,7 @@ interface ToothGroup {
                       <span class="font-semibold text-ink-900">{{ name(f.findingCode) }}
                         @if (f.severity) { <span class="pill pill-attention ms-1">{{ 'PATIENTS.DOSSIER.UI.' + f.severity | translate }}</span> }
                       </span>
-                      @if (canWrite()) {
+                      @if (canWrite() && canBeTreated(f)) {
                         <button type="button" class="btn btn-ghost btn-sm" (click)="resolve(f)">
                           <app-icon name="check-circle" [size]="14" /> {{ 'PATIENTS.DOSSIER.UI.MARK_RESOLVED' | translate }}
                         </button>
@@ -188,9 +188,11 @@ interface ToothGroup {
 
     <app-assigned-treatments class="mt-4 block" [patientId]="patient().id" [treatments]="treatments()" [loading]="treatmentsLoading()" [quotes]="quotes()" (changed)="treatmentsChanged.emit()" />
 
-    <section class="card mt-4 p-5">
-      <app-gum-status [patientId]="patient().id" [patientName]="patient().firstName + ' ' + patient().lastName" [patientBirthDate]="patient().dateOfBirth ?? null" />
-    </section>
+    <!-- Opened when it is wanted: the gum charts made this tab four screens long (audit M8). -->
+    <details class="card cp-fold mt-4" [open]="gumsOpen()" (toggle)="gumsOpen.set($any($event.target).open)">
+      <summary><app-icon name="chevron-right" [size]="16" class="cp-fold-mark" /> <h3 class="text-lg font-bold">{{ 'GUMS.FOLD' | translate }}</h3></summary>
+      @if (gumsOpen()) { <app-gum-status class="block px-5 pb-5" [patientId]="patient().id" [patientName]="patient().firstName + ' ' + patient().lastName" [patientBirthDate]="patient().dateOfBirth ?? null" /> }
+    </details>
 
     <ng-template #findingForm>
       <form class="mb-3 grid gap-2 rounded-lg border border-ink-200 bg-ink-50 p-3 sm:grid-cols-2" (ngSubmit)="submit()">
@@ -232,10 +234,16 @@ interface ToothGroup {
     .cp-chart { margin-bottom: 1rem; }
     .cp-placeholder { height: clamp(22rem, 58vh, 40rem); border-radius: var(--radius-lg); background: var(--surface-hover); }
     .cp-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+    .cp-fold > summary { display: flex; align-items: center; gap: .5rem; min-height: 3.25rem; padding: .75rem 1.25rem; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+    .cp-fold > summary::-webkit-details-marker { display: none; }
+    .cp-fold > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+    .cp-fold-mark { color: var(--text-muted); transition: transform var(--dur-1) var(--ease-out); }
+    :host-context([dir='rtl']) .cp-fold:not([open]) .cp-fold-mark { transform: scaleX(-1); }
+    .cp-fold[open] .cp-fold-mark { transform: rotate(90deg); }
     @media (max-width: 30rem) { .cp-grid { grid-template-columns: minmax(0, 1fr); } }
     .cp-fdi {
       flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md);
-      border: 0; background: rgb(var(--petrol-700)); color: rgb(var(--on-inverse)); font: inherit; font-weight: 800; cursor: pointer;
+      border: 0; background: var(--action); color: var(--on-action); font: inherit; font-weight: 800; cursor: pointer;
     }
   `],
 })
@@ -283,6 +291,7 @@ export class ChartPlanTabComponent {
   protected quoteFromProposal(content: string): void {
     this.createQuote.emit({ lines: [blankLine()], notes: content });
   }
+  protected readonly gumsOpen = signal(false);
   protected readonly form = signal<'diagnostic' | 'plan' | null>(null);
   protected draft: { fdi: string; findingCode: string; severity: Severity | ''; note: string } = { fdi: '', findingCode: '', severity: '', note: '' };
 
@@ -306,6 +315,8 @@ export class ChartPlanTabComponent {
   protected readonly requiredCodes = computed(() =>
     (this.records.catalog()?.definitions ?? []).filter(d => d.kind === 'TREATMENT_REQUIRED'));
 
+  protected readonly canBeTreated = canBeTreated;
+
   protected name(code: string): string {
     return findingLabel(this.translate, code);
   }
@@ -327,14 +338,14 @@ export class ChartPlanTabComponent {
         this.toast.success(this.translate.instant('PATIENTS.DOSSIER.UI.FINDING_RECORDED'));
         this.form.set(null);
       },
-      error: (err) => this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED')),
+      error: (err) => this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED')),
     });
   }
 
   protected resolve(f: ToothFinding): void {
     this.records.changeFindingStatus(this.patient().id, f.id, 'RESOLVED').subscribe({
       next: () => this.toast.success(this.translate.instant('PATIENTS.DOSSIER.UI.FINDING_RESOLVED')),
-      error: (err) => this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('COMMON.SAVE_FAILED')),
+      error: (err) => this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED')),
     });
   }
 

@@ -2,10 +2,11 @@ import { Injectable, signal } from '@angular/core';
 
 export type ToastVariant = 'success' | 'error' | 'info';
 
-/** A link the toast offers, for an error the person fixes somewhere else (an incomplete clinic profile). */
+/** What the toast offers: a link, for an error fixed somewhere else, or something to do, such as undoing a step. */
 export interface ToastAction {
   label: string;
-  link: string;
+  link?: string;
+  run?: () => void;
 }
 
 export interface Toast {
@@ -32,6 +33,11 @@ export class ToastService {
 
   success(message: string, durationMs = 4000): void {
     this.push(message, 'success', durationMs);
+  }
+
+  /** Done, and can be taken back: long enough to notice a wrong click. */
+  undoable(message: string, label: string, undo: () => void): void {
+    this.push(message, 'success', 10_000, { label, run: undo });
   }
 
   /** Stays until dismissed: seven seconds is not long enough for everyone to read why something failed. */

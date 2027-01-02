@@ -26,7 +26,7 @@ const PILL: Record<QuoteState, string> = {
     <div class="anim-rise">
       <app-page-header>
         <div page-actions class="contents">
-          <a class="btn btn-secondary" routerLink="/billing/invoices">{{ 'BILLING.INVOICES' | translate }}</a>
+          <a class="btn btn-secondary" routerLink="/finance">{{ 'BILLING.INVOICES' | translate }}</a>
         </div>
       </app-page-header>
 

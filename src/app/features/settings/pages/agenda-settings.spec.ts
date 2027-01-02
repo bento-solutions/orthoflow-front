@@ -91,7 +91,7 @@ describe('AgendaSettingsComponent', () => {
     await mount();
     const rows = [...document.querySelectorAll('tbody tr')];
     expect(rows).toHaveLength(2);
-    expect(rows[1].className).toContain('opacity-60');
+    expect(rows[1].className).toContain('row-off');
     expect(document.body.textContent).toContain('Salle A');
   });
 

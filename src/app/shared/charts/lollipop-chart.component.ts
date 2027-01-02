@@ -55,11 +55,11 @@ export interface LollipopPoint {
     .link { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .link polyline { fill: none; stroke: rgb(var(--petrol-400)); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
     .stem { position: absolute; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); background: rgb(var(--ink-900) / .16); }
-    .stem-now { width: 1.5px; background: var(--surface-inverse); }
+    .stem-now { width: 1.5px; background: var(--text); }
     .dot { position: absolute; top: 0; left: 50%; width: .5625rem; height: .5625rem; border-radius: var(--radius-full); transform: translate(-50%, -50%); }
     .dot-past { background: rgb(var(--petrol-400)); box-shadow: 0 0 0 2px var(--card); }
     .dot-future { background: var(--card); border: 1.4px solid rgb(var(--petrol-400)); }
-    .dot-now { background: var(--surface-inverse); box-shadow: 0 0 0 2px var(--card); }
+    .dot-now { background: var(--text); box-shadow: 0 0 0 2px var(--card); }
     .tip {
       position: absolute; top: -.25rem; left: 50%; transform: translate(-50%, -100%);
       padding: .1875rem .5rem; border-radius: var(--radius-full); background: var(--surface-inverse); color: var(--text-inverse);
@@ -70,7 +70,7 @@ export interface LollipopPoint {
     .tip-end { left: auto; right: -.25rem; transform: translate(0, -100%); }
     .tick {
       display: grid; flex: none; place-items: center; width: min(1.75rem, 100%); aspect-ratio: 1; border-radius: var(--radius-full);
-      color: rgb(var(--ink-900) / .55); font-size: var(--text-3xs); font-variant-numeric: tabular-nums;
+      color: var(--text-muted); font-size: var(--text-3xs); font-variant-numeric: tabular-nums;
     }
     .tick-now { background: var(--surface-inverse); color: var(--text-inverse); font-weight: 600; }
   `],

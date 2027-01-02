@@ -65,8 +65,7 @@ import { DialogDirective } from '../../ui/dialog.directive';
       align-items: center;
       justify-content: center;
       padding: var(--space-4);
-      background: rgb(var(--ink-950) / 0.45);
-      backdrop-filter: blur(2px);
+      background: var(--overlay);
       animation: backdrop-in var(--dur-2) var(--ease-out);
     }
     .panel {

@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { StockService } from '../../../../core/services/stock.service';
-import { Treatment, TreatmentCategory, TreatmentConsumable, StockItem } from '../../../../core/models/stock.model';
+import { Treatment, TreatmentCategory, TreatmentConsumable, StockItem, unitSymbolKey } from '../../../../core/models/stock.model';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { NgapAct, NgapService, cotation, plainText } from '../../../../core/services/ngap.service';
@@ -63,10 +63,11 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                     <tr>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_TREATMENT' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_CATEGORY' | translate }}</th>
-                      <th scope="col">{{ 'TREATMENTS.CAT.COL_SCOPE' | translate }}</th>
-                      <th scope="col">{{ 'TREATMENTS.ACT_CODE' | translate }}</th>
-                      <th scope="col">{{ 'TREATMENTS.CAT.COL_PRICE' | translate }}</th>
-                      <th scope="col">{{ 'TREATMENTS.MATERIALS_COST' | translate }}</th>
+                      <!-- Beside the open detail panel a laptop has no room for these two, and the panel says both. -->
+                      <th scope="col" class="md:max-[1599px]:hidden">{{ 'TREATMENTS.CAT.COL_SCOPE' | translate }}</th>
+                      <th scope="col" class="md:max-[1599px]:hidden">{{ 'TREATMENTS.ACT_CODE' | translate }}</th>
+                      <th scope="col" class="cell-num">{{ 'TREATMENTS.CAT.COL_PRICE' | translate }}</th>
+                      <th scope="col" class="cell-num">{{ 'TREATMENTS.MATERIALS_COST' | translate }}</th>
                       <th scope="col">{{ 'TREATMENTS.CAT.COL_MARGIN' | translate }}</th>
                     </tr>
                   </thead>
@@ -82,13 +83,13 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                           </span>
                         </td>
                         <td [attr.data-label]="'TREATMENTS.CAT.COL_CATEGORY' | translate">@if (r.t.category) { {{ r.t.category }} } @else { <span class="text-ink-500">—</span> }</td>
-                        <td [attr.data-label]="'TREATMENTS.CAT.COL_SCOPE' | translate"><span class="pill" [class.pill-active]="r.t.type === 'GENERAL'" [class.pill-idle]="r.t.type !== 'GENERAL'"
+                        <td class="md:max-[1599px]:hidden" [attr.data-label]="'TREATMENTS.CAT.COL_SCOPE' | translate"><span class="pill" [class.pill-active]="r.t.type === 'GENERAL'" [class.pill-idle]="r.t.type !== 'GENERAL'"
                                   [title]="(r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL_HINT' : 'TREATMENTS.TYPE_SPECIFIC_HINT') | translate">{{ (r.t.type === 'GENERAL' ? 'TREATMENTS.TYPE_GENERAL' : 'TREATMENTS.TYPE_SPECIFIC') | translate }}</span></td>
-                        <td [attr.data-label]="'TREATMENTS.ACT_CODE' | translate">
+                        <td class="md:max-[1599px]:hidden" [attr.data-label]="'TREATMENTS.ACT_CODE' | translate">
                           @if (r.t.actCode) { <span class="ltr-data">{{ r.t.actCode }}</span>@if (cotationOf(r.t); as c) { <span class="caption"> · {{ c }}</span> } } @else { <span class="text-ink-500">—</span> }
                         </td>
-                        <td [attr.data-label]="'TREATMENTS.CAT.COL_PRICE' | translate" class="font-semibold">{{ r.t.basePrice | money }}</td>
-                        <td [attr.data-label]="'TREATMENTS.MATERIALS_COST' | translate">{{ r.cost | money }}</td>
+                        <td [attr.data-label]="'TREATMENTS.CAT.COL_PRICE' | translate" class="cell-num font-semibold">{{ r.t.basePrice | money }}</td>
+                        <td class="cell-num" [attr.data-label]="'TREATMENTS.MATERIALS_COST' | translate">{{ r.cost | money }}</td>
                         <td [attr.data-label]="'TREATMENTS.CAT.COL_MARGIN' | translate"><span class="pill" [class.pill-attention]="r.risk" [class.pill-idle]="!r.risk">{{ r.margin }}%</span></td>
                       </tr>
                     } @empty {
@@ -154,14 +155,14 @@ export function isWholeMouth(name: string | null | undefined): boolean {
               </div>
               @for (c of s.t.consumables ?? []; track $index; let i = $index) {
                 <div class="bom-row bom-line bom-item text-sm">
-                  <span class="truncate font-medium">{{ c.stockItem?.name }}</span>
+                  <span class="line-clamp-2 font-medium leading-tight" [title]="c.stockItem?.name ?? ''">{{ c.stockItem?.name }}</span>
                   <span class="flex items-center gap-1">
                     <button type="button" class="stepper" (click)="setQty(i, qty(i) - 1)" [attr.aria-label]="('COMMON.LESS' | translate) + ' ' + c.stockItem?.name"><app-icon name="minus" [size]="10" /></button>
                     <input type="number" min="0" step="any" class="stepper-input" [ngModel]="qty(i)" (ngModelChange)="setQty(i, $event)"
                            [attr.aria-label]="('TREATMENTS.CAT.QUANTITY' | translate) + ' ' + c.stockItem?.name" />
                     <button type="button" class="stepper" (click)="setQty(i, qty(i) + 1)" [attr.aria-label]="('COMMON.MORE' | translate) + ' ' + c.stockItem?.name"><app-icon name="plus" [size]="10" /></button>
                   </span>
-                  <span class="truncate text-ink-500">{{ c.stockItem?.unitSymbol || '—' }}</span>
+                  <span class="truncate text-ink-500">{{ unitOf(c.stockItem, qty(i)) }}</span>
                   <span class="text-end text-ink-500">{{ c.stockItem?.pricePerUse | money }}</span>
                   <span class="text-end font-medium">{{ qty(i) * (c.stockItem?.pricePerUse || 0) | money }}</span>
                 </div>
@@ -186,7 +187,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
 
       <!-- Add/Edit Modal -->
       @if (showModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--overlay)]">
           <div appDialog="treatment-dialog-title" (dialogClosed)="closeModal()" class="card max-w-xl w-full overflow-hidden shadow-2xl animate-fade-in flex flex-col max-h-[85vh]">
             <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between bg-petrol-900/[0.01] shrink-0">
               <h2 id="treatment-dialog-title" class="text-lg font-bold text-ink-900">{{ editMode() ? ("TREATMENTS.EDIT_TREATMENT_PROCEDURE" | translate) : ("TREATMENTS.ADD_TREATMENT_PROCEDURE" | translate) }}</h2>
@@ -336,7 +337,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
                       <div class="col-span-2">
                         <label [attr.for]="'treatments-list-c-quantityUsed-' + $index" class="block text-xs font-bold text-ink-600 uppercase mb-1">
                           {{ "TREATMENTS.QTY_USED" | translate }}
-                          @if (c.stockItem?.unitSymbol) { <span class="text-petrol-700">({{ c.stockItem?.unitSymbol }})</span> }
+                          @if (c.stockItem?.unitSymbol) { <span class="text-petrol-700">({{ unitOf(c.stockItem, 1) }})</span> }
                         </label>
                         <input [id]="'treatments-list-c-quantityUsed-' + $index" type="number" [(ngModel)]="c.quantityUsed" min="0.0001" step="any" class="input w-full text-center font-mono" />
                       </div>
@@ -372,7 +373,7 @@ export function isWholeMouth(name: string | null | undefined): boolean {
 
       <!-- The clinic's treatment types: each one is a tab of the catalogue. -->
       @if (showTypes()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrol-900/60 backdrop-blur-sm">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--overlay)]">
           <div appDialog="treatment-types-title" (dialogClosed)="closeTypes()" class="card max-w-md w-full overflow-hidden shadow-2xl animate-fade-in flex flex-col max-h-[85vh]">
             <div class="px-6 py-4 border-b border-petrol-900/5 flex items-center justify-between shrink-0">
               <h2 id="treatment-types-title" class="text-lg font-bold text-ink-900">{{ "TREATMENTS.CAT.TYPES_TITLE" | translate }}</h2>
@@ -581,7 +582,7 @@ export class TreatmentsListComponent implements OnInit {
 
   private failed(err: { error?: { detail?: string; message?: string } }): void {
     this.typeBusy.set(false);
-    this.toast.error(err.error?.detail || err.error?.message || this.translate.instant('TREATMENTS.CAT.TYPE_ERROR'));
+    this.toast.error(err.error?.detail || this.translate.instant('TREATMENTS.CAT.TYPE_ERROR'));
   }
 
   addType(): void {
@@ -686,6 +687,12 @@ export class TreatmentsListComponent implements OnInit {
     return Object.entries(this.draft()).some(([i, q]) => lines[Number(i)] && lines[Number(i)].quantityUsed !== q);
   });
 
+  /** "pc", "paires", "ml": the unit beside a quantity, in the person's language. */
+  protected unitOf(item: StockItem | null | undefined, count: number): string {
+    const key = unitSymbolKey(item?.unitOfMeasure);
+    return key ? this.translate.instant(key, { count }) : item?.unitSymbol || '—';
+  }
+
   readonly draftCost = computed(() => (this.selected()?.t.consumables ?? []).reduce((sum, c, i) => sum + this.qty(i) * (c.stockItem?.pricePerUse || 0), 0));
   readonly draftMargin = computed(() => {
     const price = this.selected()?.t.basePrice ?? 0;
@@ -715,7 +722,7 @@ export class TreatmentsListComponent implements OnInit {
       },
       error: (err) => {
         this.savingQty.set(false);
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not save the quantities.');
+        this.toast.error(err.error?.detail || this.translate.instant('COMMON.SAVE_FAILED'));
       },
     });
   }
@@ -892,7 +899,7 @@ export class TreatmentsListComponent implements OnInit {
         this.loadAllData();
       },
       error: (err) => {
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not delete the treatment procedure.');
+        this.toast.error(err.error?.detail || this.translate.instant('TREATMENTS.DELETE_FAILED'));
       }
     });
   }

@@ -13,7 +13,7 @@ import { AnnouncerService } from '../../../core/services/announcer.service';
 import {
   AddToothFindingRequest, FindingCertainty, FindingOrigin, Severity, ToothFinding,
 } from '../../../core/models/clinical-record.model';
-import {
+import { canBeTreated,
   FINDING_OPTIONS, findingGroupsInUse, findingLabel, findingOption,
 } from '../../../core/clinical/finding-options';
 import { FindingGroup, MEASURES } from '../../../core/clinical/finding-referential';
@@ -58,10 +58,12 @@ import { SurfacePickerComponent } from './surface-picker.component';
               <app-icon class="mi" name="verified" size="1em" />{{ 'TOOTH_DETAIL.CERTAINTY.CONFIRM' | translate }}
             </button>
           }
-          <button type="button" class="act" (click)="setStatus(f, 'RESOLVED')"
-            [title]="(done ? 'TOOTH_DETAIL.MARK_DONE_HINT' : 'TOOTH_DETAIL.MARK_TREATED_HINT') | translate">
-            <app-icon class="mi" name="check_circle" size="1em" />{{ (done ? 'TOOTH_DETAIL.MARK_DONE' : 'TOOTH_DETAIL.MARK_TREATED') | translate }}
-          </button>
+          @if (canBeTreated(f)) {
+            <button type="button" class="act" (click)="setStatus(f, 'RESOLVED')"
+              [title]="(done ? 'TOOTH_DETAIL.MARK_DONE_HINT' : 'TOOTH_DETAIL.MARK_TREATED_HINT') | translate">
+              <app-icon class="mi" name="check_circle" size="1em" />{{ (done ? 'TOOTH_DETAIL.MARK_DONE' : 'TOOTH_DETAIL.MARK_TREATED') | translate }}
+            </button>
+          }
           <button type="button" class="act danger" (click)="setStatus(f, 'RETRACTED')"
             [title]="'TOOTH_DETAIL.REMOVE_HINT' | translate">
             <app-icon class="mi" name="close" size="1em" />{{ 'TOOTH_DETAIL.REMOVE' | translate }}
@@ -429,6 +431,8 @@ export class ToothDetailComponent {
       error: (err) => this.fail(err),
     });
   }
+
+  protected readonly canBeTreated = canBeTreated;
 
   protected async setStatus(finding: ToothFinding, status: 'RESOLVED' | 'RETRACTED'): Promise<void> {
     // Remove takes the finding off the record and sits right under Treated: it asks first (P0-4).

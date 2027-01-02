@@ -31,13 +31,13 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
     <a href="#main-content" class="skip-link" (click)="skipToContent($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
 
     <div class="app-backdrop relative">
-      <!-- The navigation is the top bar's pills from 1024 px; below, this drawer. -->
+      <!-- The navigation is the top bar's pills from 1180 px; below, this drawer. -->
       <app-sidebar #sidebar class="no-print hidden" [class.mobile-open]="isMobileMenuOpen()" [drawer]="true" (helpAsked)="closeMobileMenu()" />
 
       @if (isMobileMenuOpen()) {
         <!-- One level under the drawer: at the same level it came later in the page, and took every press on the menu. -->
         <div
-          class="animate-fade fixed inset-0 z-[29] bg-black/50 backdrop-blur-[2px] lg:hidden"
+          class="animate-fade fixed inset-0 z-[29] bg-black/50 min-[1180px]:hidden"
           (click)="closeMobileMenu()"
           aria-hidden="true"
         ></div>
@@ -46,7 +46,7 @@ import { FirstRunDialogComponent } from '../first-run-dialog/first-run-dialog.co
       <div class="app-frame">
         <app-header class="no-print" [menuOpen]="isMobileMenuOpen()" (menuToggle)="toggleMobileMenu()" />
         <main #main id="main-content" tabindex="-1">
-          <app-breadcrumbs class="no-print mb-[1.875rem] mt-8 md:mt-11" />
+          <app-breadcrumbs class="no-print mb-5 mt-5 md:mb-4" />
           @if (counts.urgentInbox() > 0) {
             <div role="alert" data-testid="urgent-whatsapp-banner"
                  class="no-print hatch-ember mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card px-5 py-3 text-sm text-ink-900">

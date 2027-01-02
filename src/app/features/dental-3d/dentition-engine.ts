@@ -39,7 +39,7 @@ import {
 } from '../../core/clinical/tooth-paint';
 import { FAMILY_PAINT, VOICE_FOCUS_INK, VOICE_STAGED_INK } from '../../core/clinical/tooth-status';
 import { DENTITION_ASSETS } from './dentition-assets.generated';
-import { DentitionLayout, ToothMetrics, fitDistance, layoutFor } from './dentition-layout';
+import { DentitionLayout, ToothMetrics, fitDistance, layoutFor, PlacedLabel, spreadLabels } from './dentition-layout';
 import { GUM_SLOT_OFFSET, GUM_SLOTS_PER_JAW, GumJaw, GumModel, buildGum, slotOfTooth, toothAtSlot } from './gum-geometry';
 import { GUM_FRAGMENT, GUM_VERTEX } from './gum-shaders';
 
@@ -381,6 +381,9 @@ export interface DentitionEvents {
   doubleClick(hit: DentitionHit): void;
   /** A tooth's number belongs at this pixel of the stage. Called for every tooth after every frame. */
   place(fdi: string, x: number, y: number, facing: number): void;
+  /** How large the numbers are drawn, so those of neighbouring teeth can be kept off each other. */
+  labelWidth(fdi: string): number;
+  labelHeight(): number;
   /** The same for the letter of a face of the tooth alone in the frame. */
   placeFace(face: ToothFace, x: number, y: number, facing: number): void;
   /** Whether the user has moved the view away from where the arrangement left it. */
@@ -1151,6 +1154,7 @@ export class DentitionEngine {
     if (!set || !events) return;
     this.camera.updateMatrixWorld();
     const rows = !isArchView(this.view);
+    const onStage: PlacedLabel[] = [];
     for (const tooth of set.teeth) {
       if (tooth.fdi === this.zoomedFdi) {
         // Alone in the frame, its number keeps one place above it: the keyboard's focus is on it.
@@ -1175,8 +1179,11 @@ export class DentitionEngine {
       this.outward.set(0, 0, 1).applyQuaternion(tooth.now.quaternion);
       const facing = rows ? 1 : this.outward.dot(this.toCamera);
       this.anchor.project(this.camera);
-      events.place(tooth.fdi, (this.anchor.x + 1) * 0.5 * this.width, (1 - this.anchor.y) * 0.5 * this.height, facing);
+      onStage.push({ fdi: tooth.fdi, x: (this.anchor.x + 1) * 0.5 * this.width, y: (1 - this.anchor.y) * 0.5 * this.height, width: events.labelWidth(tooth.fdi), facing });
     }
+    // The rows already give every number its place; round the arch they have to be parted. Zoomed in by hand, some are off the stage.
+    if (!rows && !this.userMoved) spreadLabels(onStage, { height: events.labelHeight(), stageWidth: this.width, stageHeight: this.height });
+    for (const l of onStage) events.place(l.fdi, l.x, l.y, l.facing);
     this.placeFaceLetters();
   }
 

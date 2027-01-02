@@ -459,7 +459,7 @@ interface ToothGroup {
     }
     .icon-btn:hover, .icon-btn.active { background: rgb(var(--ink-100)); color: rgb(var(--ink-900)); }
     .icon-btn.solid { background: rgb(var(--petrol-600)); color: rgb(var(--on-inverse)); }
-    .icon-btn.solid:hover { background: rgb(var(--petrol-700)); }
+    .icon-btn.solid:hover { background: var(--action-hover); }
     .icon-btn:focus-visible, .btn-big:focus-visible, .vs-option:focus-visible, .vs-fdi:focus-visible {
       outline: 2px solid var(--focus-ring); outline-offset: 2px;
     }
@@ -477,7 +477,7 @@ interface ToothGroup {
     }
     .btn-big:disabled { opacity: .6; cursor: default; }
     .btn-big.primary { background: rgb(var(--petrol-600)); border-color: transparent; color: rgb(var(--on-inverse)); }
-    .btn-big.primary:hover:not(:disabled) { background: rgb(var(--petrol-700)); }
+    .btn-big.primary:hover:not(:disabled) { background: var(--action-hover); }
     .btn-big.positive { background: rgb(var(--positive-600)); border-color: transparent; color: rgb(var(--on-inverse)); }
     .btn-big app-icon.mi { font-size: var(--text-lg); }
 

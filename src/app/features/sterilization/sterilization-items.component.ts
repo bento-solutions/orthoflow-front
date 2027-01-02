@@ -74,7 +74,7 @@ const blankItem = (): ItemForm => ({ code: '', name: '', kind: 'INSTRUMENT', ser
         </tr></thead>
         <tbody>
           @for (i of items.data(); track i.id) {
-            <tr [class.opacity-60]="!i.active">
+            <tr [class.row-off]="!i.active">
               <td class="cell-lead"><label class="tick"><input type="checkbox" [checked]="selected().has(i.id)" (change)="toggle(i.id, $any($event.target).checked)" [attr.aria-label]="('STER.ITEMS.SELECT' | translate) + ' ' + i.code" /></label></td>
               <td class="mono font-semibold cell-title">{{ i.code }}</td>
               <td class="ster-name" [attr.data-label]="'COMMON.NAME' | translate">{{ i.name }}@if (i.serialNumber) { <span class="block text-xs text-ink-500">{{ i.serialNumber }}</span> }</td>

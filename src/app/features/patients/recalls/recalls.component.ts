@@ -101,7 +101,7 @@ export function reminderOutcome(selected: number, queued: number): { queued: num
                 <tr>
                   <td class="cell-lead"><input type="checkbox" [checked]="selected().has(r.patientId)" (change)="toggle(r.patientId, $any($event.target).checked)" [attr.aria-label]="'REC.SELECT_ROW' | translate: { name: fullName(r) }" /></td>
                   <td class="cell-title">
-                    <a class="font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', r.patientId]">{{ fullName(r) }}</a>
+                    <a class="inline-block min-h-6 font-bold text-ink-900 no-underline hover:text-petrol-700" [routerLink]="['/patients', r.patientId]">{{ fullName(r) }}</a>
                     <span class="block text-xs text-ink-500">
                       <span class="mono"><span class="ltr-data">{{ r.patientCode }}</span></span>
                       @if (r.phone) { · <a class="text-ink-600" [href]="'tel:' + r.phone" [attr.aria-label]="'REC.CALL' | translate: { name: fullName(r) }"><span class="ltr-data">{{ r.phone }}</span></a> }

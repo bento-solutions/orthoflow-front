@@ -515,7 +515,7 @@ export class PatientChartWindowComponent {
       },
       error: (err) => {
         this.saving.set(false);
-        this.toast.error(err?.error?.detail || err?.error?.message || this.translate.instant('CHART_WINDOW.ASSIGN_FAILED'));
+        this.toast.error(err?.error?.detail || this.translate.instant('CHART_WINDOW.ASSIGN_FAILED'));
       },
     });
   }

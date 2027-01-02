@@ -1,3 +1,4 @@
+import { setVoiceTranslator } from '../voice/voice-text';
 import { Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -9,6 +10,7 @@ export class LanguageService {
   currentLang = signal<string>('fr');
 
   constructor(private translate: TranslateService) {
+    setVoiceTranslator((key, params) => translate.instant(key, params));
     const savedLang = localStorage.getItem(this.LANG_KEY);
     const browserLang = translate.getBrowserLang();
     const match = browserLang?.match(/fr|en|ar/);

@@ -266,10 +266,10 @@ describe('HelpPanelComponent', () => {
     const fixture = setup();
     TestBed.inject(HelpPanelService).show();
     await flush(fixture);
-    expect(rows()).toEqual(['10']);
+    expect(rows()).toEqual(['09', '10']);
     (document.querySelector('[data-all-videos]') as HTMLButtonElement).click();
     await flush(fixture);
-    expect(rows()).toEqual(['10', '01', '02', '03', '04', '05', '09', '24']);
+    expect(rows()).toEqual(['09', '10', '01', '02', '03', '04', '05', '24']);
   });
 
   it('says nothing about videos until one is uploaded', async () => {
@@ -292,7 +292,7 @@ describe('HelpPanelComponent', () => {
     await flush(fixture);
     expect(document.activeElement).not.toBe(row);
     const frame = document.querySelector('iframe')!;
-    expect(frame.getAttribute('src')).toBe(`${VIDEO_HOST}/embed/video-id-10?autoplay=1&playsinline=1&rel=0&hl=fr`);
+    expect(frame.getAttribute('src')).toBe(`${VIDEO_HOST}/embed/video-id-09?autoplay=1&playsinline=1&rel=0&hl=fr`);
     expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await flush(fixture);

@@ -890,7 +890,7 @@ describe('VoiceOrchestratorService — staging what was dictated', () => {
       await vi.advanceTimersByTimeAsync(0);
 
       expect(api.recorded).toEqual([]);
-      expect(toasts).toEqual(['Not added — the examination had already ended: “dent 16 carie profonde”']);
+      expect(toasts).toEqual(['Not added, the examination had already ended: “dent 16 carie profonde”']);
     });
 
     it('does not fuss about room conversation that arrives after the end', async () => {

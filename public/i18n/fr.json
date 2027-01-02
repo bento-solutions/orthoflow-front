@@ -11,7 +11,7 @@
     "PATIENTS": "Patients",
     "SCHEDULE": "Agenda",
     "BILLING": "Facturation",
-    "STOCK": "Stock & Inventaire",
+    "STOCK": "Inventaire",
     "TREATMENTS": "Traitements",
     "ANALYTICS": "Analytique",
     "SETTINGS": "Paramètres",
@@ -113,7 +113,9 @@
     "SAVE_CHANGES": "Enregistrer les modifications",
     "REQUIRED_FIELDS": "Obligatoire",
     "LESS": "Moins",
-    "MORE": "Plus"
+    "MORE": "Plus",
+    "UNDO": "Annuler cette étape",
+    "MORE_TABS": "Voir les autres onglets"
   },
   "DASHBOARD": {
     "TODAYS_VISITS": "Visites du jour",
@@ -246,7 +248,7 @@
         "MODERATE": "Modérée",
         "SEVERE": "Sévère",
         "NOTE_OPTIONAL": "Note (facultatif)",
-        "MARK_RESOLVED": "Marquer comme résolu",
+        "MARK_RESOLVED": "Marquer comme traité",
         "SELECT_REQUIRED": "Choisir le soin à réaliser…",
         "NOTE_CONTENT": "Contenu de la note…",
         "TREATMENTS": "Traitements du patient",
@@ -284,7 +286,7 @@
         "ENTRY_REMOVED": "Élément retiré.",
         "NOTE_ADDED": "Note ajoutée.",
         "NOTE_DELETED": "Note supprimée.",
-        "FINDING_RESOLVED": "Constat marqué comme résolu.",
+        "FINDING_RESOLVED": "Marqué comme traité.",
         "SELECT_VALID_TREATMENT": "Veuillez choisir un traitement valide.",
         "ASSIGNMENT_DELETED": "Traitement retiré du dossier.",
         "ASSIGNMENT_DELETE_FAILED": "Le traitement n'a pas pu être retiré. Veuillez réessayer.",
@@ -579,7 +581,8 @@
       },
       "EDIT_HINT": "Modifiez une date si une échéance tombe un autre jour.",
       "DEADLINES_ORDER": "Chaque échéance doit tomber le même jour ou après la précédente."
-    }
+    },
+    "CREATE_FAILED": "La facture n'a pas été créée. Réessayez."
   },
   "AUTH": {
     "SIGN_IN_TITLE": "Connectez-vous à Vocaldent",
@@ -588,7 +591,7 @@
     "PASSWORD_LABEL": "Mot de passe",
     "SIGN_IN_BUTTON": "Se connecter",
     "VISUAL_TITLE": "La plateforme la plus fiable pour votre cabinet.",
-    "VISUAL_SUBTITLE": "Rejoignez des milliers d'orthodontistes qui ont simplifié leur flux de travail avec Vocaldent.",
+    "VISUAL_SUBTITLE": "L'agenda, les dossiers et la facturation de votre cabinet, au même endroit.",
     "EMAIL_ERROR": "Saisissez une adresse e-mail valide.",
     "PASSWORD_ERROR": "Le mot de passe est requis.",
     "SIGNING_IN": "Connexion en cours...",
@@ -674,7 +677,7 @@
     "REQUEST_DEMO": "Demander une démo",
     "ONE_PLACE": "Tout ce dont vous avez besoin, au même endroit.",
     "MODERN_RHYTHM": "Conçu pour le rythme de l'orthodontie moderne.",
-    "HERO_DESCRIPTION": "Le système de gestion de cabinet le plus fiable et sécurisé pour votre cabinet d'orthodontie. Conçu pour évoluer avec votre ambition.",
+    "HERO_DESCRIPTION": "L'agenda, les dossiers patients, la facturation et le stock de votre cabinet, au même endroit.",
     "START_TRIAL": "Essai gratuit",
     "EXPLORE_FEATURES": "Explorer les fonctionnalités",
     "PRACTICES": "Cabinets",
@@ -683,7 +686,7 @@
     "FOOTER_DESC": "À l'avant-garde de la technologie orthodontique. Sécurisé, fiable et conçu pour vous."
   },
   "SCHEDULE": {
-    "TITLE": "Calendrier",
+    "TITLE": "Agenda",
     "DAY": "Jour",
     "WEEK": "Semaine",
     "MONTH": "Mois",
@@ -726,7 +729,10 @@
       "CHAIR": "Fauteuil",
       "NO_CHAIR": "Aucun fauteuil",
       "DURATION_MINUTES": "Durée (minutes)",
-      "NO_PRACTITIONER": "Sans praticien"
+      "NO_PRACTITIONER": "Sans praticien",
+      "PATIENT_MISSING": "Choisissez un patient.",
+      "DATE_MISSING": "Indiquez la date et l'heure.",
+      "DURATION_WRONG": "5 minutes au minimum."
     },
     "STATUS": {
       "SCHEDULED": "Programmé",
@@ -759,13 +765,26 @@
       "UPDATED": "Rendez-vous mis à jour.",
       "SCHEDULED": "Rendez-vous planifié.",
       "DELETED": "Rendez-vous supprimé.",
-      "DELETE_FAILED": "Le rendez-vous n'a pas pu être supprimé. Veuillez réessayer."
+      "DELETE_FAILED": "Le rendez-vous n'a pas pu être supprimé. Veuillez réessayer.",
+      "ARRIVED": "{{patient}} est en salle d'attente.",
+      "CANCELLED": "Rendez-vous annulé.",
+      "CANCEL_CONFIRM": "Annuler le rendez-vous de {{patient}} à {{time}} ?",
+      "SAVE_FAILED": "Le rendez-vous n'a pas été enregistré. Réessayez.",
+      "MOVE_FAILED": "Le rendez-vous n'a pas été déplacé. Réessayez."
     },
     "COLOR_BY": "Couleur",
     "COLOR_PRACTITIONER": "praticien",
     "COLOR_TYPE": "type de rendez-vous",
     "COLOR_STATE": "état",
-    "LEGEND": "Signification des couleurs"
+    "LEGEND": "Signification des couleurs",
+    "MORE_VISITS": "+ {{count}} autre(s)",
+    "VISITS_COUNT": "{{count}} rendez-vous",
+    "MINUTES": "{{count}} min",
+    "OPEN_FILE": "Ouvrir le dossier",
+    "MARK_ARRIVED": "Patient arrivé",
+    "MOVE_OR_EDIT": "Déplacer ou modifier",
+    "CANCEL_VISIT": "Annuler le rendez-vous",
+    "KEEP_VISIT": "Garder le rendez-vous"
   },
   "ONBOARDING": {
     "WELCOME_TITLE": "Personnalisons Vocaldent",
@@ -862,10 +881,14 @@
       "CREATE_FAILED": "Votre compte n'a pas pu être créé. Veuillez réessayer.",
       "SETTING_UP": "Configuration en cours…",
       "COMPLETE": "Terminer la configuration"
-    }
+    },
+    "LOGO_TYPE": "Le logo doit être une image PNG, JPG ou SVG.",
+    "LOGO_SIZE": "Le logo doit peser moins de {{max}} Ko (ce fichier pèse {{size}} Ko).",
+    "LOGO_DIMENSIONS": "Le logo doit mesurer moins de {{max}} × {{max}} pixels.",
+    "LOGO_UNREADABLE": "Impossible de lire ce fichier."
   },
   "STOCK": {
-    "TITLE": "Stock & Inventaire",
+    "TITLE": "Inventaire",
     "SUBTITLE": "Surveillez les consommables chirurgicaux et orthodontiques, suivez l'utilisation des articles et automatisez les commandes d'achat.",
     "CATALOG": "Catalogue",
     "PROCUREMENT": "Approvisionnement & Réceptions (BC/BL)",
@@ -1005,8 +1028,8 @@
     "SELECT_SUPPLIER_PLACEHOLDER": "Sélectionner un fournisseur...",
     "ORDER_LINES": "Lignes de commande",
     "STOCK_ITEM": "Article en stock",
-    "UNIT_COST_DH": "Coût unitaire (DH)",
-    "TOTAL_DH": "Total (DH)",
+    "UNIT_COST_DH": "Coût unitaire (MAD)",
+    "TOTAL_DH": "Total (MAD)",
     "ESTIMATED_TOTAL": "Total estimé",
     "SAVE_DRAFT_PO": "Enregistrer le brouillon de commande",
     "RECORD_DELIVERY_NOTE": "Enregistrer le bon de livraison (BL)",
@@ -1091,7 +1114,7 @@
       "NO_SUPPLIER": "Aucun fournisseur",
       "USE_ADJUST": "Utilisez l'action Ajuster pour modifier le stock d'un article existant.",
       "MIN_ALERT": "Seuil d'alerte",
-      "BULK_PRICE": "Prix d'achat en gros (DH)",
+      "BULK_PRICE": "Prix d'achat en gros (MAD)",
       "PACK_SIZE": "Unités par conditionnement",
       "UOM": "Unité de mesure",
       "USES_PER_UNIT": "Utilisations par unité",
@@ -1108,7 +1131,7 @@
       "CONTACT_NAME": "Nom du contact",
       "SAVE_SUPPLIER": "Enregistrer le fournisseur",
       "INVOICE_REQUIRED": "Renseignez tous les champs obligatoires : réception, numéro de facture, date et montant valide.",
-      "INVOICE_MISMATCH": "Attention : le montant de la facture ({{amount}} DH) ne correspond pas à la valeur reçue ({{expected}} DH). Continuer quand même ?",
+      "INVOICE_MISMATCH": "Attention : le montant de la facture ({{amount}} MAD) ne correspond pas à la valeur reçue ({{expected}} MAD). Continuer quand même ?",
       "PROCEED_ANYWAY": "Continuer quand même",
       "INVOICE_POSTED": "Facture fournisseur enregistrée et comptabilisée.",
       "PO_DELETE_CONFIRM": "Supprimer le bon de commande « {{number}} » ?",
@@ -1134,7 +1157,9 @@
       "SO_DELETED": "Brouillon de vente supprimé.",
       "IN_STOCK": "En stock : {{count}}",
       "UNITS": "unités",
-      "AVAILABLE_COUNT": "disponible : {{count}} {{unit}}"
+      "AVAILABLE_COUNT": "disponible : {{count}} {{unit}}",
+      "COUNT_VALIDATE_FAILED": "L'inventaire n'a pas été validé. Réessayez.",
+      "COUNT_CANCEL_FAILED": "L'inventaire n'a pas été annulé. Réessayez."
     },
     "ITEMS": "Articles",
     "ALL_CATEGORIES": "Toutes les catégories",
@@ -1191,7 +1216,8 @@
       "IN_STOCK": "En stock",
       "REORDER": "Commander {{count}} articles bas",
       "LOG": "Journal des consommations",
-      "LOG_SUB": "{{count}} dernières sorties de stock"
+      "LOG_SUB": "{{count}} dernières sorties de stock",
+      "LASTS": "encore {{count}} jour(s) environ"
     },
     "MOVEMENT_NOTES": {
       "OPENING": "Stock initial saisi à la création de l'article",
@@ -1241,7 +1267,7 @@
     "ADD_TREATMENT_PROCEDURE": "Ajouter une procédure de traitement",
     "PROCEDURE_CODE": "Code de la procédure",
     "PROCEDURE_CODE_PLACEHOLDER": "ex. TR-001",
-    "BASE_PRICE_DH": "Prix de base (DH)",
+    "BASE_PRICE_DH": "Prix de base (MAD)",
     "PROCEDURE_NAME": "Nom de la procédure",
     "STANDARD_MATERIAL_TEMPLATE": "Modèle de matériel standard",
     "ADD_MATERIAL": "Ajouter un matériel",
@@ -1274,7 +1300,7 @@
     "DISCOUNT_TARGET_INVOICE": "Facture entière",
     "TREATMENT_FEE": "Frais de traitement",
     "DISCOUNT_TYPE_PERCENTAGE": "Pourcentage (%)",
-    "DISCOUNT_TYPE_FIXED": "Montant fixe (DH)",
+    "DISCOUNT_TYPE_FIXED": "Montant fixe (MAD)",
     "DISCOUNT_VALUE": "Valeur",
     "DISCOUNT_REASON": "Motif",
     "DISCOUNT_REASON_PLACEHOLDER": "ex. Forfait famille",
@@ -1303,8 +1329,8 @@
     "FACE_TARIFF_HINT": "Laissez une case vide pour appliquer le prix de base. Une restauration qui couvre plus de faces que le dernier tarif saisi est facturée à ce dernier tarif.",
     "FACES_N": "{{n}} face(s)",
     "SESSION_FACES": "Faces traitées (facultatif)",
-    "SESSION_QUOTE_BASE": "Prix de base : {{price}} DH",
-    "SESSION_QUOTE_FACES": "Prix pour {{n}} face(s) : {{price}} DH",
+    "SESSION_QUOTE_BASE": "Prix de base : {{price}} MAD",
+    "SESSION_QUOTE_FACES": "Prix pour {{n}} face(s) : {{price}} MAD",
     "UI": {
       "DELETE_CONFIRM": "Supprimer le traitement « {{name}} » ?",
       "DELETED": "Traitement supprimé.",
@@ -1362,7 +1388,8 @@
       "TYPE_DELETED": "Type « {{name}} » supprimé",
       "TYPE_DELETE_CONFIRM": "Supprimer le type « {{name}} » ? Ses {{n}} traitements restent au catalogue, sans type.",
       "TYPE_ERROR": "Le type de traitement n'a pas pu être enregistré. Réessayez."
-    }
+    },
+    "DELETE_FAILED": "Le soin n'a pas été supprimé. Réessayez."
   },
   "SETTINGS": {
     "TITLE": "Paramètres",
@@ -1425,7 +1452,7 @@
     "SAVE_CABINET_DETAILS": "Enregistrer les détails du cabinet",
     "SCHEDULING_TAB": "Planification",
     "WORKING_HOURS_TITLE": "Heures d'ouverture",
-    "WORKING_HOURS_DESC": "Définit les heures affichées dans le calendrier du planning.",
+    "WORKING_HOURS_DESC": "Définit les heures affichées dans l'agenda.",
     "OPENS_AT": "Ouverture à",
     "CLOSES_AT": "Fermeture à",
     "WORKING_HOURS_ORDER_ERROR": "L'heure d'ouverture doit précéder l'heure de fermeture.",
@@ -1454,7 +1481,8 @@
     "PRESCRIPTION_TEMPLATES": "Ordonnances types",
     "DAILY": "Au quotidien",
     "MORE": "Plus",
-    "INVENTORY": "Inventaire"
+    "INVENTORY": "Inventaire",
+    "MORE_WAITING": "Des éléments attendent"
   },
   "STATUS": {
     "ACTIVE": "Actif",
@@ -1647,7 +1675,26 @@
       "CONFIRMING": "Confirmation…",
       "CONFIRM": "Confirmer les constats"
     },
-    "CONSENT_ONCE": "Affiché une seule fois sur cet ordinateur : ensuite, le micro démarre directement."
+    "CONSENT_ONCE": "Affiché une seule fois sur cet ordinateur : ensuite, le micro démarre directement.",
+    "MIC": {
+      "ENABLE_FIRST": "Activez d'abord le microphone.",
+      "OPEN_FAILED": "Le microphone n'a pas pu être ouvert.",
+      "LISTEN_FAILED": "L'écoute n'a pas pu démarrer.",
+      "NO_RECOGNISER": "La transcription est désactivée et ce navigateur ne sait pas reconnaître la voix. Tapez vos commandes.",
+      "IN_OTHER_TAB": "Le microphone n'a pas démarré. Un autre onglet l'utilise peut-être.",
+      "PAUSED_SILENCE": "L'écoute s'est arrêtée après un long silence. Touchez le microphone pour reprendre.",
+      "NOT_SECURE": "Le microphone ne fonctionne que sur une connexion sécurisée. Ouvrez Vocaldent par son adresse https://.",
+      "NO_CAPTURE": "Ce navigateur ne peut pas utiliser le microphone.",
+      "LOST": "Le microphone a été débranché ou pris par une autre application. Relancez l'écoute.",
+      "NONE": "Aucun microphone n'a été trouvé.",
+      "BUSY": "Le microphone est utilisé par une autre application. Fermez-la, puis réessayez.",
+      "SETTINGS": "Ce microphone n'accepte pas les réglages demandés.",
+      "NETWORK": "La reconnaissance vocale est injoignable. Vérifiez la connexion.",
+      "LANGUAGE": "Ce navigateur ne reconnaît pas la voix dans cette langue.",
+      "BLOCKED": "L'accès au microphone est bloqué pour ce site. Autorisez-le dans les réglages du navigateur (iPhone : aA › Réglages du site web › Micro ; Android : cadenas › Autorisations), puis réessayez.",
+      "FAILED": "La reconnaissance vocale s'est arrêtée. Réessayez.",
+      "TOO_LATE": "Non ajouté, l'examen était déjà terminé : « {{text}} »"
+    }
   },
   "CONSULTATION": {
     "TITLE": "Consultation",
@@ -2382,7 +2429,7 @@
     "FLOW": "Parcours du jour",
     "FLOW_SUB": "Les patients avancent de gauche à droite : attendus, salle d'attente, fauteuil, terminés",
     "TAB_WEEK": "Semaine",
-    "WEEK_TITLE": "Calendrier de la semaine",
+    "WEEK_TITLE": "Agenda de la semaine",
     "WEEK_SUB": "Les visites passées sont estompées, les créneaux libres en pointillés",
     "WEEK_ROWS": "une ligne par jour",
     "CONFIRMATIONS": "Confirmations",
@@ -2404,7 +2451,12 @@
     "TAKE_PAYMENT": "Encaisser",
     "NO_ONE_HERE": "Personne ici",
     "ROOM_TITLE": "Salle d'attente et fauteuils",
-    "ROOM_SUB": "Les places, l'ordre de passage et qui est sur quel fauteuil"
+    "ROOM_SUB": "Les places, l'ordre de passage et qui est sur quel fauteuil",
+    "DONE": {
+      "ARRIVED": "{{patient}} est en salle d'attente.",
+      "SEATED": "{{patient}} est au fauteuil.",
+      "FINISHED": "Visite de {{patient}} terminée."
+    }
   },
   "PAT": {
     "DUPLICATES": "Doublons",
@@ -2896,14 +2948,14 @@
       "EMPTY": "Aucun document sur cette période."
     },
     "INV": {
-      "ALL": "Toutes les factures",
+      "ALL": "Toutes",
       "BILLED": "{{amount}} facturés",
       "ISSUE": "Émettre une facture",
       "COLLECTIONS_SUB": "Facturé {{billed}} · {{rate}} % encaissé",
-      "REVIEW_OVERDUE": "Voir {{count}} en retard",
+      "REVIEW_OVERDUE": "Voir {{count}} facture(s) en retard",
       "PENDING": "En attente",
       "OVERDUE": "En retard",
-      "LIST_SUB": "{{count}} affichées · sélectionnez-en une pour le détail du paiement",
+      "LIST_SUB": "{{count}} facture(s) · sélectionnez-en une pour le détail du paiement",
       "AMOUNT": "Montant",
       "NONE": "Aucune facture dans cette vue.",
       "PAYMENT": "Paiement",
@@ -2929,7 +2981,17 @@
         "BANK_TRANSFER": "virement",
         "CHEQUE": "chèque",
         "INSURANCE": "assurance"
-      }
+      },
+      "STATES": {
+        "draft": "Brouillons",
+        "cancelled": "Annulées",
+        "paid": "Payées",
+        "pending": "En attente",
+        "overdue": "En retard"
+      },
+      "LEFT": "Reste {{amount}}",
+      "LOAD_FAILED": "Les factures n'ont pas pu être chargées.",
+      "PAY_FAILED": "Le paiement n'a pas pu être enregistré."
     }
   },
   "LAB": {
@@ -3134,7 +3196,10 @@
       "URGENT_ONLY": "Urgences uniquement",
       "URGENT_BADGE": "URGENT",
       "URGENT_BANNER": "{{count}} message(s) WhatsApp urgent(s) en attente de prise en charge.",
-      "VIEW_INBOX": "Ouvrir la messagerie"
+      "VIEW_INBOX": "Ouvrir la messagerie",
+      "REPLY": "Répondre",
+      "CALL": "Appeler",
+      "REPLY_HINT": "Ouvre la conversation dans WhatsApp"
     },
     "TPL": {
       "PURPOSE": "Message",
@@ -3492,7 +3557,8 @@
       "GOALS": "Objectif",
       "TAX": "Simulateur IR",
       "LEAKAGE": "Écart de consommation",
-      "FORECAST": "Prévision d’achat"
+      "FORECAST": "Prévision d’achat",
+      "OVERVIEW": "Vue d'ensemble"
     },
     "PROC": {
       "CATEGORY": "Catégorie",
@@ -3649,17 +3715,18 @@
       "STILL_TO_PLAN": "reste pour atteindre le plan",
       "BEST_SO_FAR": "meilleure période jusqu'ici",
       "CHAIRS": "Occupation des fauteuils",
-      "CHAIRS_SUB": "{{range}} · {{count}} fauteuils · objectif {{target}} %",
+      "CHAIRS_SUB": "{{range}}, à ce jour · {{count}} fauteuil(s) · objectif {{target}} %",
       "AVG_OCCUPANCY": "occupation moyenne",
-      "VS_TARGET": "par rapport à l'objectif",
+      "VS_TARGET": "{{n}} points par rapport à l'objectif",
       "N_OF_M": "{{n}} sur {{m}}",
       "CHAIRS_BELOW": "fauteuils sous l'objectif",
-      "OVER_TARGET": "{{n}} % au-dessus de l'objectif",
-      "UNDER_TARGET": "{{n}} % sous l'objectif",
+      "OVER_TARGET": "{{n}} point(s) au-dessus de l'objectif",
+      "UNDER_TARGET": "{{n}} point(s) sous l'objectif",
       "NO_CHAIRS": "Aucun fauteuil n'est encore configuré.",
       "UNAVAILABLE": "Les chiffres n'ont pas pu être chargés. Réessayez plus tard.",
       "KPI_SUB": "{{range}} · par rapport aux objectifs",
-      "TARGET": "objectif {{n}} %"
+      "TARGET": "objectif {{n}} %",
+      "DUE_BY_NOW": "attendu à ce stade"
     }
   },
   "STER": {
@@ -4433,7 +4500,7 @@
     "NOTE": "Note",
     "NOTE_PLACEHOLDER": "Facultatif",
     "ADD_BUTTON": "Ajouter",
-    "MARK_TREATED": "Traité",
+    "MARK_TREATED": "Marquer comme traité",
     "MARK_TREATED_HINT": "C’était vrai et c’est traité : conservé dans l’historique.",
     "REMOVE": "Retirer",
     "REMOVE_HINT": "Saisi par erreur : retiré du dossier.",
@@ -4452,7 +4519,7 @@
     "CARE": "Soins à réaliser",
     "NO_STATES": "Aucun état enregistré.",
     "NO_CARE": "Aucun soin prévu.",
-    "MARK_DONE": "Soin réalisé",
+    "MARK_DONE": "Marquer comme traité",
     "MARK_DONE_HINT": "Le soin est fait : il quitte la liste et passe dans l’historique de la dent.",
     "SAVED": "{{what}} : enregistré sur la dent {{fdi}}",
     "GROUP": {
@@ -4515,7 +4582,8 @@
       "HEALTHY": "Gencives saines",
       "GINGIVITIS": "Gingivite",
       "PERIODONTITIS": "Parodontite"
-    }
+    },
+    "FOLD": "Gencives et sondage parodontal"
   },
   "TREATMENT_LOG": {
     "TAB": "Journal des soins",
@@ -5399,15 +5467,14 @@
     "OFFER": "Proposition à la liste d'attente"
   },
   "DASH": {
-    "LEGEND": "Légende du calendrier",
-    "ADD_TAB": "Ajouter un onglet (bientôt)",
+    "LEGEND": "Légende de l'agenda",
     "PLAN_TODAY": "prévus aujourd'hui",
     "PLAN_WEEK": "prévus cette semaine",
     "PLAN_MONTH": "prévus ce mois-ci",
     "VS_LAST_DAY": "vs {{day}} dernier",
     "VS_LAST_WEEK": "vs semaine dernière",
     "VS_LAST_MONTH": "vs mois dernier",
-    "RECALLS_SUB": "{{count}} patients à rappeler",
+    "RECALLS_SUB": "{{count}} patient(s) à rappeler",
     "LAST_VISIT": "Dernière visite",
     "MORE_IN_RECALLS": "Et {{count}} autres dans les rappels",
     "RECALL_KINDS": {
@@ -5423,7 +5490,7 @@
     "RANGE_WEEK": "Semaine",
     "RANGE_MONTH": "Mois",
     "PATIENTS_TODAY": "Patients du jour",
-    "SCHEDULE_SUB": "{{appointments}} rendez-vous · {{practitioners}} praticiens · {{day}}",
+    "SCHEDULE_SUB": "{{appointments}} rendez-vous · {{practitioners}} praticien(s) · {{day}}",
     "FILTER": "Filtrer les visites",
     "FILTER_ALL": "Tous",
     "FILTER_EXPECTED": "Attendus",
@@ -5432,10 +5499,10 @@
     "WAITLIST": "Liste d'attente",
     "WAITLIST_SUB": "{{count}} en attente d'un créneau",
     "NO_SHOWS": "Absences",
-    "NO_SHOWS_SUB": "{{count}} rendez-vous manqués à reprogrammer",
+    "NO_SHOWS_SUB": "{{count}} rendez-vous manqué(s) à reprogrammer",
     "EMPTY_LIST": "Rien pour le moment.",
-    "ON_SHIFT": "{{count}} praticiens présents",
-    "CHAIRS_BUSY": "{{busy}} fauteuils occupés sur {{total}}",
+    "ON_SHIFT": "{{count}} praticien(s) présent(s)",
+    "CHAIRS_BUSY": "{{busy}} fauteuil(s) occupé(s) sur {{total}}",
     "NEXT_UP": "Prochain",
     "WAITING_MIN": "Attend depuis {{min}} min",
     "IN_MIN": "Dans {{min}} min",
@@ -5447,8 +5514,8 @@
     "OF_GOAL": "{{actual}} sur {{target}}",
     "PRODUCED": "produits ({{range}})",
     "CHAIRS_TITLE": "Occupation des fauteuils",
-    "CHAIRS_SUB": "En direct · {{count}} fauteuils",
-    "CHAIRS_NOW": "{{busy}} fauteuils occupés sur {{total}} en ce moment",
+    "CHAIRS_SUB": "En direct · {{count}} fauteuil(s)",
+    "CHAIRS_NOW": "{{busy}} fauteuil(s) occupé(s) sur {{total}} en ce moment",
     "KPI_TITLE": "Indicateurs cliniques",
     "KPI_SUB": "D'après l'agenda et la base patients",
     "KPI_CONFIRMED": "Confirmés",
@@ -5474,7 +5541,7 @@
     "OFFER_SLOT": "Proposer {{time}} à {{count}} en attente",
     "TOP_TREATMENTS": "Soin le plus réalisé par mois",
     "TOP_TREATMENTS_SUB": "Le soin le plus fréquent, trois derniers mois",
-    "SESSIONS": "{{count}} séances",
+    "SESSIONS": "{{count}} séance(s)",
     "NO_TREATMENT_MONTH": "Aucun soin finalisé",
     "BRIEF": {
       "TITLE": "La journée en un coup d’œil",

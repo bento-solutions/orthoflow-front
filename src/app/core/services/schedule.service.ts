@@ -4,6 +4,9 @@ import { ScheduleApiService } from './schedule-api.service';
 import { finalize, tap, Observable } from 'rxjs';
 import { clinicNow } from '../utils/clinic-clock';
 
+/** An agenda is read by the clock: one moved or added takes its place, not the end of the list. */
+const byTime = (apps: Appointment[]): Appointment[] => [...apps].sort((a, b) => Date.parse(a.dateTime) - Date.parse(b.dateTime));
+
 @Injectable({
   providedIn: 'root'
 })
@@ -58,7 +61,7 @@ export class ScheduleService {
           resolve();
         }))
         .subscribe({
-          next: (apps) => this.appointmentsSignal.set(apps),
+          next: (apps) => this.appointmentsSignal.set(byTime(apps)),
           error: (err) => {
             console.error('Failed to load appointments', err);
             if (!silent) {
@@ -92,7 +95,7 @@ export class ScheduleService {
     this.loadingSignal.set(true);
     return this.api.createAppointment(appointment).pipe(
       tap(newApp => {
-        this.appointmentsSignal.update(apps => [...apps, newApp]);
+        this.appointmentsSignal.update(apps => byTime([...apps, newApp]));
       }),
       finalize(() => this.loadingSignal.set(false))
     );
@@ -102,9 +105,7 @@ export class ScheduleService {
     this.loadingSignal.set(true);
     return this.api.updateAppointment(id, appointment).pipe(
       tap(updated => {
-        this.appointmentsSignal.update(apps => 
-          apps.map(a => a.id === id ? updated : a)
-        );
+        this.appointmentsSignal.update(apps => byTime(apps.map(a => a.id === id ? updated : a)));
       }),
       finalize(() => this.loadingSignal.set(false))
     );

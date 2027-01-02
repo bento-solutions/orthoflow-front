@@ -56,7 +56,7 @@ export function remaining(s: Pick<Statement, 'net' | 'paid' | 'status'>): number
         </tr></thead>
         <tbody>
           @for (s of list.data(); track s.id) {
-            <tr class="row-clickable" [class.opacity-60]="s.status === 'VOID'" (click)="open(s.id)">
+            <tr class="row-clickable" [class.row-off]="s.status === 'VOID'" (click)="open(s.id)">
               <td><button type="button" class="font-bold text-ink-900 hover:text-petrol-700" (click)="open(s.id); $event.stopPropagation()">{{ s.number }}</button></td>
               <td [attr.data-label]="'COMMON.PRACTITIONER' | translate">{{ s.practitionerName }}</td>
               <td [attr.data-label]="'RETRO.ST.PERIOD' | translate" class="whitespace-nowrap">{{ s.from | appDate }} → {{ s.to | appDate }}</td>

@@ -265,6 +265,6 @@ export class MedicalHistoryPanelComponent {
 
   private fail(err: { error?: { detail?: string; message?: string } }): void {
     this.busy.set(false);
-    this.toast.error(err?.error?.detail || err?.error?.message || this.translate.instant('COMMON.SAVE_FAILED'));
+    this.toast.error(err?.error?.detail || this.translate.instant('COMMON.SAVE_FAILED'));
   }
 }

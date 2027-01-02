@@ -26,7 +26,8 @@ import { RouterLink } from '@angular/router';
           <span class="message">
             {{ toast.message }}
             @if (toast.action; as action) {
-              <a class="action" [routerLink]="action.link" (click)="toastService.dismiss(toast.id)">{{ action.label }}</a>
+              @if (action.link) { <a class="action" [routerLink]="action.link" (click)="toastService.dismiss(toast.id)">{{ action.label }}</a> }
+              @else { <button type="button" class="action" (click)="toastService.dismiss(toast.id); action.run?.()">{{ action.label }}</button> }
             }
           </span>
           <button
@@ -107,6 +108,11 @@ import { RouterLink } from '@angular/router';
     .action {
       display: block;
       margin-top: var(--space-1);
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      cursor: pointer;
       font-weight: 600;
       color: rgb(var(--petrol-700));
       text-decoration: underline;

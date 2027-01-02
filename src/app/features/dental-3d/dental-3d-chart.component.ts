@@ -127,7 +127,7 @@ interface HoverCard {
               </button>
               @if (!compact()) {
                 <!-- The keyboard keys and the model's licence, a press away rather than always on screen (P1-8). -->
-                <button type="button" class="d3-tool" [class.on]="helpOpen()" [attr.aria-pressed]="helpOpen()" aria-controls="d3-help-{{ keysId }}"
+                <button type="button" class="d3-tool" [class.on]="helpOpen()" [attr.aria-pressed]="helpOpen()" [attr.aria-controls]="helpOpen() ? 'd3-help-' + keysId : null"
                   [title]="'DENTAL_3D.HELP' | translate" [attr.aria-label]="'DENTAL_3D.HELP' | translate" (click)="helpOpen.set(!helpOpen())">
                   <span class="d3-q" aria-hidden="true">?</span>
                 </button>
@@ -659,6 +659,8 @@ export class Dental3dChartComponent {
         click: (hit) => this.onCanvasClick(hit),
         doubleClick: (hit) => this.enterCloseUp(hit.fdi),
         place: (fdi, x, y, facing) => this.placeLabel(fdi, x, y, facing),
+        labelWidth: (fdi) => this.labels.get(fdi)?.offsetWidth || 28,
+        labelHeight: () => this.labels.get('11')?.offsetHeight || this.labels.values().next().value?.offsetHeight || 28,
         placeFace: (face, x, y, facing) => this.placeFace(face, x, y, facing),
         moved: (moved) => this.moved.set(moved),
         contextGone: () => this.fallback.set(true),

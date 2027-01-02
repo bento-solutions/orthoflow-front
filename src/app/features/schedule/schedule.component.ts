@@ -2,7 +2,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { formatDate } from '../../core/utils/format';
 import { Component, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ScheduleService } from '../../core/services/schedule.service';
@@ -19,11 +19,14 @@ import { AgendaConfigService, APPOINTMENT_STATUSES, AppointmentType } from '../.
 import { LiveEventsService } from '../../core/services/live-events.service';
 import { pollEvery, refreshOnLive } from '../../core/services/live-refresh';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs/operators';
+import { finalize, map } from 'rxjs/operators';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PatientPickerComponent, PickedPatient } from '../../shared/ui/patient-picker.component';
 import { clinicDate, clinicIso, clinicNow, fromClinicInput, toClinicInput } from '../../core/utils/clinic-clock';
+import { VISIT_PILL, VISIT_STATE_KEY, VisitState, visitState } from '../../shared/ui/visit-state';
+import { ApiErrors } from '../../core/services/api-error.service';
+import { serverDetail } from '../../core/interceptors/server-language.interceptor';
 import { LoaderComponent } from '../../shared/ui/loader.component';
 import { GoogleCalendarService } from '../../core/services/google-calendar.service';
 import { loadable } from '../../core/utils/loadable';
@@ -31,6 +34,24 @@ import { ClinicEvent, FrontDeskApi } from '../front-desk/front-desk-api.service'
 import { BlockedTime, blockedOn } from './blocked-times';
 
 type CalendarView = 'day' | 'week' | 'month' | 'year';
+
+/** One column of the day or week grid. */
+interface CalendarColumn {
+  key: string;
+  date: Date;
+  isToday: boolean;
+  label: string;
+  /** Set when the column is one practitioner's: what is booked in it is theirs. */
+  practitionerId?: string;
+  tint: number | null;
+  events: Appointment[];
+  blocks: BlockedTime[];
+}
+
+/** A visit is never drawn shorter than this, so its line of text fits; a finger needs half an hour's height. */
+const MIN_DRAWN = 25;
+const MIN_DRAWN_SMALL = 30;
+const VIEW_KEY = 'vocaldent.schedule.view';
 
 @Component({
   selector: 'app-schedule',
@@ -42,10 +63,10 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       <header class="schedule-header">
         <div class="header-left">
           <div class="view-switcher" role="group" [attr.aria-label]="'SCHEDULE.TITLE' | translate">
-            <button type="button" [class.active]="view() === 'day'" [attr.aria-pressed]="view() === 'day'" (click)="view.set('day')">{{ 'SCHEDULE.DAY' | translate }}</button>
-            <button type="button" [class.active]="view() === 'week'" [attr.aria-pressed]="view() === 'week'" (click)="view.set('week')">{{ 'SCHEDULE.WEEK' | translate }}</button>
-            <button type="button" [class.active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">{{ 'SCHEDULE.MONTH' | translate }}</button>
-            <button type="button" [class.active]="view() === 'year'" [attr.aria-pressed]="view() === 'year'" (click)="view.set('year')">{{ 'SCHEDULE.YEAR' | translate }}</button>
+            <button type="button" [class.active]="view() === 'day'" [attr.aria-pressed]="view() === 'day'" (click)="setView('day')">{{ 'SCHEDULE.DAY' | translate }}</button>
+            <button type="button" [class.active]="view() === 'week'" [attr.aria-pressed]="view() === 'week'" (click)="setView('week')">{{ 'SCHEDULE.WEEK' | translate }}</button>
+            <button type="button" [class.active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="setView('month')">{{ 'SCHEDULE.MONTH' | translate }}</button>
+            <button type="button" [class.active]="view() === 'year'" [attr.aria-pressed]="view() === 'year'" (click)="setView('year')">{{ 'SCHEDULE.YEAR' | translate }}</button>
           </div>
           @if (small()) {
             <button type="button" class="btn btn-secondary btn-icon options-toggle" [class.filtering]="filtering()" aria-controls="schedule-options" [attr.aria-expanded]="optionsOpen()"
@@ -106,7 +127,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       </ul>
 
       <div class="calendar-body" [attr.data-color-by]="colorBy()">
-        @switch (scheduleService.loaded() ? view() : 'loading') {
+        @switch (!scheduleService.loaded() ? 'loading' : view() === 'day' || view() === 'week' ? 'grid' : view()) {
           @case ('loading') { <app-loader block class="min-h-[50vh]" [size]="72" /> }
           @case ('month') {
             <div class="month-view">
@@ -151,7 +172,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                           <span class="event-patient">{{ blockTitle(block.event) }}</span>
                         </span>
                       }
-                      @for (event of day.events; track event.id) {
+                      @for (event of day.events.slice(0, monthRows); track event.id) {
                         <button
                           type="button"
                           class="event-pill"
@@ -162,7 +183,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                           [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                           [style.box-shadow]="barShadow(event)"
                           [attr.title]="eventTitle(event)"
-                          (click)="openEditModal(event); $event.stopPropagation()"
+                          (click)="openSummary(event); $event.stopPropagation()"
                         >
                           <span class="event-time">{{ formatTime(event.dateTime) }}</span>
                           <span class="event-patient">{{ getPatientName(event.patientId) }}</span>
@@ -173,6 +194,9 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                           }
                         </button>
                       }
+                      @if (day.events.length > monthRows) {
+                        <button type="button" class="more-visits" (click)="openDay(day.date); $event.stopPropagation()">{{ 'SCHEDULE.MORE_VISITS' | translate: { count: day.events.length - monthRows } }}</button>
+                      }
                     </div>
                   </div>
                   }
@@ -180,56 +204,65 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
               </div>
             </div>
           }
-          @case ('week') {
-            <div #week class="week-view">
-              <div class="week-header-row">
-                <div class="time-gutter"></div>
-                @for (day of weekDays(); track day.date.toISOString()) {
-                  <div class="week-day-header" [class.today]="day.isToday">
-                    <span class="week-day-name">{{ 'SCHEDULE.WEEKDAYS.' + weekdays[day.date.getDay()] | translate }}</span>
-                    <span class="week-day-number">{{ day.date.getDate() }}</span>
-                  </div>
-                }
-              </div>
+          @case ('grid') {
+            <!-- Seven days, or one day with a column for each practitioner. -->
+            <div #week class="week-view" [class.one-column]="columns().length === 1" [style.--columns]="columns().length" [style.--tracks]="tracks()">
+              @if (columns().length > 1) {
+                <div class="week-header-row">
+                  <div class="time-gutter"></div>
+                  @for (column of columns(); track column.key) {
+                    <div class="week-day-header" [class.today]="view() === 'week' && column.isToday">
+                      @if (view() === 'week') {
+                        <span class="week-day-name">{{ 'SCHEDULE.WEEKDAYS.' + weekdays[column.date.getDay()] | translate }}</span>
+                        <button type="button" class="week-day-number" [attr.aria-label]="'SCHEDULE.DAY_WITH_COUNT' | translate: { date: column.date | appDate:'long', count: column.events.length }" (click)="openDay(column.date)">{{ column.date.getDate() }}</button>
+                      } @else {
+                        <span class="who-name"><span class="swatch" aria-hidden="true" [attr.data-tint]="column.tint"></span>{{ column.label }}</span>
+                        <span class="week-day-name">{{ 'SCHEDULE.VISITS_COUNT' | translate: { count: column.events.length } }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              }
               <div class="week-body">
                 <div class="time-column">
                   @for (hour of hours(); track hour) {
                     <div class="time-slot">{{ hour }}:00</div>
                   }
                 </div>
-                @for (day of weekDays(); track day.date.toISOString()) {
-                  <div class="week-day-column" [class.today]="day.isToday">
+                @for (column of columns(); track column.key) {
+                  <div class="week-day-column" [class.today]="view() === 'week' && column.isToday">
                     @for (hour of hours(); track hour) {
                       <!-- A shortcut for the mouse: the new-appointment button does the same, day and hour included. -->
                       <div
                         class="hour-row"
                         aria-hidden="true"
-                        (click)="openAddModalWithTime(hour, day.date)"
+                        (click)="openAddModalWithTime(hour, column.date, column.practitionerId)"
                         (dragover)="onDragOver($event)"
-                        (drop)="onDrop($event, day.date, hour)"
+                        (drop)="onDrop($event, column.date, hour, column.practitionerId)"
                       ></div>
                     }
-                    @for (block of blockedOf(day.date); track block.key) {
+                    @if (column.isToday && nowShare() !== null) { <div class="now-line" aria-hidden="true" [style.top.%]="nowShare()"></div> }
+                    @for (block of column.blocks; track block.key) {
                       <div class="blocked-time" [class.whole-clinic]="!block.event.practitionerId" [attr.title]="blockTitle(block.event)"
                         [style.top.%]="shareOfDay(block.from)" [style.height.%]="shareOfDay(block.to - block.from)"
                         [style.inset-inline-start.%]="lanes().get(block.key)?.start ?? 0" [style.width.%]="lanes().get(block.key)?.width ?? 100">
                         <span>{{ blockTitle(block.event) }}</span>
                       </div>
                     }
-                    @for (event of day.events; track event.id) {
+                    @for (event of column.events; track event.id) {
                       <div
                         class="day-event-card"
+                        [class]="event.type.toLowerCase()"
                         [style.top.%]="eventTop(event)"
                         [style.height.%]="eventHeight(event)"
                         [style.inset-inline-start.%]="lanes().get(event.id)?.start ?? 0"
-                        [style.inset-inline-end]="'auto'"
                         [style.width.%]="lanes().get(event.id)?.width ?? 100"
                         [style.box-shadow]="barShadow(event)"
                         [attr.title]="eventTitle(event)"
-                        [class]="event.type.toLowerCase()"
                         [attr.data-status]="event.status"
                         [attr.data-tint]="tintOf(event)"
-                          [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
+                        [class.narrow]="isNarrow(event)"
+                        [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
                         [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
                         [class.dragging]="draggingId() === event.id"
                         draggable="true"
@@ -237,90 +270,26 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
                         role="button"
                         (dragstart)="onDragStart($event, event)"
                         (dragend)="draggingId.set(null)"
-                        (click)="openEditModal(event); $event.stopPropagation()"
-                        (keydown.enter)="openEditModal(event); $event.stopPropagation()"
-                        (keydown.space)="$event.preventDefault(); openEditModal(event); $event.stopPropagation()"
+                        (click)="openSummary(event); $event.stopPropagation()"
+                        (keydown.enter)="openSummary(event); $event.stopPropagation()"
+                        (keydown.space)="$event.preventDefault(); openSummary(event); $event.stopPropagation()"
                       >
-                        <div class="card-time">{{ formatTime(event.dateTime) }}</div>
-                        <span class="patient">{{ getPatientName(event.patientId) }}</span>
-                        @if (event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE') {
-                          <span class="status-flag status-flag-late">{{ 'SCHEDULE.STATUS.LATE' | translate }}</span>
-                        } @else if (event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME') {
-                          <span class="status-flag status-flag-cancelled">{{ 'SCHEDULE.STATUS.CANCELLED' | translate }}</span>
+                        <!-- Time and name on one line, whatever the length of the visit; the rest only when there is a line for it. -->
+                        <div class="card-line"><span class="card-time" [class.room]="linesOf(event) > 2">{{ formatTime(event.dateTime) }}</span> <span class="patient">{{ getPatientName(event.patientId) }}</span></div>
+                        @if (linesOf(event) > (isNarrow(event) ? 2 : 1)) {
+                          <div class="card-details">
+                            @if (event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE') {
+                              <span class="status-flag status-flag-late">{{ 'SCHEDULE.STATUS.LATE' | translate }}</span>
+                            } @else if (event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME') {
+                              <span class="status-flag status-flag-cancelled">{{ 'SCHEDULE.STATUS.CANCELLED' | translate }}</span>
+                            }
+                            <span>{{ typeOf(event) }}</span>
+                            @if (event.chairName) { <span>· {{ event.chairName }}</span> }
+                          </div>
                         }
-                        @if (event.chairName) {
-                          <span class="chair-tag">{{ event.chairName }}</span>
-                        }
+                        @if (view() === 'day' && linesOf(event) > 2 && event.notes) { <p class="card-details">{{ event.notes }}</p> }
                       </div>
                     }
-                  </div>
-                }
-              </div>
-            </div>
-          }
-          @case ('day') {
-            <div class="day-view">
-              <div class="time-column">
-                @for (hour of hours(); track hour) {
-                  <div class="time-slot">{{ hour }}:00</div>
-                }
-              </div>
-              <div
-                class="events-column"
-                (dragover)="onDragOver($event)"
-                (drop)="onDrop($event, currentDate(), null)"
-              >
-                @for (hour of hours(); track hour) {
-                  <div class="hour-row" aria-hidden="true" (click)="openAddModalWithTime(hour)"></div>
-                }
-                @for (block of blockedOf(currentDate()); track block.key) {
-                  <div class="blocked-time" [class.whole-clinic]="!block.event.practitionerId" [attr.title]="blockTitle(block.event)"
-                    [style.top.%]="shareOfDay(block.from)" [style.height.%]="shareOfDay(block.to - block.from)"
-                    [style.inset-inline-start.%]="lanes().get(block.key)?.start ?? 0" [style.width.%]="lanes().get(block.key)?.width ?? 100">
-                    <span>{{ blockTitle(block.event) }}</span>
-                  </div>
-                }
-                @for (event of dayEvents(); track event.id) {
-                  <div
-                    class="day-event-card"
-                    [style.top.%]="eventTop(event)"
-                    [style.height.%]="eventHeight(event)"
-                    [style.inset-inline-start.%]="lanes().get(event.id)?.start ?? 0"
-                    [style.inset-inline-end]="'auto'"
-                    [style.width.%]="lanes().get(event.id)?.width ?? 100"
-                    [style.box-shadow]="barShadow(event)"
-                    [attr.title]="eventTitle(event)"
-                    [class]="event.type.toLowerCase()"
-                    [attr.data-status]="event.status"
-                        [attr.data-tint]="tintOf(event)"
-                          [class.status-late]="event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE'"
-                    [class.status-cancelled]="event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME'"
-                    [class.dragging]="draggingId() === event.id"
-                    draggable="true"
-                    tabindex="0"
-                    role="button"
-                    (dragstart)="onDragStart($event, event)"
-                    (dragend)="draggingId.set(null)"
-                    (click)="openEditModal(event)"
-                    (keydown.enter)="openEditModal(event)"
-                    (keydown.space)="$event.preventDefault(); openEditModal(event)"
-                  >
-                    <div class="card-time">{{ formatTime(event.dateTime) }}</div>
-                    <div class="card-content">
-                      <span class="patient">{{ getPatientName(event.patientId) }}</span>
-                      <span class="type">{{ event.appointmentTypeId ? config.labelOf(event) : ('SCHEDULE.TYPES.' + event.type.toUpperCase() | translate) }}</span>
-                      @if (event.status === 'LATE' || event.replyStatus === 'CONFIRMED_LATE') {
-                        <span class="status-flag status-flag-late">{{ 'SCHEDULE.STATUS.LATE' | translate }}</span>
-                      } @else if (event.status === 'CANCELLED' || event.replyStatus === 'CANNOT_COME') {
-                        <span class="status-flag status-flag-cancelled">{{ 'SCHEDULE.STATUS.CANCELLED' | translate }}</span>
-                      }
-                      @if (event.chairName) {
-                        <span class="chair-tag">{{ event.chairName }}</span>
-                      }
-                      @if (event.notes) {
-                        <p class="notes">{{ event.notes }}</p>
-                      }
-                    </div>
                   </div>
                 }
               </div>
@@ -345,21 +314,48 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
         }
       </div>
 
+      <!-- A visit at a glance: what it is, and what one does with it. The form is one step further. -->
+      @if (summary(); as visit) {
+        <app-modal [open]="true" size="sm" [title]="getPatientName(visit.patientId)" (closed)="summary.set(null)">
+          <div class="flex flex-col gap-3" data-testid="visit-summary">
+            <p class="flex flex-wrap items-center gap-2"><span class="pill" [class]="'pill ' + pillOf(visit)">{{ stateKeyOf(visit) | translate }}</span> <span class="font-medium">{{ visit.dateTime | appDate:'long' }} · {{ formatTime(visit.dateTime) }}</span></p>
+            <dl class="visit-facts">
+              <div><dt>{{ 'SCHEDULE.FORM.TYPE' | translate }}</dt><dd>{{ typeOf(visit) }} · {{ 'SCHEDULE.MINUTES' | translate: { count: visit.durationMinutes || 30 } }}</dd></div>
+              <div><dt>{{ 'COMMON.PRACTITIONER' | translate }}</dt><dd>{{ visit.practitionerName || ('SCHEDULE.FORM.NO_PRACTITIONER' | translate) }}</dd></div>
+              @if (visit.chairName) { <div><dt>{{ 'SCHEDULE.FORM.CHAIR' | translate }}</dt><dd>{{ visit.chairName }}</dd></div> }
+              @if (visit.patientPhone) { <div><dt>{{ 'COMMON.PHONE' | translate }}</dt><dd><a class="link" dir="ltr" [href]="'tel:' + visit.patientPhone">{{ visit.patientPhone }}</a></dd></div> }
+              @if (visit.notes) { <div><dt>{{ 'SCHEDULE.FORM.NOTES' | translate }}</dt><dd class="whitespace-pre-line">{{ visit.notes }}</dd></div> }
+            </dl>
+          </div>
+          <div modal-footer class="flex w-full flex-wrap items-center gap-2">
+            @if (cancellable(visit)) { <button type="button" class="btn btn-ghost text-critical-700" [disabled]="acting()" (click)="cancelVisit(visit)">{{ 'SCHEDULE.CANCEL_VISIT' | translate }}</button> }
+            <span class="ms-auto"></span>
+            @if (canEdit()) { <button type="button" class="btn btn-secondary" (click)="openEditModal(visit)">{{ 'SCHEDULE.MOVE_OR_EDIT' | translate }}</button> }
+            @if (canCheckIn(visit)) { <button type="button" class="btn btn-secondary" [disabled]="acting()" (click)="checkIn(visit)">{{ 'SCHEDULE.MARK_ARRIVED' | translate }}</button> }
+            @if (canOpenFile()) { <a class="btn btn-primary no-underline" [routerLink]="['/patients', visit.patientId]">{{ 'SCHEDULE.OPEN_FILE' | translate }}</a> }
+          </div>
+        </app-modal>
+      }
+
       <!-- Appointment Modal -->
       @if (showModal()) {
         <app-modal [open]="true" [title]="(editingAppointment() ? 'SCHEDULE.FORM.TITLE_EDIT' : 'SCHEDULE.FORM.TITLE_ADD') | translate" (closed)="closeModal()">
           <form id="appointment-form" [formGroup]="appointmentForm" (ngSubmit)="saveAppointment()">
-            <div class="form-group">
+            <div class="form-group" [class.has-error]="invalid('patientId')">
               <!-- Searched on the server as you type: a list of every patient stopped at the first 200 (audit P1). -->
-              <span class="form-label" id="schedule-patient-label">{{ 'SCHEDULE.FORM.PATIENT' | translate }}</span>
+              <span class="form-label" id="schedule-patient-label">{{ 'SCHEDULE.FORM.PATIENT' | translate }} <span class="required" aria-hidden="true">*</span></span>
               <app-patient-picker [value]="pickedPatient()" (valueChange)="pickPatient($event)"
                 [label]="'SCHEDULE.FORM.PATIENT' | translate" />
+              @if (invalid('patientId')) { <span class="field-error" role="alert">{{ 'SCHEDULE.FORM.PATIENT_MISSING' | translate }}</span> }
             </div>
 
             <div class="form-row stacks">
               <div class="form-group">
-                <label for="schedule-dateTime">{{ 'SCHEDULE.FORM.DATE_TIME' | translate }}</label>
-                <input id="schedule-dateTime" type="datetime-local" formControlName="dateTime">
+                <label for="schedule-dateTime">{{ 'SCHEDULE.FORM.DATE_TIME' | translate }} <span class="required" aria-hidden="true">*</span></label>
+                <input id="schedule-dateTime" type="datetime-local" step="300" formControlName="dateTime" aria-required="true"
+                  [attr.aria-invalid]="invalid('dateTime') || !!saveError()" [attr.aria-describedby]="saveError() ? 'schedule-save-error' : null">
+                @if (invalid('dateTime')) { <span class="field-error" role="alert">{{ 'SCHEDULE.FORM.DATE_MISSING' | translate }}</span> }
+                @if (saveError(); as problem) { <span class="field-error" id="schedule-save-error" role="alert">{{ problem }}</span> }
               </div>
               <div class="form-group">
                 <label for="schedule-practitionerId">{{ 'COMMON.PRACTITIONER' | translate }}</label>
@@ -404,7 +400,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
               </div>
               <div class="form-group">
                 <label for="schedule-durationMinutes">{{ 'SCHEDULE.FORM.DURATION_MINUTES' | translate }}</label>
-                <input id="schedule-durationMinutes" type="number" min="5" step="5" formControlName="durationMinutes">
+                <input id="schedule-durationMinutes" type="number" min="5" step="5" formControlName="durationMinutes" [attr.aria-invalid]="invalid('durationMinutes')">
+                @if (invalid('durationMinutes')) { <span class="field-error" role="alert">{{ 'SCHEDULE.FORM.DURATION_WRONG' | translate }}</span> }
               </div>
             </div>
 
@@ -419,14 +416,15 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
             </div>
           </form>
           <div modal-footer class="flex w-full flex-wrap items-center gap-2">
+            <span class="caption w-full"><span class="required" aria-hidden="true">*</span> {{ 'COMMON.REQUIRED_FIELDS' | translate }}</span>
             @if (editingAppointment()) {
-              <button type="button" class="btn btn-danger" (click)="deleteAppointment()">
+              <button type="button" class="btn btn-ghost text-critical-700" (click)="deleteAppointment()">
                 <app-icon class="mi" name="delete" size="1em" />
                 {{ 'COMMON.DELETE' | translate }}
               </button>
             }
             <button type="button" class="btn btn-secondary ms-auto" (click)="closeModal()">{{ 'COMMON.CANCEL' | translate }}</button>
-            <button type="submit" form="appointment-form" class="btn btn-primary" [disabled]="appointmentForm.invalid">{{ 'COMMON.SAVE' | translate }}</button>
+            <button type="submit" form="appointment-form" class="btn btn-primary" [disabled]="acting()">{{ 'COMMON.SAVE' | translate }}</button>
           </div>
         </app-modal>
       }
@@ -437,7 +435,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       display: flex;
       flex-direction: column;
       /* The title row above and the frame's edge below: the whole working day fits one screen. */
-      height: calc(100dvh - 15.5rem);
+      height: calc(100dvh - 10.5rem);
       min-height: 26rem;
       margin-bottom: -4.5rem;
       background: var(--card);
@@ -522,8 +520,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     }
 
     .filter-select {
-      background: rgb(var(--ink-50));
-      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      border: 1px solid var(--field-border);
       border-radius: var(--radius-lg);
       padding: 0.5rem 0.75rem;
       font-size: var(--text-base);
@@ -533,8 +531,8 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .search-box {
       position: relative;
-      background: rgb(var(--ink-50));
-      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      border: 1px solid var(--field-border);
       border-radius: var(--radius-lg);
       display: flex;
       align-items: center;
@@ -600,7 +598,6 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
        gives the same "not this month" reading at 4.87:1. */
     .calendar-day.other-month { background: rgb(var(--ink-100)); }
     .calendar-day.other-month .day-number { color: var(--text-muted-on-tint); }
-    .calendar-day.other-month .event-pill { opacity: 0.75; }
     .calendar-day.today { background: rgb(var(--white) / 0.7); }
     .calendar-day.today .day-number {
       background: var(--action);
@@ -652,82 +649,73 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     }
     .event-pill:hover { transform: scale(1.02); }
 
-    /* A visit is drawn by its state, as on the dashboard's timeline: booked is white, unconfirmed has an
-       ember outline, in the waiting room is periwinkle, in the chair is ink, finished is muted, a no-show
-       or a cancellation is hatched. The appointment type keeps its own colour as the chip's leading edge. */
-    .event-pill, .day-event-card { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); }
-    .event-pill[data-status='SCHEDULED'], .day-event-card[data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    /* A visit is drawn by its state, in the five meanings of tokens.css, as on the dashboard's timeline:
+       confirmed is white, unconfirmed amber, in the waiting room blue, in the chair ink, finished green,
+       a no-show hatched red, a cancellation struck out. */
+    .event-pill, .day-event-card { background: var(--surface-raised); color: var(--text); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.22); }
+    .event-pill[data-status='SCHEDULED'], .day-event-card[data-status='SCHEDULED'] { background: var(--status-attention-tint); color: var(--status-attention-text); box-shadow: none; }
     .event-pill[data-status='ARRIVED'], .day-event-card[data-status='ARRIVED'] { background: rgb(var(--periwinkle)); color: rgb(21 22 23); box-shadow: none; }
-    .event-pill[data-status='IN_CHAIR'], .day-event-card[data-status='IN_CHAIR'] { background: var(--surface-inverse); color: var(--text-inverse); box-shadow: none; }
-    .event-pill[data-status='COMPLETED'], .day-event-card[data-status='COMPLETED'] { background: rgb(var(--ink-900) / 0.05); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
-    .event-pill[data-status='NO_SHOW'], .day-event-card[data-status='NO_SHOW'] { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); color: rgb(var(--ink-900) / 0.45); box-shadow: none; }
+    .event-pill[data-status='IN_CHAIR'], .day-event-card[data-status='IN_CHAIR'] { background: var(--surface-inverse); color: var(--text-inverse); box-shadow: var(--chair-outline); }
+    .event-pill[data-status='COMPLETED'], .day-event-card[data-status='COMPLETED'] { background: var(--status-done-tint); color: var(--status-done-text); box-shadow: none; }
+    .event-pill[data-status='NO_SHOW'], .day-event-card[data-status='NO_SHOW'] { background-color: rgb(var(--critical-50)); background-image: var(--hatch-ember); color: rgb(var(--critical-800)); box-shadow: none; }
 
-    /* Colour by practitioner or by type: the fill is one of five theme tints, and the state is carried by
-       shape instead: ember outline for unconfirmed, a bar at the start for the waiting room (ember) and the
-       chair (ink), faded for finished, hatched for a no-show. */
-    [data-tint='0'] { --tint: rgb(var(--periwinkle) / 0.6); }
-    [data-tint='1'] { --tint: rgb(var(--butter) / 0.6); }
-    [data-tint='2'] { --tint: rgb(var(--steel) / 0.45); }
-    [data-tint='3'] { --tint: rgb(var(--ember) / 0.22); }
-    [data-tint='4'] { --tint: rgb(var(--ink-900) / 0.1); }
-    .event-pill[data-tint], .day-event-card[data-tint] { background-color: var(--tint); color: var(--text); box-shadow: none; border-inline-start: 4px solid transparent; }
-    .event-pill[data-tint][data-status='SCHEDULED'], .day-event-card[data-tint][data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
-    .event-pill[data-tint][data-status='ARRIVED'], .day-event-card[data-tint][data-status='ARRIVED'] { border-inline-start-color: rgb(var(--ember)); font-weight: 600; }
-    .event-pill[data-tint][data-status='IN_CHAIR'], .day-event-card[data-tint][data-status='IN_CHAIR'] { border-inline-start-color: var(--surface-inverse); font-weight: 600; }
-    .event-pill[data-tint][data-status='COMPLETED'], .day-event-card[data-tint][data-status='COMPLETED'] { opacity: 0.45; }
-    .event-pill[data-tint][data-status='NO_SHOW'], .day-event-card[data-tint][data-status='NO_SHOW'] { background-image: var(--hatch); color: rgb(var(--ink-900) / 0.45); }
+    /* Colour by practitioner or by type: the bar at the start and a light fill say who or what, in colours
+       kept apart from the states' (--who-*); the state is then told by shape and weight, and in words in
+       the summary: amber outline for unconfirmed, a filled start for the waiting room, ink for the chair. */
+    [data-tint='0'] { --who: var(--who-0); }
+    [data-tint='1'] { --who: var(--who-1); }
+    [data-tint='2'] { --who: var(--who-2); }
+    [data-tint='3'] { --who: var(--who-3); }
+    [data-tint='4'] { --who: var(--who-4); }
+    /* Mixed into the surface rather than laid over it, so that the hour lines and the present hour pass behind the names. */
+    .event-pill[data-tint], .day-event-card[data-tint] { background-color: color-mix(in srgb, rgb(var(--who)) 16%, var(--surface)); color: var(--text); box-shadow: none; border-inline-start: 4px solid rgb(var(--who)); }
+    .event-pill[data-tint][data-status='SCHEDULED'], .day-event-card[data-tint][data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px var(--status-attention); }
+    .event-pill[data-tint][data-status='ARRIVED'], .day-event-card[data-tint][data-status='ARRIVED'] { background-color: color-mix(in srgb, rgb(var(--who)) 36%, var(--surface)); font-weight: 600; }
+    .event-pill[data-tint][data-status='IN_CHAIR'], .day-event-card[data-tint][data-status='IN_CHAIR'] { background-color: var(--surface-inverse); color: var(--text-inverse); font-weight: 600; box-shadow: var(--chair-outline); }
+    .event-pill[data-tint][data-status='COMPLETED'], .day-event-card[data-tint][data-status='COMPLETED'] { background-color: color-mix(in srgb, rgb(var(--who)) 7%, var(--surface)); color: rgb(var(--ink-700)); border-inline-start-color: rgb(var(--who) / 0.45); }
+    .event-pill[data-tint][data-status='NO_SHOW'], .day-event-card[data-tint][data-status='NO_SHOW'] { background-image: var(--hatch-ember); color: rgb(var(--critical-800)); }
 
-    .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin: 0; padding: 0.375rem 1.25rem; list-style: none; border-bottom: 1px solid var(--border); font-size: var(--text-xs); color: rgb(var(--ink-500)); }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; margin: 0; padding: 0.375rem 1.25rem; list-style: none; border-bottom: 1px solid var(--border); font-size: var(--text-xs); color: rgb(var(--ink-700)); }
     .legend li { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
-    .swatch { width: 0.875rem; height: 0.875rem; border-radius: var(--radius-xs); background: var(--tint, var(--surface-raised)); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 0 solid transparent; box-sizing: border-box; }
-    .swatch[data-status='SCHEDULED'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
-    .swatch[data-status='COMPLETED'] { background: rgb(var(--ink-900) / 0.08); box-shadow: none; }
-    .swatch[data-status='NO_SHOW'] { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); box-shadow: none; }
-    .legend .swatch[data-status='ARRIVED'] { background: rgb(var(--periwinkle)); box-shadow: none; }
-    .legend .swatch[data-status='IN_CHAIR'] { background: var(--surface-inverse); box-shadow: none; }
-    .legend.by-tint .swatch[data-status='ARRIVED'] { background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 4px solid rgb(var(--ember)); }
-    .legend.by-tint .swatch[data-status='IN_CHAIR'] { background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.1); border-inline-start: 4px solid var(--surface-inverse); }
+    .swatch { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-xs); background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / 0.3); box-sizing: border-box; }
+    .swatch[data-tint] { background: rgb(var(--who)); box-shadow: none; }
+    .swatch[data-status='SCHEDULED'] { background: var(--status-attention-tint); box-shadow: none; }
+    .swatch[data-status='COMPLETED'] { background: var(--status-done-tint); box-shadow: inset 0 0 0 1px var(--status-done); }
+    .swatch[data-status='NO_SHOW'] { background-color: rgb(var(--critical-50)); background-image: var(--hatch-ember); box-shadow: inset 0 0 0 1px var(--status-critical); }
+    .swatch[data-status='ARRIVED'] { background: rgb(var(--periwinkle)); box-shadow: none; }
+    .swatch[data-status='IN_CHAIR'] { background: var(--surface-inverse); box-shadow: var(--chair-outline); }
+    .legend.by-tint .swatch[data-status='SCHEDULED'] { background: var(--surface-raised); box-shadow: inset 0 0 0 1.5px var(--status-attention); }
+    .legend.by-tint .swatch[data-status='ARRIVED'] { background: rgb(var(--who-4) / 0.5); }
+    .legend.by-tint .swatch[data-status='COMPLETED'] { background: rgb(var(--who-4) / 0.12); box-shadow: inset 0 0 0 1px rgb(var(--who-4) / 0.45); }
 
-    .status-late { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)) !important; background: var(--surface-raised) !important; color: var(--text) !important; }
-    .status-cancelled { background-color: rgb(var(--ink-900) / 0.05) !important; background-image: var(--hatch) !important; color: rgb(var(--ink-900) / 0.45) !important; box-shadow: none !important; text-decoration: line-through; }
-    .status-flag { display: inline-block; font-size: var(--text-3xs); font-weight: 500; padding: 1px 6px; border-radius: var(--radius-full); margin-inline-start: 4px; text-decoration: none; }
-    .status-flag-late { background: rgb(var(--ember) / 0.1); color: rgb(var(--ember)); }
-    .status-flag-cancelled { background: rgb(var(--critical-600)); color: rgb(var(--on-inverse)); }
+    .status-late { box-shadow: inset 0 0 0 1.5px var(--status-attention) !important; }
+    .event-pill.status-cancelled, .day-event-card.status-cancelled { background: rgb(var(--ink-900) / 0.05) !important; color: var(--text-muted) !important; box-shadow: none !important; }
+    .status-cancelled .patient, .status-cancelled .event-patient { text-decoration: line-through; }
+    .status-flag { display: inline-block; font-size: var(--text-3xs); font-weight: 500; padding: 1px 6px; border-radius: var(--radius-full); }
+    .status-flag-late { background: var(--status-attention-tint); color: var(--status-attention-text); }
+    .status-flag-cancelled { background: var(--status-critical-tint); color: var(--status-critical-text); }
+    .more-visits { border: 0; background: none; padding: 0.125rem 0.5rem; text-align: start; font: inherit; font-size: var(--text-xs); font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
-    /* Day View */
-    .day-view {
-      display: flex;
-      height: 100%;
-    }
-
+    /* Day and week */
     .time-column {
       display: flex;
       flex-direction: column;
-      width: 80px;
       border-inline-end: 1px solid var(--border);
       background: rgb(var(--ink-50));
     }
 
     .time-slot {
       flex: 1 1 0;
-      min-height: 1.5rem;
+      min-height: var(--hour);
       padding: 0.125rem 0.5rem;
       font-size: var(--text-xs);
-      color: rgb(var(--ink-500));
+      color: rgb(var(--ink-600));
       text-align: end;
-    }
-
-    .events-column {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      background: var(--surface);
     }
 
     .hour-row {
       flex: 1 1 0;
-      min-height: 1.5rem;
+      min-height: var(--hour);
       border-bottom: 1px solid rgb(var(--ink-100));
       cursor: cell;
     }
@@ -735,20 +723,31 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .day-event-card {
       position: absolute;
+      inset-inline-end: auto;
       box-sizing: border-box;
       background-clip: padding-box;
       border: 1px solid transparent;
-      border-inline-start: 4px solid var(--action);
+      border-inline-start: 4px solid transparent;
       border-radius: var(--radius-chip);
-      padding: 0.5rem 1rem;
-      display: flex;
-      gap: 1rem;
-      min-height: 1.5rem;
+      padding: 0.1875rem 0.375rem;
       overflow: hidden;
       z-index: 1;
       cursor: pointer;
+      font-size: var(--text-xs);
+      line-height: 1.3;
       transition: transform 0.2s;
     }
+    .card-line { display: flex; align-items: baseline; gap: 0.375rem; min-width: 0; }
+    .card-time { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
+    /* First name over last name rather than half of one name (audit C2). */
+    .patient { display: -webkit-box; flex: 0 1 auto; min-width: 0; font-weight: 600; line-height: 1.15; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .card-details { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    /* Two or three visits at once in one day of the week: the hours are on the left, so the name takes the line. */
+    .narrow { padding: 0.0625rem 0.125rem 0.0625rem 0.25rem; line-height: 1.15; }
+    .narrow .card-line { flex-direction: column; gap: 0; }
+    .narrow .card-time:not(.room) { display: none; }
+    .narrow .patient { max-width: 100%; }
+    .now-line { position: absolute; inset-inline: 0; height: 2px; margin-top: -1px; background: rgb(var(--critical-500)); z-index: 0; pointer-events: none; }
     /* Time taken by an event, not a visit: hatched, and the mouse goes through it to the hours beneath,
        since the desk may still book there after a warning. */
     .blocked-time {
@@ -764,26 +763,13 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
 
     .day-event-card:hover { transform: translateY(-2px); }
 
-    .day-event-card.emergency { border-inline-start-color: rgb(var(--critical-500)); }
     .day-event-card.dragging { opacity: 0.4; }
 
-    .card-time { font-weight: 700; color: rgb(var(--petrol-800)); font-size: var(--text-base); }
-    .card-content .patient { display: block; font-weight: 700; color: rgb(var(--ink-900)); }
-    .card-content .type { font-size: var(--text-xs); color: rgb(var(--ink-500)); }
-    .card-content .notes { font-size: var(--text-xs); color: rgb(var(--ink-500)); margin: 0.25rem 0 0 0; }
-    .chair-tag {
-      display: inline-block;
-      font-size: var(--text-xs);
-      font-weight: 600;
-      padding: 0.05rem 0.4rem;
-      border-radius: var(--radius-full);
-      background: rgb(var(--petrol-100));
-      color: rgb(var(--petrol-800));
-      margin-inline-start: 0.35rem;
-    }
-
-    /* Week View */
     .week-view {
+      --columns: 7;
+      --tracks: repeat(var(--columns), minmax(0, 1fr));
+      --hour: 4.5rem;
+      --gutter: 3.75rem;
       display: flex;
       flex-direction: column;
       height: 100%;
@@ -791,28 +777,33 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     }
     .week-header-row {
       display: grid;
-      grid-template-columns: 80px repeat(7, 1fr);
+      grid-template-columns: var(--gutter) var(--tracks);
+      min-width: min-content;
       border-bottom: 1px solid var(--border);
-      background: rgb(var(--ink-50));
+      background: var(--surface);
       position: sticky;
       top: 0;
-      z-index: 2;
+      z-index: 3;
     }
     .time-gutter { border-inline-end: 1px solid var(--border); }
     .week-day-header {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 0.6rem 0;
+      min-width: 0;
+      padding: 0.375rem 0.25rem;
       border-inline-end: 1px solid rgb(var(--ink-100));
     }
     .week-day-header.today { background: rgb(var(--white) / 0.6); }
-    .week-day-name { font-size: var(--text-2xs); font-weight: 400; color: rgb(var(--ink-500)); }
-    .week-day-number { font-size: var(--text-lg); font-weight: 500; color: rgb(var(--ink-900)); }
-    .week-day-header.today .week-day-number { color: rgb(var(--petrol-800)); }
+    .week-day-name { font-size: var(--text-2xs); font-weight: 400; color: rgb(var(--ink-600)); }
+    .week-day-number { border: 0; background: none; min-width: 2rem; padding: 0 0.375rem; border-radius: var(--radius-full); font-family: inherit; font-size: var(--text-lg); font-weight: 500; color: rgb(var(--ink-900)); cursor: pointer; }
+    .week-day-number:hover { background: rgb(var(--ink-900) / 0.06); }
+    .week-day-header.today .week-day-number { background: var(--action); color: var(--on-action); }
+    .who-name { display: flex; align-items: center; gap: 0.375rem; max-width: 100%; font-size: var(--text-sm); font-weight: 600; }
     .week-body {
       display: grid;
-      grid-template-columns: 80px repeat(7, 1fr);
+      grid-template-columns: var(--gutter) var(--tracks);
+      min-width: min-content;
       grid-template-rows: 1fr;
       flex: 1;
     }
@@ -829,24 +820,22 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       cursor: cell;
     }
     .week-day-column .hour-row:hover { background: rgb(var(--ink-100)); }
-    .week-day-column .day-event-card {
-      padding: 0.15rem 0.4rem;
-      flex-flow: row wrap;
-      align-content: flex-start;
-      column-gap: 0.3rem;
-      row-gap: 0;
-      font-size: var(--text-xs);
-    }
-    .week-day-column .card-time { font-size: var(--text-xs); }
-    .week-day-column .patient { font-weight: 700; color: rgb(var(--ink-900)); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .visit-facts { display: grid; gap: 0.5rem; margin: 0; }
+    .visit-facts > div { display: grid; grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr); gap: 0.75rem; }
+    .visit-facts dt { color: var(--text-muted); font-size: var(--text-sm); }
+    .visit-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 
     /* Appointment form */
-    .form-group { margin-bottom: 1.5rem; }
-    .form-group label, .form-group .form-label { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: var(--text-base); color: rgb(var(--ink-500)); }
+    .form-group { margin-bottom: 1rem; }
+    .form-group [aria-invalid='true'] { border-color: rgb(var(--critical-500)); }
+    .form-group .field-error { display: block; margin-top: 0.25rem; }
+    .required { color: rgb(var(--critical-700)); }
+    .form-group label, .form-group .form-label { display: block; margin-bottom: 0.375rem; font-weight: 600; font-size: var(--text-sm); color: rgb(var(--ink-700)); }
     .form-group input, .form-group select, .form-group textarea {
       width: 100%;
-      padding: 0.75rem;
-      border: 1px solid var(--border);
+      padding: 0.625rem 0.75rem;
+      background: var(--surface-raised);
+      border: 1px solid var(--field-border);
       border-radius: var(--radius-lg);
       outline: none;
       font-size: var(--text-base);
@@ -873,7 +862,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       font-size: var(--text-xs);
       padding: 2px;
       text-align: center;
-      color: rgb(var(--ink-500));
+      color: rgb(var(--ink-600));
     }
     .mini-day.has-event {
       background: var(--action);
@@ -901,7 +890,7 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
       border-radius: var(--radius-lg);
       font-size: var(--text-sm);
       font-weight: 600;
-      color: rgb(var(--ink-500));
+      color: var(--text);
       cursor: pointer;
     }
 
@@ -929,21 +918,18 @@ type CalendarView = 'day' | 'week' | 'month' | 'year';
     .options-toggle.filtering::after { content: ''; position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; width: 0.5rem; height: 0.5rem; border-radius: var(--radius-full); background: rgb(var(--ember)); }
 
     .small .calendar-body { flex: none; height: calc(100dvh - 18.5rem - var(--talk-button-height)); min-height: 17rem; }
-    .small .day-view { height: auto; }
-    .small .hour-row, .small .time-slot { flex: none; height: 4.5rem; }
+    .small .week-view { --hour: 4.5rem; --gutter: 3rem; }
     /* The shortest visit drawn is half an hour: 44 px of it for a finger. */
-    @media (pointer: coarse) { .small .hour-row, .small .time-slot { height: 5.5rem; } }
-    .small .time-column { width: 3rem; flex: none; }
+    @media (pointer: coarse) { .small .week-view { --hour: 5.5rem; } }
     .small .time-slot { padding-inline: 0.25rem; }
     /* Three doctors side by side leave a visit a third of a phone: the hour over the name, one line each. */
-    .small .day-event-card { flex-flow: column nowrap; gap: 0; padding: 0.125rem 0.375rem; line-height: 1.25; }
-    .small .card-time { font-size: var(--text-xs); }
-    .small .card-content { min-width: 0; }
-    .small .day-event-card .patient { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .small .day-event-card:not(.narrow) { padding: 0.125rem 0.375rem; }
+    .small .card-line { flex-direction: column; gap: 0; }
+    .small .patient { max-width: 100%; }
+    .small .day-event-card:not(.narrow) .patient { font-size: var(--text-sm); }
     /* A week needs room for seven days: it slides sideways, under hours that stay. */
-    .small .week-header-row, .small .week-body { grid-template-columns: 3rem repeat(7, 6.5rem); width: max-content; }
-    .small .week-body { flex: none; }
-    .small .week-body .time-column, .small .time-gutter { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--surface); }
+    .small .week-view:not(.one-column) .week-header-row, .small .week-view:not(.one-column) .week-body { grid-template-columns: var(--gutter) repeat(var(--columns), 6.5rem); width: max-content; }
+    .week-body .time-column, .time-gutter { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--surface); }
 
     @media (max-width: 350px) {
       .small .view-switcher button { padding-inline: 0.25rem; font-size: var(--text-xs); }
@@ -989,7 +975,16 @@ export class ScheduleComponent {
   protected readonly filtering = computed(() => !!this.practitionerFilter() || !!this.patientFilterTerm().trim());
   private readonly week = viewChild<ElementRef<HTMLElement>>('week');
 
-  view = signal<CalendarView>(this.small() ? 'day' : 'month');
+  view = signal<CalendarView>(this.storedView());
+  /** How many visits a month's day lists before "N more". */
+  protected readonly monthRows = 4;
+  protected readonly summary = signal<Appointment | null>(null);
+  protected readonly acting = signal(false);
+  /** Why the server refused the booking, shown beside the time it is about. */
+  protected readonly saveError = signal('');
+  private readonly errors = inject(ApiErrors);
+  /** Moves the line that marks the present hour. */
+  private readonly now = signal(clinicNow());
   currentDate = signal(clinicNow());
   showModal = signal(false);
   editingAppointment = signal<Appointment | null>(null);
@@ -997,6 +992,7 @@ export class ScheduleComponent {
   patientFilterTerm = signal('');
 
   appointmentForm: FormGroup;
+  private readonly page = inject(DOCUMENT);
   appointmentStatuses = APPOINTMENT_STATUSES;
 
   weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -1030,6 +1026,7 @@ export class ScheduleComponent {
     // Someone at the front desk checking a patient in changes this screen too.
     this.live.of('appointment').pipe(takeUntilDestroyed()).subscribe(() => this.scheduleService.refreshAppointments());
     pollEvery(() => {
+      this.now.set(clinicNow());
       this.scheduleService.refreshAppointments(undefined, { silent: true });
       void this.loadBlocked(this.onScreen());
     });
@@ -1046,9 +1043,26 @@ export class ScheduleComponent {
     afterRenderEffect(() => {
       const week = this.week()?.nativeElement;
       const today = this.weekDays().findIndex(day => day.isToday);
-      if (!this.small() || !week || today < 0) return;
+      if (this.view() !== 'week' || !this.small() || !week || today < 0) return;
       const column = week.querySelectorAll<HTMLElement>('.week-day-header')[today];
       week.scrollLeft = (getComputedStyle(week).direction === 'rtl' ? -1 : 1) * today * column.offsetWidth;
+    });
+
+    // The day opens on the present hour, not on the morning that is over.
+    let opened = '';
+    afterRenderEffect(() => {
+      const grid = this.week()?.nativeElement;
+      const key = `${this.view()}|${this.currentDate().toDateString()}`;
+      if (!grid || opened === key) return;
+      opened = key;
+      const share = untracked(() => this.nowShare());
+      const body = grid.querySelector<HTMLElement>('.week-body');
+      const today = grid.querySelector<HTMLElement>('.week-day-column.today');
+      // A week wider than the screen opens on today, not on the Monday that is over.
+      if (today && grid.scrollWidth > grid.clientWidth + 4) today.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      if (share === null || !body || !untracked(() => this.columns()).some(c => c.isToday)) return;
+      const scroller = grid.scrollHeight > grid.clientHeight + 4 ? grid : grid.parentElement;
+      if (scroller) scroller.scrollTop = Math.max(0, (share / 100) * body.offsetHeight - scroller.clientHeight / 3);
     });
 
     this.openBookingFromAddress();
@@ -1117,6 +1131,11 @@ export class ScheduleComponent {
    */
   private openBookingFromAddress(): void {
     const id = this.route.snapshot.queryParamMap.get('book');
+    // "New appointment" among the quick actions: the form, with nobody chosen yet.
+    if (!id && this.route.snapshot.queryParamMap.has('new')) {
+      this.openAddModal();
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { new: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
     if (!id) return;
     this.openAddModal();
     const current = this.patientService.currentPatient();
@@ -1139,7 +1158,10 @@ export class ScheduleComponent {
   filteredAppointments = computed(() => {
     const term = this.patientFilterTerm().trim().toLowerCase();
     const doctor = this.practitionerFilter();
-    const all = this.scheduleService.appointments().filter(app => !doctor || app.practitionerId === doctor);
+    const all = this.scheduleService.appointments()
+      .filter(app => !doctor || app.practitionerId === doctor)
+      // By the clock, whatever order they came in: every view reads this list (UX audit C2).
+      .sort((a, b) => Date.parse(a.dateTime) - Date.parse(b.dateTime) || this.getPatientName(a.patientId).localeCompare(this.getPatientName(b.patientId)));
     if (!term) return all;
     return all.filter(app => this.getPatientName(app.patientId).toLowerCase().includes(term));
   });
@@ -1205,12 +1227,152 @@ export class ScheduleComponent {
     });
   });
 
+  /**
+   * What the grid draws: the week's seven days, or one day with a column for each practitioner who is
+   * at work or has a visit, so that three dentists no longer share one (UX audit C2). One practitioner
+   * chosen in the filter, or a phone, keeps a single column.
+   */
+  protected readonly columns = computed<CalendarColumn[]>(() => {
+    if (this.view() === 'week') {
+      return this.weekDays().map(d => ({ key: d.date.toDateString(), date: d.date, isToday: d.isToday, label: '', tint: null, events: d.events, blocks: this.blockedOf(d.date) }));
+    }
+    const date = this.currentDate();
+    const day = { date, isToday: date.toDateString() === clinicNow().toDateString(), tint: null };
+    const events = this.dayEvents();
+    const blocks = this.blockedOf(date);
+    const doctors = this.practitioners.active();
+    if (this.small() || this.practitionerFilter() || doctors.length < 2) {
+      return [{ ...day, key: 'all', label: '', events, blocks }];
+    }
+    const columns: CalendarColumn[] = doctors.map((p, i) => ({
+      ...day, key: p.id, practitionerId: p.id, label: p.displayName, tint: i % 5,
+      events: events.filter(e => e.practitionerId === p.id),
+      blocks: blocks.filter(b => !b.event.practitionerId || b.event.practitionerId === p.id),
+    }));
+    const others = events.filter(e => !doctors.some(p => p.id === e.practitionerId));
+    if (others.length) {
+      columns.push({ ...day, key: 'none', label: this.translate.instant('SCHEDULE.FORM.NO_PRACTITIONER'), events: others, blocks: blocks.filter(b => !b.event.practitionerId) });
+    }
+    return columns;
+  });
+
+  /** Where the present hour falls in the working day; null outside it. */
+  protected readonly nowShare = computed(() => {
+    const now = this.now();
+    const share = this.shareOfDay((now.getHours() - this.practiceSettings.settings().workingHoursStart) * 60 + now.getMinutes());
+    return share >= 0 && share <= 100 ? share : null;
+  });
+
+  /** A visit that shares its column with others at the same hour. */
+  protected isNarrow(event: Appointment): boolean {
+    return (this.lanes().get(String(event.id))?.width ?? 100) < 100;
+  }
+
+  /**
+   * The days' widths in the week: a day with visits side by side takes room from the quiet ones, so
+   * that four names at the same hour can be read. Practitioners keep equal columns.
+   */
+  protected readonly tracks = computed<string | null>(() => {
+    if (this.view() !== 'week') return null;
+    const lanes = this.lanes();
+    return this.columns().map(column => {
+      const side = Math.max(1, ...column.events.map(e => Math.round(100 / (lanes.get(String(e.id))?.width ?? 100))));
+      // Never narrower than a first name for each of them: on a tablet the week slides sideways instead.
+      return `minmax(${column.events.length ? Math.max(6, side * 4.25) : 3.5}rem, ${column.events.length ? 1 + Math.min(side - 1, 4) * 0.4 : 0.7}fr)`;
+    }).join(' ');
+  });
+
+  /** How many lines of text a visit's block has room for. */
+  protected linesOf(event: Appointment): number {
+    return Math.floor((event.durationMinutes || 30) / 20);
+  }
+
+  protected typeOf(event: Appointment): string {
+    return event.appointmentTypeId ? this.config.labelOf(event) : this.translate.instant('SCHEDULE.TYPES.' + event.type.toUpperCase());
+  }
+
+  // ── The visit's summary ──────────────────────────────────────────────
+
+  protected readonly canEdit = computed(() => this.permissions.can('AGENDA_MANAGE'));
+  protected readonly canOpenFile = computed(() => this.permissions.can('PATIENT_READ'));
+
+  protected openSummary(event: Appointment): void {
+    this.summary.set(event);
+  }
+
+  private stateOf(event: Appointment): VisitState {
+    return visitState(event.replyStatus === 'CANNOT_COME' ? 'CANCELLED' : event.status);
+  }
+
+  protected pillOf(event: Appointment): string {
+    return VISIT_PILL[this.stateOf(event)];
+  }
+
+  protected stateKeyOf(event: Appointment): string {
+    return VISIT_STATE_KEY[this.stateOf(event)];
+  }
+
+  /** Someone can arrive today only, and only once. */
+  protected canCheckIn(event: Appointment): boolean {
+    return this.permissions.can('WAITING_ROOM_MANAGE') && ['SCHEDULED', 'CONFIRMED', 'LATE'].includes(event.status)
+      && clinicDate(event.dateTime).toDateString() === clinicNow().toDateString();
+  }
+
+  protected cancellable(event: Appointment): boolean {
+    return this.canEdit() && ['SCHEDULED', 'CONFIRMED', 'LATE'].includes(event.status);
+  }
+
+  protected async checkIn(event: Appointment): Promise<void> {
+    this.acting.set(true);
+    try {
+      await this.frontDesk.checkIn(event.id);
+      this.summary.set(null);
+      this.toast.success(this.translate.instant('SCHEDULE.UI.ARRIVED', { patient: this.getPatientName(event.patientId) }));
+      void this.scheduleService.refreshAppointments(undefined, { silent: true });
+    } catch (error) {
+      this.errors.report(error, 'SCHEDULE.UI.SAVE_FAILED');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  /** The visit stays in the history as cancelled; deleting it for good is in the form. */
+  protected async cancelVisit(event: Appointment): Promise<void> {
+    const sure = await this.confirmDialog.confirm(
+      this.translate.instant('SCHEDULE.UI.CANCEL_CONFIRM', { patient: this.getPatientName(event.patientId), time: this.formatTime(event.dateTime) }),
+      { danger: true, confirmLabel: this.translate.instant('SCHEDULE.CANCEL_VISIT'), cancelLabel: this.translate.instant('SCHEDULE.KEEP_VISIT') },
+    );
+    if (!sure) return;
+    this.acting.set(true);
+    this.scheduleService.updateAppointment(event.id, { status: 'CANCELLED' }).subscribe({
+      next: () => { this.acting.set(false); this.summary.set(null); this.toast.success(this.translate.instant('SCHEDULE.UI.CANCELLED')); },
+      error: (error) => { this.acting.set(false); this.errors.report(error, 'SCHEDULE.UI.SAVE_FAILED'); },
+    });
+  }
+
+  /** The view the person last chose on this computer; the week to begin with. A phone opens on the day. */
+  private storedView(): CalendarView {
+    if (this.small()) return 'day';
+    try {
+      const view = localStorage.getItem(VIEW_KEY);
+      return view === 'day' || view === 'month' || view === 'year' ? view : 'week';
+    } catch {
+      return 'week';
+    }
+  }
+
+  protected setView(view: CalendarView): void {
+    this.view.set(view);
+    if (this.small()) return;
+    try { localStorage.setItem(VIEW_KEY, view); } catch { /* private browsing: the choice lasts the visit */ }
+  }
+
   formattedCurrentDate = computed(() => {
     const date = this.currentDate();
     const v = this.view();
     const locale = this.translate.currentLang || 'en';
 
-    if (v === 'day') return date.toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' });
+    if (v === 'day') return date.toLocaleDateString(locale, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
     if (v === 'week') {
       const week = this.weekDays();
       const start = week[0].date;
@@ -1306,7 +1468,7 @@ export class ScheduleComponent {
   }
 
   eventTitle(event: Appointment): string {
-    return [event.practitionerName, event.type].filter(Boolean).join(' · ');
+    return [this.formatTime(event.dateTime), this.getPatientName(event.patientId), this.typeOf(event), event.practitionerName, event.chairName, this.translate.instant('SCHEDULE.STATUS.' + event.status)].filter(Boolean).join(' · ');
   }
 
   /** Picking a type brings its usual length, but never overwrites one the person set for an existing visit. */
@@ -1362,22 +1524,23 @@ export class ScheduleComponent {
   }
 
   /**
-   * Visits that overlap on a day sit side by side instead of on top of each other: each gets a lane,
+   * Visits that overlap in a column sit side by side instead of on top of each other: each gets a lane,
    * and a group of overlapping visits shares the day's width. A practitioner's own events take a lane
    * too; one that closes the whole clinic lies behind, over the full width.
    */
   lanes = computed(() => {
     const out = new Map<string, { start: number; width: number }>();
-    const byDay = new Map<string, { id: string; start: number; end: number }[]>();
-    const add = (day: string, id: string, start: number, end: number) => byDay.set(day, [...(byDay.get(day) ?? []), { id, start, end }]);
-    for (const a of this.filteredAppointments()) {
-      const start = this.getEventTop(a);
-      add(clinicDate(a.dateTime).toDateString(), String(a.id), start, start + Math.max(30, a.durationMinutes || 30));
+    const byColumn: { id: string; start: number; end: number }[][] = [];
+    for (const column of this.columns()) {
+      byColumn.push([
+        ...column.events.map(a => {
+          const start = this.getEventTop(a);
+          return { id: String(a.id), start, end: start + Math.max(this.minDrawn(), a.durationMinutes || 30) };
+        }),
+        ...column.blocks.filter(b => b.event.practitionerId).map(b => ({ id: b.key, start: b.from, end: b.to })),
+      ]);
     }
-    for (const [day, blocks] of this.blockedByDay()) {
-      for (const b of blocks) if (b.event.practitionerId) add(day, b.key, b.from, b.to);
-    }
-    for (const events of byDay.values()) {
+    for (const events of byColumn) {
       const sorted = [...events].sort((a, b) => a.start - b.start);
       let group: { id: string; lane: number }[] = [];
       let laneEnds: number[] = [];
@@ -1399,9 +1562,13 @@ export class ScheduleComponent {
     return out;
   });
 
-  /** How much of the working day a visit takes; never drawn shorter than half an hour. */
+  private minDrawn(): number {
+    return this.small() ? MIN_DRAWN_SMALL : MIN_DRAWN;
+  }
+
+  /** How much of the working day a visit takes; never drawn too short for its line of text. */
   eventHeight(event: Appointment): number {
-    return (Math.max(30, event.durationMinutes || 30) / Math.max(60, this.hours().length * 60)) * 100;
+    return (Math.max(this.minDrawn(), event.durationMinutes || 30) / Math.max(60, this.hours().length * 60)) * 100;
   }
 
   monthHasEvent(monthIndex: number, day: number) {
@@ -1417,14 +1584,51 @@ export class ScheduleComponent {
     this.patientFilterTerm.set(value);
   }
 
-  openAddModal(date?: Date) {
+  /**
+   * The next quarter of an hour that is still to come and free for that practitioner. A day without
+   * an hour (pressed in the month) starts at opening time.
+   */
+  private nextFreeSlot(from: Date, practitionerId: string): Date {
+    const { workingHoursStart, workingHoursEnd } = this.practiceSettings.settings();
+    const slot = new Date(from);
+    if (slot.getHours() < workingHoursStart) slot.setHours(workingHoursStart, 0, 0, 0);
+    slot.setMinutes(Math.ceil((slot.getMinutes() + (slot.getSeconds() ? 1 : 0)) / 15) * 15, 0, 0);
+    const taken = practitionerId
+      ? this.scheduleService.appointments().filter(a => a.practitionerId === practitionerId && !['CANCELLED', 'NO_SHOW', 'COMPLETED'].includes(a.status))
+        .map(a => ({ from: clinicDate(a.dateTime).getTime(), to: clinicDate(a.dateTime).getTime() + (a.durationMinutes || 30) * 60_000 }))
+      : [];
+    for (let tries = 0; tries < 400; tries++) {
+      if (slot.getHours() >= workingHoursEnd || (slot.getHours() === workingHoursEnd - 1 && slot.getMinutes() > 30)) {
+        slot.setDate(slot.getDate() + 1);
+        slot.setHours(workingHoursStart, 0, 0, 0);
+        continue;
+      }
+      const start = slot.getTime();
+      if (!taken.some(t => t.from < start + 30 * 60_000 && t.to > start)) break;
+      slot.setMinutes(slot.getMinutes() + 15);
+    }
+    return slot;
+  }
+
+  /** Empty and already touched: a mark under the field, once the person has tried to save. */
+  protected invalid(name: string): boolean {
+    const control = this.appointmentForm.get(name);
+    return !!control && control.invalid && control.touched;
+  }
+
+  openAddModal(date?: Date, practitioner?: string) {
     this.editingAppointment.set(null);
     this.pickedPatient.set(null);
+    this.saveError.set('');
+    const practitionerId = practitioner || this.practitionerFilter() || this.permissions.practitionerId() || '';
+    const asked = date && (date.getHours() || date.getMinutes()) ? date : null;
+    const day = date ?? (this.view() === 'day' && this.currentDate() > clinicNow() ? new Date(new Date(this.currentDate()).setHours(0, 0, 0, 0)) : clinicNow());
+    const today = day.toDateString() === clinicNow().toDateString();
     this.appointmentForm.reset({
       patientId: '',
-      dateTime: toClinicInput(date || clinicNow()),
+      dateTime: toClinicInput(asked ?? this.nextFreeSlot(today ? clinicNow() : day, practitionerId)),
       chairId: '',
-      practitionerId: this.practitionerFilter() || this.permissions.practitionerId() || '',
+      practitionerId,
       appointmentTypeId: '',
       durationMinutes: 30,
       type: 'Checkup',
@@ -1435,10 +1639,10 @@ export class ScheduleComponent {
     this.showModal.set(true);
   }
 
-  openAddModalWithTime(hour: number, day?: Date) {
+  openAddModalWithTime(hour: number, day?: Date, practitionerId?: string) {
     const date = new Date(day || this.currentDate());
     date.setHours(hour, 0, 0, 0);
-    this.openAddModal(date);
+    this.openAddModal(date, practitionerId);
   }
 
   // ── Drag-to-reschedule ──────────────────────────────────────────────
@@ -1460,8 +1664,11 @@ export class ScheduleComponent {
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }
 
-  async onDrop(event: DragEvent, day: Date, hour: number | null): Promise<void> {
+  async onDrop(event: DragEvent, day: Date, hour: number, practitionerId?: string): Promise<void> {
     event.preventDefault();
+    const row = event.currentTarget as HTMLElement | null;
+    // To the quarter of an hour under the pointer.
+    const quarter = row?.offsetHeight ? Math.min(3, Math.max(0, Math.floor((event.offsetY / row.offsetHeight) * 4))) : 0;
     const id = event.dataTransfer?.getData('text/plain') || this.draggingId();
     this.draggingId.set(null);
     if (!id) return;
@@ -1471,12 +1678,9 @@ export class ScheduleComponent {
 
     const original = clinicDate(appointment.dateTime);
     const newDate = new Date(day);
-    if (hour !== null) {
-      newDate.setHours(hour, 0, 0, 0);
-    } else {
-      newDate.setHours(original.getHours(), original.getMinutes(), 0, 0);
-    }
-    if (newDate.getTime() === original.getTime()) return;
+    newDate.setHours(hour, quarter * 15, 0, 0);
+    const moved = practitionerId && practitionerId !== appointment.practitionerId ? { practitionerId } : {};
+    if (newDate.getTime() === original.getTime() && !('practitionerId' in moved)) return;
 
     const dateTime = clinicIso(newDate);
     const conflict = this.findConflict(appointment.patientId, dateTime, appointment.id);
@@ -1488,11 +1692,11 @@ export class ScheduleComponent {
       if (!proceed) return;
     }
 
-    this.scheduleService.updateAppointment(appointment.id, { dateTime }).subscribe({
+    this.scheduleService.updateAppointment(appointment.id, { dateTime, ...moved }).subscribe({
       next: () => this.toast.success(this.translate.instant('SCHEDULE.UI.RESCHEDULED')),
       error: (err) => {
         console.error('Error rescheduling appointment', err);
-        this.toast.error(err.error?.detail || err.error?.message || 'Could not reschedule the appointment.');
+        this.errors.report(err, 'SCHEDULE.UI.MOVE_FAILED');
       }
     });
   }
@@ -1516,6 +1720,9 @@ export class ScheduleComponent {
   }
 
   openEditModal(appointment: Appointment) {
+    this.summary.set(null);
+    this.saveError.set('');
+    this.appointmentForm.markAsUntouched();
     this.editingAppointment.set(appointment);
     this.pickedPatient.set({ id: appointment.patientId, name: this.getPatientName(appointment.patientId), phone: appointment.patientPhone || undefined });
     this.appointmentForm.patchValue({
@@ -1539,7 +1746,13 @@ export class ScheduleComponent {
   }
 
   async saveAppointment() {
-    if (this.appointmentForm.invalid) return;
+    this.saveError.set('');
+    if (this.appointmentForm.invalid) {
+      // The button always answers: it marks what is missing and goes to the first of them.
+      this.appointmentForm.markAllAsTouched();
+      setTimeout(() => this.page.querySelector<HTMLElement>('#appointment-form .has-error input, #appointment-form [aria-invalid="true"]')?.focus());
+      return;
+    }
 
     // The <input type="datetime-local"> value ("2026-08-25T01:34", no
     // timezone/seconds) isn't a valid OffsetDateTime on the wire — Jackson
@@ -1567,28 +1780,30 @@ export class ScheduleComponent {
       ? this.scheduleService.updateAppointment(editing.id, data)
       : this.scheduleService.addAppointment(data);
 
-    obs.subscribe({
+    this.acting.set(true);
+    obs.pipe(finalize(() => this.acting.set(false))).subscribe({
       next: () => {
         this.toast.success(this.translate.instant(editing ? 'SCHEDULE.UI.UPDATED' : 'SCHEDULE.UI.SCHEDULED'));
         this.closeModal();
       },
       error: async (err) => {
         console.error('Error saving appointment', err);
-        const detail: string = err.error?.detail || err.error?.message || '';
         // A blocked slot (a doctor's leave, a closure) is a warning, not a wall: the person may know better.
-        if (err.status === 409 && detail.startsWith('This slot is blocked') && !data.ignoreBlocks) {
-          if (await this.confirmDialog.confirm(detail, { confirmLabel: this.translate.instant('SCHEDULE.SCHEDULE_ANYWAY') })) {
+        if (err.status === 409 && serverDetail(err).startsWith('This slot is blocked') && !data.ignoreBlocks) {
+          if (await this.confirmDialog.confirm(this.errors.message(err), { confirmLabel: this.translate.instant('SCHEDULE.SCHEDULE_ANYWAY') })) {
             const retry = editing
               ? this.scheduleService.updateAppointment(editing.id, { ...data, ignoreBlocks: true })
               : this.scheduleService.addAppointment({ ...data, ignoreBlocks: true });
             retry.subscribe({
               next: () => { this.toast.success(this.translate.instant(editing ? 'SCHEDULE.UI.UPDATED' : 'SCHEDULE.UI.SCHEDULED')); this.closeModal(); },
-              error: (e) => this.toast.error(e.error?.detail || 'Could not save the appointment. Please try again.')
+              error: (e) => this.saveError.set(this.errors.message(e, 'SCHEDULE.UI.SAVE_FAILED'))
             });
           }
           return;
         }
-        this.toast.error(detail || 'Could not save the appointment. Please try again.');
+        // Said in the form, beside the time, where it can be put right (UX audit H6).
+        this.saveError.set(this.errors.message(err, 'SCHEDULE.UI.SAVE_FAILED'));
+        setTimeout(() => this.page.querySelector('#schedule-save-error')?.scrollIntoView({ block: 'nearest' }));
       }
     });
   }

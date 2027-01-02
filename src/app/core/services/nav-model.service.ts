@@ -52,9 +52,9 @@ export class NavModel {
     {
       key: 'NAV.PRACTICE',
       items: [
-        { key: 'COMMON.BILLING', path: '/billing', icon: 'receipt', permission: ['BILLING_READ'] },
-        { key: 'NAV.INSURANCE_FORMS', path: '/insurance-forms', icon: 'shield', permission: ['BILLING_READ'] },
         { key: 'NAV.FINANCE', path: '/finance', icon: 'wallet', permission: ['BILLING_READ'] },
+        { key: 'BILLING.QUOTES', path: '/billing/quotes', icon: 'file-text', permission: ['BILLING_READ'] },
+        { key: 'NAV.INSURANCE_FORMS', path: '/insurance-forms', icon: 'shield', permission: ['BILLING_READ'] },
         { key: 'NAV.RETROCESSIONS', path: '/retrocessions', icon: 'percent', permission: ['RETROCESSION_VIEW'] },
         { key: 'NAV.INVENTORY', path: '/stock', icon: 'box', permission: ['STOCK_READ'] },
         { key: 'COMMON.ANALYTICS', path: '/analytics', icon: 'chart', permission: ['ANALYTICS_VIEW', 'FINANCE_VIEW'] },
@@ -79,11 +79,12 @@ export class NavModel {
   ];
 
   /**
-   * The top bar's pills, in the reference design's order: overview, patients, front desk, treatments,
-   * inventory, finance, analytics. The same for every role; a pill the person may not open is left
-   * out, and everything else is under More.
+   * The top bar's pills: what a clinic opens all day, the calendar third. Stock and the reports are
+   * opened now and then, so they are under More with the rest, which leaves room for every pill to
+   * keep its name on a laptop (UX audit H4, H5). The same for every role; a pill the person may not
+   * open is left out.
    */
-  private static readonly PILLS: readonly string[] = ['/', '/patients', '/front-desk', '/treatments', '/stock', '/finance', '/analytics'];
+  private static readonly PILLS: readonly string[] = ['/', '/patients', '/schedule', '/front-desk', '/treatments', '/finance'];
 
   /** The groups this person may see, with empty ones dropped so no heading hangs over nothing. */
   readonly visibleGroups = computed(() =>
@@ -113,8 +114,11 @@ export class NavModel {
   readonly inMore = computed(() => this.moreGroups().some(g => g.items.some(item =>
     item.path !== '/' && (this.url() ?? '').split(/[?#]/)[0].startsWith(item.path))));
 
-  /** The counts of everything under More, for the dot on its pill. */
-  readonly moreCount = computed(() => this.moreGroups().reduce((n, g) => n + g.items.reduce((m, item) => m + this.count(item.badge), 0), 0));
+  /**
+   * Something under More is waiting. Shown as a dot, not a number: the sum added tasks, messages and
+   * online requests together, a figure that meant nothing (UX audit H4). Each keeps its own count inside.
+   */
+  readonly moreWaiting = computed(() => this.moreGroups().some(g => g.items.some(item => this.count(item.badge) > 0)));
 
   count(badge: NavItem['badge']): number {
     return badge === 'tasks' ? this.counts.tasksDue() : badge === 'messages' ? this.counts.messages() : badge === 'inbox' ? this.counts.inbox() : badge === 'intake' ? this.counts.intakeTotal() : 0;

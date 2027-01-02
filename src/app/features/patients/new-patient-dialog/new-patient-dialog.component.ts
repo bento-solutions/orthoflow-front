@@ -405,7 +405,7 @@ export class NewPatientDialogComponent {
     } catch (err: unknown) {
       this.busy.set(false);
       const e = err as { error?: { detail?: string; message?: string } };
-      this.toast.error(e?.error?.detail || e?.error?.message || this.translate.instant('PATIENTS.DOSSIER.UI.REGISTER_FAILED'));
+      this.toast.error(e?.error?.detail || this.translate.instant('PATIENTS.DOSSIER.UI.REGISTER_FAILED'));
     }
   }
 }

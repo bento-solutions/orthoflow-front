@@ -115,7 +115,7 @@ const emptyPlan = () => ({ total: 0, down: 0, count: 6, frequency: 'MONTHLY' as 
               </tr></thead>
               <tbody>
                 @for (r of a.receipts; track r.id) {
-                  <tr [class.opacity-60]="r.voided">
+                  <tr [class.row-off]="r.voided">
                     <td>{{ r.receiptDate | appDate }}</td>
                     <td [attr.data-label]="'ACC.COL.METHOD' | translate">{{ 'BILLING.METHODS.' + r.method | translate }}</td>
                     <td [attr.data-label]="'ACC.COL.REFERENCE' | translate">

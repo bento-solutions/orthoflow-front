@@ -1,3 +1,4 @@
+import { BLOCKED, voiceText } from './voice-text';
 import { Injectable, inject, signal } from '@angular/core';
 import { SpeechFeedbackService } from './speech-feedback.service';
 import { SpeechBandFilter, toUploadWav, UtteranceSegmenter } from './audio-segmenter';
@@ -211,11 +212,11 @@ export class AudioCaptureService {
     this.errorSignal.set(null);
 
     if (typeof window === 'undefined' || !window.isSecureContext) {
-      return this.fail('The microphone only works over a secure connection. Open Vocaldent from its https:// address.');
+      return this.fail(voiceText('NOT_SECURE', 'The microphone only works over a secure connection. Open Vocaldent from its https:// address.'));
     }
     const Ctor = audioContextCtor();
     if (!navigator.mediaDevices?.getUserMedia || !Ctor) {
-      return this.fail('This browser cannot capture audio from the microphone.');
+      return this.fail(voiceText('NO_CAPTURE', 'This browser cannot capture audio from the microphone.'));
     }
 
     this.statusSignal.set('starting');
@@ -226,7 +227,7 @@ export class AudioCaptureService {
     try {
       context = new Ctor({ latencyHint: 'interactive' });
     } catch {
-      return this.fail('Could not open the audio pipeline.');
+      return this.fail(voiceText('OPEN_FAILED', 'Could not open the microphone.'));
     }
     this.context = context;
     const resumed = context.resume().catch(() => undefined);
@@ -270,7 +271,7 @@ export class AudioCaptureService {
       this.tap.connect(this.sink);
     } catch {
       this.teardown();
-      return this.fail('Could not open the audio pipeline.');
+      return this.fail(voiceText('OPEN_FAILED', 'Could not open the microphone.'));
     }
 
     this.segmenter = new UtteranceSegmenter({ sampleRate: context.sampleRate });
@@ -489,7 +490,7 @@ export class AudioCaptureService {
   /** The OS took the microphone — a phone call, another app, a headset unplugged. */
   private onTrackEnded = (): void => {
     this.teardown();
-    this.fail('The microphone was disconnected or taken by another app. Start listening again.');
+    this.fail(voiceText('LOST', 'The microphone was disconnected or taken by another app. Start listening again.'));
   };
 
   private async acquireWakeLock(): Promise<void> {
@@ -557,17 +558,16 @@ function describeGetUserMediaError(error: unknown): string {
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'Microphone access is blocked for this site. Allow it in the browser\'s site settings '
-        + '(iPhone: aA › Website Settings › Microphone; Android: lock icon › Permissions), then try again.';
+      return voiceText('BLOCKED', BLOCKED);
     case 'NotFoundError':
     case 'DevicesNotFoundError':
-      return 'No microphone was found.';
+      return voiceText('NONE', 'No microphone was found.');
     case 'NotReadableError':
     case 'AbortError':
-      return 'The microphone is in use by another app. Close it, then try again.';
+      return voiceText('BUSY', 'The microphone is in use by another app. Close it, then try again.');
     case 'OverconstrainedError':
-      return 'The microphone does not support the requested settings.';
+      return voiceText('SETTINGS', 'The microphone does not support the requested settings.');
     default:
-      return 'Could not open the microphone.';
+      return voiceText('OPEN_FAILED', 'Could not open the microphone.');
   }
 }

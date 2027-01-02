@@ -1,7 +1,7 @@
 import { ApplicationConfig, Injector, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { TitleStrategy, provideRouter, withNavigationErrorHandler, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateParser, provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { registerLocaleData } from '@angular/common';
@@ -10,8 +10,10 @@ import localeAr from '@angular/common/locales/ar';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { serverLanguageInterceptor } from './core/interceptors/server-language.interceptor';
 import { screenGuardInterceptor } from './core/assistant/screen-guard';
 import { uploadProgressInterceptor } from './core/uploads/upload-progress';
+import { PluralParser } from './core/i18n-plural';
 import { TranslatedTitleStrategy } from './core/services/page-title.strategy';
 import { IdlePreloadStrategy } from './core/services/idle-preload.strategy';
 import { openMissingPage } from './core/services/missing-page.service';
@@ -54,10 +56,12 @@ export const appConfig: ApplicationConfig = {
     }),
     provideRouter(routes, withPreloading(IdlePreloadStrategy), withNavigationErrorHandler(openMissingPage)),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
-    provideHttpClient(withInterceptors([screenGuardInterceptor, authInterceptor, uploadProgressInterceptor])),
+    provideHttpClient(withInterceptors([screenGuardInterceptor, serverLanguageInterceptor, authInterceptor, uploadProgressInterceptor])),
     { provide: LOCALE_ID, useValue: resolveLocaleId() },
     provideTranslateService({
-      defaultLanguage: 'fr'
+      defaultLanguage: 'fr',
+      // "1 patient", "3 patients" from one text: see i18n-plural.ts.
+      parser: provideTranslateParser(PluralParser),
     }),
     ...provideTranslateHttpLoader({
       prefix: './i18n/',

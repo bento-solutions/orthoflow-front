@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BreadcrumbsComponent } from '../layout/breadcrumbs/breadcrumbs.component';
+import { HeaderComponent } from '../layout/header/header.component';
 import { AuthService } from '../core/services/auth.service';
 import { ConfirmDialogService } from '../core/services/confirm-dialog.service';
 import { LiveEventsService } from '../core/services/live-events.service';
@@ -74,7 +74,14 @@ describe('staff screens keep the clinic\'s time', () => {
     await settle();
   });
 
-  afterEach(() => { vi.useRealTimers(); setClinicClock(null); });
+  afterEach(async () => {
+    vi.useRealTimers();
+    TestBed.resetTestingModule();
+    // A screen that was still asking who is signed in sets this clinic's clock when the answer comes: after
+    // it, or the next file's tests would run on Kathmandu's time.
+    await new Promise(resolve => setTimeout(resolve));
+    setClinicClock(null);
+  });
 
   describe('the agenda', () => {
     it('saves the time typed', async () => {
@@ -97,16 +104,23 @@ describe('staff screens keep the clinic\'s time', () => {
       const agenda = await open(ScheduleComponent);
       expect(agenda.formatTime(VISIT.dateTime)).toBe('10:00');
       expect(agenda.getEventTop(VISIT)).toBe(120);
-      const drop = { preventDefault: () => undefined, dataTransfer: { getData: () => 'a1' } };
+      // The quarter of an hour under the pointer is the one booked.
+      const drop = { preventDefault: () => undefined, offsetY: 0, currentTarget: { offsetHeight: 64 }, dataTransfer: { getData: () => 'a1' } };
       await agenda.onDrop(drop, new Date(2027, 0, 13), 11);
       expect(body('PUT', '/appointments/a1')['dateTime']).toBe('2027-01-13T05:15:00.000Z');
-      // Dropped on a day of the month view, it keeps the 11:00 it now has.
-      await agenda.onDrop(drop, new Date(2027, 0, 14), null);
-      expect(body('PUT', '/appointments/a1')['dateTime']).toBe('2027-01-14T05:15:00.000Z');
+      await agenda.onDrop({ ...drop, offsetY: 50 }, new Date(2027, 0, 14), 11, 'd2');
+      expect(body('PUT', '/appointments/a1')['dateTime']).toBe('2027-01-14T06:00:00.000Z');
+      expect(body('PUT', '/appointments/a1')['practitionerId']).toBe('d2');
     });
 
-    it('opens on the month at a desk and on the day on a phone, where a day of the month opens that day', async () => {
+    it('opens on the week at a desk and on the day on a phone, where a day of the month opens that day', async () => {
+      localStorage.removeItem('vocaldent.schedule.view');
+      const desk = await open(ScheduleComponent);
+      expect(desk.view()).toBe('week');
+      // The view chosen is the one the next visit opens on.
+      desk.setView('month');
       expect((await open(ScheduleComponent)).view()).toBe('month');
+      localStorage.removeItem('vocaldent.schedule.view');
       TestBed.resetTestingModule();
       const small = signal(true);
       TestBed.configureTestingModule({
@@ -128,6 +142,28 @@ describe('staff screens keep the clinic\'s time', () => {
       expect(agenda.filtering()).toBe(false);
       agenda.practitionerFilter.set('d1');
       expect(agenda.filtering()).toBe(true);
+    });
+
+    it('lists visits by the clock, whatever order they came in, and gives each practitioner a column of the day', async () => {
+      answers['/appointments'] = [
+        { ...VISIT, id: 'b', dateTime: '2027-01-12T05:15:00Z' }, { ...VISIT, id: 'a', dateTime: '2027-01-12T03:15:00Z' }, { ...VISIT, id: 'c', dateTime: '2027-01-12T04:15:00Z' },
+      ];
+      await TestBed.inject(ScheduleService).refreshAppointments();
+      const agenda = await open(ScheduleComponent);
+      expect(agenda.filteredAppointments().map((a: { id: string }) => a.id)).toEqual(['a', 'c', 'b']);
+      expect(agenda.columns()).toHaveLength(7);
+      agenda.openDay(new Date(2027, 0, 12));
+      expect(agenda.columns().flatMap((c: { events: { id: string }[] }) => c.events.map(e => e.id))).toEqual(['a', 'c', 'b']);
+    });
+
+    it('marks what is missing instead of refusing in silence', async () => {
+      const agenda = await open(ScheduleComponent);
+      agenda.openAddModal();
+      await agenda.saveAppointment();
+      expect(agenda.invalid('patientId')).toBe(true);
+      expect(agenda.invalid('dateTime')).toBe(false);
+      // A new visit starts on a quarter of an hour, not at "now".
+      expect(Number(agenda.appointmentForm.value.dateTime.slice(-2)) % 15).toBe(0);
     });
 
     it('puts an evening visit on the clinic\'s day', async () => {
@@ -187,7 +223,7 @@ describe('staff screens keep the clinic\'s time', () => {
   });
 
   it('the header and the dashboard show the clinic\'s time', async () => {
-    expect((await open(BreadcrumbsComponent)).today()).toMatch(/09:40$/);
+    expect((await open(HeaderComponent)).today()).toMatch(/09:40$/);
     const dashboard = await open(DashboardComponent);
     expect(dashboard.nowMinutes()).toBe(9 * 60 + 40);
     expect(dashboard.clockOf(VISIT)).toMatch(/10:00$/);

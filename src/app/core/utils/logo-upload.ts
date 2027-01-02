@@ -13,27 +13,29 @@ const MAX_SIZE_BYTES = 500 * 1024; // 500KB — a logo has no business being lar
 const MAX_DIMENSION_PX = 2000;
 
 export interface LogoValidationError {
-  message: string;
+  /** Translation key of the reason, and the numbers it mentions. */
+  key: string;
+  params?: Record<string, number>;
 }
 
 /**
  * Validates type/size/dimensions and resolves to a data URL on success.
- * Rejects with a human-readable message on failure — never throws, so
- * callers can show it directly in a toast.
+ * Rejects with the reason's translation key on failure — never throws, so
+ * callers can show it in a toast in the person's language.
  */
 export function readAndValidateLogo(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      reject({ message: 'Logo must be a PNG, JPG, or SVG image.' } satisfies LogoValidationError);
+      reject({ key: 'ONBOARDING.LOGO_TYPE' } satisfies LogoValidationError);
       return;
     }
     if (file.size > MAX_SIZE_BYTES) {
-      reject({ message: `Logo must be under ${MAX_SIZE_BYTES / 1024}KB (this file is ${Math.round(file.size / 1024)}KB).` } satisfies LogoValidationError);
+      reject({ key: 'ONBOARDING.LOGO_SIZE', params: { max: MAX_SIZE_BYTES / 1024, size: Math.round(file.size / 1024) } } satisfies LogoValidationError);
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => reject({ message: 'Could not read the selected file.' } satisfies LogoValidationError);
+    reader.onerror = () => reject({ key: 'ONBOARDING.LOGO_UNREADABLE' } satisfies LogoValidationError);
     reader.onload = () => {
       const dataUrl = reader.result as string;
 
@@ -48,12 +50,12 @@ export function readAndValidateLogo(file: File): Promise<string> {
       const img = new Image();
       img.onload = () => {
         if (img.width > MAX_DIMENSION_PX || img.height > MAX_DIMENSION_PX) {
-          reject({ message: `Logo dimensions must be under ${MAX_DIMENSION_PX}×${MAX_DIMENSION_PX}px.` } satisfies LogoValidationError);
+          reject({ key: 'ONBOARDING.LOGO_DIMENSIONS', params: { max: MAX_DIMENSION_PX } } satisfies LogoValidationError);
           return;
         }
         resolve(dataUrl);
       };
-      img.onerror = () => reject({ message: 'Could not read the selected file as an image.' } satisfies LogoValidationError);
+      img.onerror = () => reject({ key: 'ONBOARDING.LOGO_UNREADABLE' } satisfies LogoValidationError);
       img.src = dataUrl;
     };
     reader.readAsDataURL(file);

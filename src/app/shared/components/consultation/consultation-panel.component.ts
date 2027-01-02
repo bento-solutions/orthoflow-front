@@ -774,7 +774,7 @@ const TREATMENT_TYPES = ['MEDICATION', 'DENTAL', 'OTHER'];
     .cp-btn:hover:not(:disabled) { background: rgb(var(--ink-100)); }
     .cp-btn:disabled { opacity: .5; cursor: not-allowed; }
     .cp-btn.primary { background: rgb(var(--petrol-600)); border-color: rgb(var(--petrol-600)); color: rgb(var(--on-inverse)); }
-    .cp-btn.primary:hover:not(:disabled) { background: rgb(var(--petrol-700)); }
+    .cp-btn.primary:hover:not(:disabled) { background: var(--action-hover); }
     .cp-btn.danger { color: rgb(var(--critical-700)); border-color: rgb(var(--critical-300)); }
     .cp-btn.big { min-height: 3rem; font-size: var(--text-base); width: 100%; }
     .cp-btn.small { min-height: 2rem; padding: .25rem .625rem; font-size: var(--text-sm); }

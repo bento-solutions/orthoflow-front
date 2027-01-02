@@ -53,7 +53,7 @@ module.exports = {
         mono: ['ui-monospace', 'SF Mono', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
 
-      /* 14px UI base — a dense clinical screen, not a marketing page. */
+      /* 14px UI base: a dense clinical screen, not a marketing page. */
       fontSize: {
         '3xs': ['var(--text-3xs)', { lineHeight: '1.3' }],
         '2xs': ['var(--text-2xs)', { lineHeight: '1.4' }],
@@ -66,7 +66,7 @@ module.exports = {
         '2xl': ['var(--text-2xl)', { lineHeight: '1.15' }],
         '3xl': ['var(--text-3xl)', { lineHeight: '1' }],
         hero: ['var(--text-hero)', { lineHeight: '1', letterSpacing: '-0.035em' }],
-        display: ['var(--text-display)', { lineHeight: '1.08', letterSpacing: '-0.04em', fontWeight: '300' }],
+        display: ['var(--text-display)', { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '500' }],
       },
 
       borderRadius: {

@@ -126,6 +126,9 @@ export type Invoice = Always<
   | 'createdAt'
 >;
 
+/** The money of every invoice the clinic has, counted by the server (GET /invoices/totals). */
+export type InvoiceRegisterTotals = Api<'InvoiceRegisterTotals'>;
+export type InvoiceMoneyState = 'PAID' | 'PENDING' | 'OVERDUE' | 'DRAFT' | 'CANCELLED';
 export type CreateInvoiceRequest = Api<'CreateInvoiceRequest'>;
 export type PaymentTermsRequest = Api<'PaymentTermsRequest'>;
 export type PaymentFrequency = NonNullable<Api<'PaymentTermsRequest'>['frequency']>;

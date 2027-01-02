@@ -84,7 +84,7 @@ interface NamedForm {
             <thead><tr><th scope="col">{{ 'COMMON.NAME' | translate }}</th><th scope="col" class="cell-num">{{ 'SET.AGENDA.DURATION' | translate }}</th><th scope="col">{{ 'SET.AGENDA.GROUP' | translate }}</th><th scope="col">{{ 'SET.AGENDA.ONLINE' | translate }}</th><th scope="col">{{ 'COMMON.STATUS' | translate }}</th><th scope="col" class="cell-actions"><span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span></th></tr></thead>
             <tbody>
               @for (t of types.data(); track t.id) {
-                <tr [class.opacity-60]="!t.active">
+                <tr [class.row-off]="!t.active">
                   <td class="font-semibold"><span class="me-2 inline-block h-3 w-3 rounded-full align-middle" [style.background]="t.color" aria-hidden="true"></span>{{ name(t) }}<span class="block text-xs font-normal text-ink-500 mono">{{ t.code }}</span></td>
                   <td [attr.data-label]="'SET.AGENDA.DURATION' | translate" class="cell-num">{{ t.defaultDurationMinutes }} min</td>
                   <td [attr.data-label]="'SET.AGENDA.GROUP' | translate">{{ 'SET.AGENDA.GROUPS.' + t.specialtyGroup | translate }}</td>
@@ -104,7 +104,7 @@ interface NamedForm {
           <div class="card-head"><h2 class="text-lg font-bold text-ink-900">{{ 'SET.AGENDA.CHAIRS' | translate }}</h2><button type="button" class="btn btn-secondary btn-sm" (click)="openNamed('chair', null)"><app-icon name="plus" [size]="14" /> {{ 'COMMON.ADD' | translate }}</button></div>
           <ul class="divide-y divide-ink-100">
             @for (c of chairs(); track c.id) {
-              <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm" [class.opacity-60]="!c.active"><span class="font-semibold">{{ c.name }}@if (!c.active) { <span class="ms-2 pill pill-idle pill-nodot">{{ 'COMMON.INACTIVE' | translate }}</span> }</span>
+              <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm" [class.row-off]="!c.active"><span class="font-semibold">{{ c.name }}@if (!c.active) { <span class="ms-2 pill pill-idle pill-nodot">{{ 'COMMON.INACTIVE' | translate }}</span> }</span>
                 <button type="button" class="btn btn-ghost btn-icon" (click)="openNamed('chair', c)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + c.name"><app-icon name="edit" [size]="16" /></button></li>
             } @empty { <li class="px-4 py-4 text-sm text-ink-500">{{ 'SET.AGENDA.NO_CHAIRS' | translate }}</li> }
           </ul>
@@ -114,7 +114,7 @@ interface NamedForm {
           <div class="card-head"><h2 class="text-lg font-bold text-ink-900">{{ 'SET.AGENDA.ROOMS' | translate }}</h2><button type="button" class="btn btn-secondary btn-sm" (click)="openNamed('room', null)"><app-icon name="plus" [size]="14" /> {{ 'COMMON.ADD' | translate }}</button></div>
           <ul class="divide-y divide-ink-100">
             @for (r of rooms(); track r.id) {
-              <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm" [class.opacity-60]="!r.active"><span class="font-semibold">{{ r.name }}@if (!r.active) { <span class="ms-2 pill pill-idle pill-nodot">{{ 'COMMON.INACTIVE' | translate }}</span> }</span>
+              <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm" [class.row-off]="!r.active"><span class="font-semibold">{{ r.name }}@if (!r.active) { <span class="ms-2 pill pill-idle pill-nodot">{{ 'COMMON.INACTIVE' | translate }}</span> }</span>
                 <button type="button" class="btn btn-ghost btn-icon" (click)="openNamed('room', r)" [attr.aria-label]="('COMMON.EDIT' | translate) + ' ' + r.name"><app-icon name="edit" [size]="16" /></button></li>
             } @empty { <li class="px-4 py-4 text-sm text-ink-500">{{ 'SET.AGENDA.NO_ROOMS' | translate }}</li> }
           </ul>

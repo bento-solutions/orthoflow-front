@@ -160,7 +160,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                 <th scope="col">{{ 'COMMON.STATUS' | translate }}</th>
                 <th scope="col">{{ 'PAT.PRACTITIONER' | translate }}</th>
                 <th scope="col" [attr.aria-sort]="ariaSort('next')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'next', label: 'PATIENTS.NEXT_APPOINTMENT' }" /></th>
-                <th scope="col" [attr.aria-sort]="ariaSort('created')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'created', label: 'PAT.DATE_ADDED' }" /></th>
+                <th scope="col" class="md:max-[1599px]:hidden" [attr.aria-sort]="ariaSort('created')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'created', label: 'PAT.DATE_ADDED' }" /></th>
                 <th scope="col" [attr.aria-sort]="ariaSort('progress')"><ng-container *ngTemplateOutlet="sortHead; context: { $implicit: 'progress', label: 'PAT.PROGRESS' }" /></th>
                 <th scope="col">{{ 'PATIENTS.CONTACT' | translate }}</th>
                 @if (canSeeMoney()) {
@@ -191,7 +191,7 @@ const SORTS = ['name', 'code', 'created', 'age', 'progress', 'balance', 'next', 
                       <span class="font-semibold text-ink-900">{{ patient.nextAppointment | appDate }}</span>
                     } @else { <span class="text-critical-700">{{ 'PAT.PANEL.NOT_BOOKED' | translate }}</span> }
                   </td>
-                  <td [attr.data-label]="'PAT.DATE_ADDED' | translate">
+                  <td class="md:max-[1599px]:hidden" [attr.data-label]="'PAT.DATE_ADDED' | translate">
                     @if (patient.createdAt) { <span class="text-ink-700">{{ patient.createdAt | appDate }}</span> } @else { <span class="text-ink-500">—</span> }
                   </td>
                   <td [attr.data-label]="'PAT.PROGRESS' | translate">

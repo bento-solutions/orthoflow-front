@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { merge } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 import { map, scan } from 'rxjs/operators';
 import { PatientService } from '../../core/services/patient.service';
 import { PatientDirectoryApi, DirectoryKpis, RecallKind, RecallRow } from '../patients/patient-directory-api.service';
@@ -23,7 +23,7 @@ import { BarcodeStripComponent } from '../../shared/ui/barcode-strip.component';
 import { MoneyBarComponent } from '../../shared/ui/money-bar.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { LollipopChartComponent, LollipopPoint } from '../../shared/charts/lollipop-chart.component';
-import { PieChartComponent, PieSlice } from '../../shared/charts/pie-chart.component';
+import { Rate, RateBarsComponent } from '../../shared/charts/rate-bars.component';
 import { VISIT_STATE_KEY, VisitState, visitState } from '../../shared/ui/visit-state';
 import { PermissionService } from '../../core/services/permission.service';
 import { AgendaConfigService } from '../../core/services/agenda-config.service';
@@ -86,7 +86,7 @@ const timeOf = (iso: string | undefined) => {
     LoaderComponent, NumPipe, MoneyPipe, AppDatePipe,
     CommonModule, RouterLink, TranslateModule,
     IconComponent, CanDirective, FolderTabsComponent, CardHeaderComponent, NextUpCardComponent, DayTimelineComponent,
-    AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, PieChartComponent,
+    AssistantPillComponent, BarcodeStripComponent, MoneyBarComponent, AvatarComponent, LollipopChartComponent, RateBarsComponent,
   ],
   template: `
     <!-- The period switch sits at the end of the page's title row. -->
@@ -128,11 +128,12 @@ const timeOf = (iso: string | undefined) => {
               <span class="icon-circle text-critical-700"><app-icon name="alert-triangle" [size]="15" /></span>
               <span class="min-w-0 flex-1 leading-tight">
                 <span class="caption block">{{ 'DASH.BRIEF.OVERDUE' | translate }}</span>
+                <!-- As many as fit with their names whole: one on a narrow card, then two, then three. -->
                 <span class="flex min-w-0 items-center gap-x-4 overflow-hidden max-sm:flex-wrap">
-                  @for (inv of overdueTop(); track inv.id) {
-                    <a [routerLink]="['/billing/invoices', inv.id]" class="min-w-0 truncate text-md no-underline">
-                      <span class="font-semibold tabular-nums text-critical-700">{{ inv.amount | money }}</span>
-                      <span class="text-ink-900"> {{ inv.patient }}</span>
+                  @for (inv of overdueTop(); track inv.id; let i = $index) {
+                    <a [routerLink]="['/billing/invoices', inv.id]" class="flex min-w-0 items-baseline gap-1.5 text-md no-underline" [class.sm:max-xl:hidden]="i > 0" [class.xl:max-[1600px]:hidden]="i > 1">
+                      <span class="min-w-[5rem] truncate text-ink-900">{{ inv.patient }}</span>
+                      <span class="shrink-0 font-semibold tabular-nums text-critical-700">{{ wholeMoney(inv.amount) }}</span>
                     </a>
                   } @empty {
                     <span class="text-md font-semibold">{{ 'DASH.BRIEF.NO_OVERDUE' | translate }}</span>
@@ -150,7 +151,7 @@ const timeOf = (iso: string | undefined) => {
                   <span class="font-semibold">{{ revenueVs()?.current | money }}</span>
                   <span class="text-ink-500">{{ 'DASH.BRIEF.VS' | translate }} {{ revenueVs()?.previous | money }}</span>
                   @if (revenueDelta(); as d) {
-                    <span class="rounded-full px-1.5 text-xs font-semibold" [class.bg-periwinkle]="d.up" [class.text-petrol-900]="d.up" [class.bg-ember/15]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }}</span>
+                    <span class="rounded-full px-1.5 text-xs font-semibold" [class.bg-positive-100]="d.up" [class.text-positive-700]="d.up" [class.bg-critical-50]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }}</span>
                   }
                 </span>
               </span>
@@ -159,7 +160,7 @@ const timeOf = (iso: string | undefined) => {
       </section>
 
       <!-- ── Today ──────────────────────────────────────────────────────── -->
-      <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" [addLabel]="'DASH.ADD_TAB' | translate" data-tour="dash-today">
+      <app-folder-tabs [tabs]="tabs()" [active]="tab()" (activeChange)="setTab($event)" data-tour="dash-today">
         <ng-container tabs-end>
           @if (practitioners().length) {
             <span class="chip-soft ps-1">
@@ -173,7 +174,7 @@ const timeOf = (iso: string | undefined) => {
           }
           @if (board(); as b) {
             <span class="chip-soft">
-              <span class="h-[5px] w-[5px] rounded-full bg-ember"></span>
+              <span class="h-[5px] w-[5px] rounded-full bg-ink-900"></span>
               {{ 'DASH.CHAIRS_BUSY' | translate: { busy: b.kpis?.chairsOccupied ?? 0, total: b.kpis?.chairsTotal ?? 0 } }}
             </span>
           }
@@ -347,7 +348,7 @@ const timeOf = (iso: string | undefined) => {
                       @else if (c.occupied) { {{ c.minutes ?? 0 }}<span class="text-xs font-normal"> {{ 'DASHBOARD.MIN' | translate }}</span> } @else { — }
                     </p>
                     <p class="mt-0.5 flex items-center gap-1 text-3xs text-ink-500">
-                      @if (c.occupied) { <span class="h-1 w-1 shrink-0 rounded-full bg-ember"></span> }
+                      @if (c.occupied) { <span class="h-1 w-1 shrink-0 rounded-full bg-ink-900"></span> }
                       <span class="truncate">{{ c.occupied ? c.patientName : ('FD.FREE' | translate) }}</span>
                     </p>
                     <app-barcode-strip [value]="c.load !== null ? c.load / 100 : (c.occupied ? 1 : 0)" class="mt-auto h-[2.875rem]" />
@@ -358,13 +359,12 @@ const timeOf = (iso: string | undefined) => {
           </section>
         }
 
-        <!-- Two rows tall, but it never sets their height: Production does (h-0 + min-h-full). -->
-        <section class="card flex flex-col px-4 pb-4 pt-3.5 lg:row-span-2 lg:h-0 lg:min-h-full lg:overflow-hidden" data-tour="dash-kpis">
+        <!-- Beside both rows, at its own height: forced to its neighbours' height it printed its figures on
+             top of each other for whoever does not get the Production card (UX audit C3). -->
+        <section class="card flex flex-col px-4 pb-4 pt-3.5" [class.lg:row-span-2]="may('FINANCE_VIEW')" data-tour="dash-kpis">
           <app-card-header icon="activity" [title]="'DASH.KPI_TITLE' | translate" [subtitle]="clinical() ? ('DASH.KPI_SUB_RANGE' | translate: { range: rangeLabel() }) : ('DASH.KPI_SUB' | translate)" expandTo="/patients" />
-          <div class="mt-3 min-h-[9rem] lg:min-h-0 lg:flex-1">
-              <app-pie-chart class="fill" [values]="kpiSlices()" [label]="'DASH.KPI_TITLE' | translate" [compact]="true" />
-          </div>
-          <div class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+          <app-rate-bars class="mt-3.5" [values]="kpiSlices()" [label]="'DASH.KPI_TITLE' | translate" />
+          <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3">
             @for (kpi of kpis(); track kpi.key) {
               <a [routerLink]="kpi.link" class="no-underline">
                   <p class="text-xl leading-tight tracking-[-0.02em]" [class.text-critical-700]="kpi.tone === 'attention'" [class.text-ink-900]="kpi.tone !== 'attention'">{{ kpi.value | num }}</p>
@@ -376,7 +376,7 @@ const timeOf = (iso: string | undefined) => {
             @if (clinical(); as k) { {{ 'DASH.KPI_NOTE_RANGE' | translate: { visits: k.visitsBooked, quotes: k.quotesDecided } }} }
             @else { {{ 'DASH.KPI_NOTE' | translate }} }
           </p>
-          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-3 w-fit" [label]="'DASH.OPEN_RECALLS' | translate" />
+          <app-assistant-pill *appCan="'AGENDA_VIEW'" link="/recalls" class="mt-auto w-fit pt-3" [label]="'DASH.OPEN_RECALLS' | translate" />
         </section>
 
         @if (may('FINANCE_VIEW')) {
@@ -415,10 +415,10 @@ const timeOf = (iso: string | undefined) => {
                 <span class="grid h-[1.875rem] w-[3.25rem] shrink-0 place-items-center rounded-full text-2xs font-semibold" [class.bg-card]="!m.current" [class.bg-periwinkle]="m.current" [class.text-petrol-900]="m.current">{{ m.label }}</span>
                 @if (m.name) {
                   <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ m.name }}</span>
-                  <span class="hidden shrink-0 text-xs opacity-60 2xl:inline">{{ 'DASH.SESSIONS' | translate: { count: m.sessions } }}</span>
+                  <span class="hidden shrink-0 text-xs 2xl:inline" [class.text-ink-500]="!m.current">{{ 'DASH.SESSIONS' | translate: { count: m.sessions } }}</span>
                   <span class="shrink-0 text-end text-sm font-medium tabular-nums">{{ m.revenue | money }}</span>
                 } @else {
-                  <span class="min-w-0 flex-1 truncate text-sm opacity-60">{{ 'DASH.NO_TREATMENT_MONTH' | translate }}</span>
+                  <span class="min-w-0 flex-1 truncate text-sm" [class.text-ink-500]="!m.current">{{ 'DASH.NO_TREATMENT_MONTH' | translate }}</span>
                 }
               </li>
             } @empty {
@@ -474,7 +474,7 @@ const timeOf = (iso: string | undefined) => {
               <div class="flex shrink-0 flex-col pt-3 lg:w-[15rem]">
                 <div class="h-[1.125rem]">
                   @if (revenueDelta(); as d) {
-                    <span class="inline-flex h-[1.125rem] items-center rounded-full px-2 text-2xs font-medium tabular-nums" [class.bg-periwinkle]="d.up" [class.text-petrol-900]="d.up" [class.bg-ember/15]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }} {{ 'DASH.VS_LAST_MONTH' | translate }}</span>
+                    <span class="inline-flex h-[1.125rem] items-center rounded-full px-2 text-2xs font-medium tabular-nums" [class.bg-positive-100]="d.up" [class.text-positive-700]="d.up" [class.bg-critical-50]="!d.up" [class.text-critical-700]="!d.up">{{ d.text }} {{ 'DASH.VS_LAST_MONTH' | translate }}</span>
                   }
                 </div>
                 <p class="hero-figure mt-2.5">{{ revenueHero() }}</p>
@@ -502,7 +502,7 @@ const timeOf = (iso: string | undefined) => {
     }
   `,
   styles: [`
-    .ring-attention { box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
+    .ring-attention { box-shadow: inset 0 0 0 1.5px rgb(var(--caution-400)); }
     /* One fact of the day: a translucent pill on the frame, like the clinic and date chips of the title row. */
     .brief { display: flex; align-items: center; gap: .625rem; min-width: 0; min-height: 3.25rem; padding: .375rem 1.125rem .375rem .375rem; border-radius: var(--radius-full); background: rgb(var(--ink-50) / .55); color: var(--text); text-decoration: none; }
     a.brief { transition: background-color var(--dur-1) var(--ease-out); }
@@ -510,11 +510,11 @@ const timeOf = (iso: string | undefined) => {
     /* The legend's swatches repeat the visit chips' fills (visit-chip.component). */
     .legend-swatch { width: .875rem; height: .625rem; border-radius: 3px; flex: none; }
     .legend-chair { background: var(--surface-inverse); }
-    .legend-lobby { background: color-mix(in srgb, rgb(var(--ember)) 30%, rgb(255 255 255)); box-shadow: inset 0 0 0 1.5px rgb(var(--ember)); }
-    .legend-booked { background: rgb(var(--periwinkle)); }
+    .legend-lobby { background: rgb(var(--periwinkle)); }
+    .legend-booked { background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgb(var(--ink-900) / .3); }
     .legend-unconfirmed { background: rgb(var(--butter)); }
-    .legend-finished { background: rgb(var(--ink-900) / .12); }
-    .legend-noshow { background-color: rgb(var(--ember) / .08); background-image: repeating-linear-gradient(135deg, rgb(var(--ember) / .45) 0 2px, transparent 2px 4px); }
+    .legend-finished { background: rgb(var(--positive-200)); }
+    .legend-noshow { background-color: rgb(var(--critical-50)); background-image: repeating-linear-gradient(135deg, rgb(var(--critical-500) / .55) 0 2px, transparent 2px 4px); }
   `],
 })
 export class DashboardComponent implements OnInit {
@@ -569,8 +569,8 @@ export class DashboardComponent implements OnInit {
       this.loadFinance(),
       this.loadTopTreatments(),
       this.loadRevenueVs(),
+      this.loadOverdue(),
     ]);
-    if (this.permissions.can('BILLING_READ')) this.invoiceService.refreshInvoices({ joinRunning: true });
     await Promise.race([all, new Promise((resolve) => setTimeout(resolve, DashboardComponent.FIRST_LOAD_CAP_MS))]);
     this.ready.set(true);
   }
@@ -593,6 +593,7 @@ export class DashboardComponent implements OnInit {
     this.loadFinance();
     void this.loadTopTreatments();
     void this.loadRevenueVs();
+    void this.loadOverdue();
   }
 
   // ── Cache for the figures that are not critical ──────────────────────
@@ -974,16 +975,14 @@ export class DashboardComponent implements OnInit {
     };
   });
 
-  /** The three largest balances past their due date, from the invoices the billing list holds. */
-  readonly overdueTop = computed(() => {
-    const today = isoDay(this.clock());
-    return this.invoiceService.invoices()
-      .filter((inv) => inv.status !== 'CANCELLED' && inv.status !== 'DRAFT' && inv.status !== 'PAID' && (inv.balanceDue ?? 0) > 0
-        && !!inv.dueDate && String(inv.dueDate).slice(0, 10) < today)
-      .sort((a, b) => (b.balanceDue ?? 0) - (a.balanceDue ?? 0))
-      .slice(0, 3)
-      .map((inv) => ({ id: inv.id, amount: inv.balanceDue ?? 0, patient: inv.patientName || this.patientService.nameFor(inv.patientId ?? '') || '—' }));
-  });
+  /** The three largest balances past their due date, picked by the server from every invoice. */
+  readonly overdueTop = computed(() => (this.invoiceService.totals()?.largestOverdue ?? [])
+    .map((inv) => ({ id: inv.id ?? '', amount: inv.balanceDue ?? 0, patient: inv.patientName || '—' })));
+
+  private loadOverdue(): Promise<unknown> {
+    if (!this.permissions.can('BILLING_READ')) return Promise.resolve();
+    return firstValueFrom(this.invoiceService.refreshTotals()).catch(() => undefined);
+  }
 
   /** This month's billed revenue to today, and last month's to the same day of the month. */
   readonly revenueVs = signal<{ current: number; previous: number } | null>(null);
@@ -1085,7 +1084,7 @@ export class DashboardComponent implements OnInit {
   }
 
   /** Money without cents, for the production card's figures (planned amounts are never exact to the cent). */
-  private wholeMoney(amount: number | null | undefined): string {
+  protected wholeMoney(amount: number | null | undefined): string {
     const lang = this.locale();
     const text = `${formatNumber(Math.round(amount ?? 0), lang, 0)}\u00a0${this.profile.currency()}`;
     return lang === 'ar' ? `\u2066${text}\u2069` : text;
@@ -1262,9 +1261,8 @@ export class DashboardComponent implements OnInit {
 
   // ── Clinical KPIs ────────────────────────────────────────────────────
 
-  /** Five rates, each counted from the loaded schedule or the patient base. None is estimated. */
-  /** The clinical rates, one pie slice each. */
-  readonly kpiSlices = computed<PieSlice[]>(() => {
+  /** The clinical rates, one bar each, counted from the loaded schedule or the patient base. None is estimated. */
+  readonly kpiSlices = computed<Rate[]>(() => {
     this.lang();
     const rate = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
     const now = Date.now();

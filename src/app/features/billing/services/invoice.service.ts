@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, effect, inject, untracked } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Invoice, InvoiceStatus, Payment, Quote, BillingSummary,
+import { Invoice, InvoiceMoneyState, InvoiceRegisterTotals, Payment, Quote, BillingSummary,
          CreateInvoiceRequest, RecordPaymentRequest } from '../models/billing.model';
 import type { SpringPage } from '../../../core/api/contract';
 import { Observable, BehaviorSubject, map, tap, finalize, switchMap, shareReplay, from, of } from 'rxjs';
@@ -27,6 +27,7 @@ export class InvoiceService {
   private loadingSignal = signal<boolean>(false);
   private quotesSignal = signal<Quote[]>([]);
   private errorSignal = signal<string | null>(null);
+  private totalsSignal = signal<InvoiceRegisterTotals | null>(null);
   /** How many list refreshes are on their way. */
   private refreshing = 0;
 
@@ -36,6 +37,8 @@ export class InvoiceService {
   loading = computed(() => this.loadingSignal());
   quotes = computed(() => this.quotesSignal());
   error = computed(() => this.errorSignal());
+  /** The money of every invoice, counted by the server: the list above is only the newest ones. */
+  totals = computed(() => this.totalsSignal());
 
   constructor() {
     // The first load waits for a signed-in session: this service is created at start-up (the voice
@@ -50,6 +53,7 @@ export class InvoiceService {
           this.invoicesSignal.set([]);
           this.summarySignal.set(null);
           this.quotesSignal.set([]);
+          this.totalsSignal.set(null);
         }
       });
     });
@@ -88,6 +92,22 @@ export class InvoiceService {
           }
         }
       });
+  }
+
+  /**
+   * One page of the clinic's invoices, newest first, searched and sorted out by the server over every
+   * invoice it has. Nothing here is kept: an older invoice is found however many came after it.
+   */
+  searchInvoices(query: { q?: string; state?: InvoiceMoneyState | null; page?: number; size?: number }): Observable<SpringPage<Invoice>> {
+    let params = new HttpParams().set('page', query.page ?? 0).set('size', query.size ?? 50);
+    if (query.q?.trim()) params = params.set('q', query.q.trim());
+    if (query.state) params = params.set('state', query.state);
+    return this.http.get<SpringPage<Invoice>>(this.apiUrl, { params });
+  }
+
+  /** What was billed, collected and is still owed, over every invoice. */
+  refreshTotals(): Observable<InvoiceRegisterTotals> {
+    return this.http.get<InvoiceRegisterTotals>(`${this.apiUrl}/totals`).pipe(tap(totals => this.totalsSignal.set(totals)));
   }
 
   /**

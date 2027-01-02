@@ -11,6 +11,7 @@ export interface AnalyticsTab {
 
 /** Procedures and doctor time are practice activity (ANALYTICS_VIEW); the income statement and the goal show the clinic's money (FINANCE_VIEW). */
 export const ANALYTICS_TABS: AnalyticsTab[] = [
+  { path: 'overview', key: 'ANA.TABS.OVERVIEW', permission: ['ANALYTICS_VIEW', 'FINANCE_VIEW'] },
   { path: 'procedures', key: 'ANA.TABS.PROCEDURES', permission: ['ANALYTICS_VIEW'] },
   { path: 'time', key: 'ANA.TABS.TIME', permission: ['ANALYTICS_VIEW'] },
   { path: 'income', key: 'ANA.TABS.INCOME', permission: ['FINANCE_VIEW'] },

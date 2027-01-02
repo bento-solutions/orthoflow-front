@@ -30,7 +30,7 @@ import { IconComponent } from '../../ui/icon.component';
 
     @if (open()) {
       <div
-        class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 sm:items-center sm:p-4"
         (click)="closePanel()"
       >
         <div

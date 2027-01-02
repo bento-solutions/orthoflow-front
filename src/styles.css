@@ -292,13 +292,16 @@
   .btn:disabled,
   .btn[aria-disabled='true'] {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.55;
     pointer-events: none;
   }
 
   .btn > svg,
   .btn > app-icon.mi { flex-shrink: 0; }
   .btn > app-icon.mi { font-size: var(--text-lg); }
+
+  /* What is wrong with a field, under it. */
+  .field-error { font-size: var(--text-sm); color: rgb(var(--critical-700)); }
 
   .btn-primary {
 
@@ -380,7 +383,7 @@
 
     padding: 0.3125rem 0.75rem;
 
-    min-height: 1.875rem;
+    min-height: 2rem;
 
     font-size: var(--text-sm);
 
@@ -485,15 +488,15 @@
   }
   .page-title {
     font-size: var(--text-display);
-    font-weight: 300;
-    line-height: 1.08;
-    letter-spacing: -0.04em;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     color: var(--text);
   }
   .page-sub {
     margin-top: var(--space-1);
     font-size: var(--text-base);
-    color: var(--text-muted);
+    color: rgb(var(--ink-700));
     max-width: 62ch;
   }
   .page-actions {
@@ -527,18 +530,17 @@
   .pill-nodot::before { display: none; }
   .pill-round { border-radius: var(--radius-full); padding-inline: 0.625rem 0.6875rem; }
 
-/* The reference's states: periwinkle = in progress, grey = finished, ember outline = a risk
-     to act on, ember hatching = lost or overdue, butter = money still to come. Each differs by
-     fill, outline or pattern as well as colour. */
+/* Five meanings, one colour each (tokens.css): blue in progress, green finished, amber needs
+     someone, red overdue or blocked, grey not live. The label says it in words as well. */
   .pill-active    { background: var(--status-active-tint); color: var(--status-active-text); }
   .pill-done      { background: var(--status-done-tint); color: var(--status-done-text); }
-  .pill-attention { background: rgb(var(--critical-500) / 0.1); color: var(--status-critical-text); border-color: rgb(var(--critical-500) / 0.4); }
-  .pill-critical  { background-color: rgb(var(--critical-500) / 0.08); background-image: var(--hatch-ember); color: var(--status-critical-text); border-color: rgb(var(--critical-500) / 0.3); }
+  .pill-attention, .pill-pending { background: var(--status-attention-tint); color: var(--status-attention-text); }
+  .pill-critical  { background: rgb(var(--critical-50)); color: var(--status-critical-text); border-color: rgb(var(--critical-500) / 0.45); }
   .pill-idle      { background: var(--status-idle-tint); color: var(--status-idle-text); }
-  .pill-pending   { background: rgb(var(--butter)); color: rgb(21 22 23); }
   .pill-ink       { background: var(--surface-inverse); color: var(--text-inverse); }
   .pill-booked    { background: var(--surface-raised); color: var(--text); border-color: rgb(var(--ink-900) / 0.15); }
-  .pill-noshow    { background-color: rgb(var(--ink-900) / 0.05); background-image: var(--hatch); color: var(--text-muted); }
+  .pill-noshow    { background-color: rgb(var(--critical-50)); background-image: var(--hatch-ember); color: rgb(var(--critical-800)); }
+  .pill-cancelled { background: var(--status-idle-tint); color: var(--status-idle-text); text-decoration: line-through; }
 
   /* ── Forms ──────────────────────────────────────────────────────────── */
 
@@ -562,6 +564,7 @@
     margin-inline-start: 0.1875rem;
   }
 
+  /* A field's edge is what says "type here": white on a white card needs one (UX audit M10). */
   .input,
   .select,
   .textarea {
@@ -569,7 +572,7 @@
     padding: 0.5rem 1rem;
     min-height: 2.5rem;
     background: var(--surface-raised);
-    border: 1px solid transparent;
+    border: 1px solid var(--field-border);
     border-radius: var(--radius-full);
     box-shadow: var(--shadow-xs);
     font-family: inherit;
@@ -585,7 +588,7 @@
 
   .input:hover:not(:disabled),
   .select:hover:not(:disabled),
-  .textarea:hover:not(:disabled) { border-color: var(--border-strong); }
+  .textarea:hover:not(:disabled) { border-color: rgb(var(--ink-500)); }
 
   /* The 3px tinted halo is the same shape as the focus ring but softer —
      it marks the *edited* field, while the outline marks the *keyboard*
@@ -613,7 +616,7 @@
     padding-inline-end: 2.25rem;
     /* Chevron drawn in ink-400 to match .icon; inlined so it needs no
        network request and inherits no icon font. */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7075' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.875rem center;
     cursor: pointer;
@@ -722,6 +725,8 @@
     background: rgb(var(--white) / 0.6);
   }
 
+  /* A row that no longer counts (retired, voided): quieter words, still readable. */
+  .row-off, .data-table .row-off > td { color: var(--text-muted); }
   .row-clickable { cursor: pointer; }
   /* An inset bar rather than a left border, so the row does not shift by
      1px on hover the way a border-left would. */
@@ -746,7 +751,7 @@
   .sort-button:hover { color: var(--text); }
 
   /* Money and counts right-align so magnitudes compare down the column. */
-  .cell-num { text-align: end; font-variant-numeric: tabular-nums; }
+  .cell-num, .data-table th.cell-num { text-align: end; font-variant-numeric: tabular-nums; }
   .cell-actions { text-align: end; white-space: nowrap; }
 
   /* A table too wide for a phone: put `table-cards` on it and each row becomes a card there.
@@ -854,6 +859,9 @@
 
   }
   .tabs::-webkit-scrollbar { display: none; }
+
+  /* With room for a second row, every tab is in sight: a row that scrolls hides its last tabs at the edge (audit M12). */
+  @media (min-width: 640px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
 
   .tab {
 
@@ -1041,9 +1049,11 @@
   /* ── Page frame (<app-page-header>) ─────────────────────────────────── */
 
   app-page-header > .page-header { margin-bottom: var(--space-5); }
+  /* Nothing in it but the heading a screen reader needs: no gap before the content (audit H8). */
+  app-page-header > .page-header:has(.page-header-title.sr-only:only-child):has(.page-actions:empty):has(> .page-filters:empty) { margin-bottom: 0; }
   .page-header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
   .page-header-title { font-size: var(--text-md); font-weight: 600; color: var(--text); }
-  .page-subtitle { margin-top: var(--space-1); font-size: var(--text-base); color: var(--text-muted); max-width: 70ch; }
+  .page-subtitle { margin-top: var(--space-1); font-size: var(--text-base); color: rgb(var(--ink-700)); max-width: 70ch; }
   .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
   .page-actions:empty, .page-filters:empty { display: none; }
   .page-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
@@ -1084,9 +1094,9 @@
   }
 
   /* Page title: large and light, its second half muted. */
-  .display-title { font-size: var(--text-display); font-weight: 300; line-height: 1.08; letter-spacing: -0.04em; color: var(--text); }
-  .display-title .accent { color: rgb(var(--ink-900) / 0.4); }
-  @media (max-width: 767.98px) { .display-title { font-size: 2rem; } }
+  .display-title { font-size: var(--text-display); font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; color: var(--text); }
+  .display-title .accent { font-weight: 400; color: rgb(var(--ink-900) / 0.72); }
+  @media (max-width: 767.98px) { .display-title { font-size: 1.5rem; } }
   .hero-figure { font-size: var(--text-hero); font-weight: 400; line-height: 1; letter-spacing: -0.035em; }
 
   /* Card header: white icon circle, title, muted subtitle. */
@@ -1131,7 +1141,7 @@
   .seg-period { flex-wrap: nowrap; padding: 2px; gap: 0; border-radius: var(--radius-full); background: rgb(var(--white) / 0.8); box-shadow: none; }
   .seg-period .seg-item { min-height: 2.25rem; padding-inline: 1.125rem; font-size: 0.9375rem; font-weight: 400; letter-spacing: -0.01em; }
   .seg-period .seg-item:not(.is-active):hover { background: rgb(var(--ink-900) / 0.05); }
-  .seg-count { margin-inline-start: 0.25rem; font-size: var(--text-2xs); opacity: 0.6; }
+  .seg-count { margin-inline-start: 0.25rem; font-size: var(--text-2xs); font-weight: 400; opacity: 0.85; }
   /* A quiet translucent pill on the frame: who is on shift, how many chairs are busy. */
   .chip-soft { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.125rem; padding-inline: 0.875rem; border-radius: var(--radius-full); background: rgb(var(--ink-50) / 0.55); font-size: var(--text-sm); font-weight: 500; color: var(--text); white-space: nowrap; }
 
@@ -1279,15 +1289,14 @@
   .status-badge.pending, .status-badge.partially-paid, .status-badge.partially-received,
   .status-badge.on-hold, .status-badge.no-show, .status-badge.expired,
   .status-badge.refunded, .status-badge.awaiting {
-    background: rgb(var(--butter));
-    color: rgb(21 22 23);
+    background: var(--status-attention-tint);
+    color: var(--status-attention-text);
   }
   .status-badge.overdue, .status-badge.rejected, .status-badge.failed,
   .status-badge.out-of-stock {
-    background-color: rgb(var(--critical-500) / 0.08);
-    background-image: var(--hatch-ember);
+    background: rgb(var(--critical-50));
     color: var(--status-critical-text);
-    border-color: rgb(var(--critical-500) / 0.3);
+    border-color: rgb(var(--critical-500) / 0.45);
   }
 
   /* → .btn.btn-ghost.btn-icon. Icon-only control at a 44px hit area. */

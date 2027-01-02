@@ -307,6 +307,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/analytics/analytics-layout.component').then(m => m.AnalyticsLayoutComponent),
         children: [
           { path: '', pathMatch: 'full', canActivate: [analyticsHomeGuard], children: [] },
+          { path: 'overview', title: 'COMMON.ANALYTICS', canActivate: [permissionGuard('ANALYTICS_VIEW', 'FINANCE_VIEW')], loadComponent: () => import('./features/analytics/analytics-overview.component').then(m => m.AnalyticsOverviewComponent) },
           { path: 'procedures', title: 'ANA.TABS.PROCEDURES', canActivate: [permissionGuard('ANALYTICS_VIEW')], loadComponent: () => import('./features/analytics/procedures.component').then(m => m.ProceduresComponent) },
           { path: 'time', title: 'ANA.TABS.TIME', canActivate: [permissionGuard('ANALYTICS_VIEW')], loadComponent: () => import('./features/analytics/doctor-time.component').then(m => m.DoctorTimeComponent) },
           { path: 'income', title: 'ANA.TABS.INCOME', canActivate: [permissionGuard('FINANCE_VIEW')], loadComponent: () => import('./features/analytics/income-statement.component').then(m => m.IncomeStatementComponent) },
@@ -342,7 +343,7 @@ export const routes: Routes = [
       { path: 'finance/:old', redirectTo: 'finance' },
       {
         path: 'billing',
-        title: 'BILLING.TITLE',
+        title: 'NAV.FINANCE',
         loadChildren: () => import('./features/billing/billing.routes').then(m => m.BILLING_ROUTES),
       },
       {

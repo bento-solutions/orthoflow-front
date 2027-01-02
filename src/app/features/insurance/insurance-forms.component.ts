@@ -46,7 +46,7 @@ type FormAction = 'printed' | 'handed-over' | 'refresh' | 'void';
             <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <div class="min-w-[14rem] flex-1">
                 <p class="font-semibold text-ink-900">
-                  <a class="text-petrol-700 no-underline hover:underline" [routerLink]="['/patients', f.patientId]">{{ f.patientName }}</a>
+                  <a class="text-petrol-700 underline underline-offset-2" [routerLink]="['/patients', f.patientId]">{{ f.patientName }}</a>
                   · {{ ('INSURANCE.PURPOSE.' + f.purpose) | translate }} · {{ f.number }}
                 </p>
                 <p class="text-sm text-ink-600">

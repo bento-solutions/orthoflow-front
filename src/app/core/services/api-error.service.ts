@@ -9,8 +9,8 @@ import { PROFILE_INCOMPLETE, PROFILE_LINK, profileFieldLabels } from '../utils/p
  *
  * The backend answers with RFC 7807 problem documents whose `detail` already says
  * what went wrong in plain words ("Only 166.00 remains to be paid on this
- * statement"); those are shown as they are. They are in English, which is the one
- * place the interface is not translated. What the server cannot say (no answer at
+ * statement"). They are written in English; `server-message` translates the ones it
+ * knows and the rest give way to the caller's own sentence. What the server cannot say (no answer at
  * all, a refusal, a 500) is said here, in the person's language.
  */
 @Injectable({ providedIn: 'root' })

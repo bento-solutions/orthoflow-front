@@ -19,11 +19,14 @@
    only high-chroma pixels on a data screen, so the eye finds them first.
 
    ── Status vocabulary (fixed — do not invent new ones) ──────────────────
-     active     petrol    in treatment, in progress, scheduled, in stock
+     active     blue      in treatment, in progress, in the waiting room
      done       green     completed, paid, delivered, stable
-     attention  amber     due soon, low stock, pending, awaiting action
-     critical   red       overdue, out of stock, cancelled, contraindication
-     idle       grey      draft, archived, inactive, not applicable
+     attention  amber     due soon, low stock, unconfirmed, still to be paid
+     critical   red       overdue, out of stock, no-show, contraindication
+     idle       grey      draft, archived, inactive, cancelled, not applicable
+
+   Who a visit is with is not a status: the practitioners' colours (--who-*)
+   are kept apart from these five on purpose.
 
    Colour is never the sole encoding (WCAG 1.4.1): every status pill also
    carries a label, and every status dot sits next to text.
@@ -68,25 +71,25 @@
   --ink-100: 236 237 239;
   --ink-200: 226 228 231;
   --ink-300: 205 208 212;
-  --ink-400: 167 169 172;
-  --ink-500: 132 134 136;
-  --ink-600:  99 100 102;
-  --ink-700:  66 67 69;
+  --ink-400: 128 130 133;
+  --ink-500:  92 94 97;
+  --ink-600:  78 80 83;
+  --ink-700:  60 62 64;
   --ink-800:  40 41 43;
   --ink-900:  21 22 23;
   --ink-950:   12 13 14;
 
   /* Status ramps */
-  --positive-50:  236 237 239;
-  --positive-100: 226 228 231;
-  --positive-200: 205 208 212;
-  --positive-300: 167 169 172;
-  --positive-400:  132 134 136;
-  --positive-500:  132 134 136;
-  --positive-600:  99 100 102;
-  --positive-700:  99 100 102;
-  --positive-800:  66 67 69;
-  --positive-900:  40 41 43;
+  --positive-50:  235 246 239;
+  --positive-100: 214 237 223;
+  --positive-200: 182 222 198;
+  --positive-300: 128 194 154;
+  --positive-400:  72 156 108;
+  --positive-500:  40 130 82;
+  --positive-600:  28 110 66;
+  --positive-700:  20 90 53;
+  --positive-800:  17 73 44;
+  --positive-900:  13 56 34;
 
   --caution-50:  255 250 228;
   --caution-100: 255 243 196;
@@ -104,10 +107,10 @@
   --critical-200: 244 196 174;
   --critical-300: 234 152 118;
   --critical-400: 224 118 72;
-  --critical-500: 212 86 31;
-  --critical-600: 196 76 26;
-  --critical-700: 212 86 31;
-  --critical-800: 150 58 20;
+  --critical-500: 190 72 22;
+  --critical-600: 178 64 20;
+  --critical-700: 168 60 18;
+  --critical-800: 140 52 17;
   --critical-900: 110 44 17;
 
   --white: 255 255 255;
@@ -133,20 +136,20 @@
   --surface-sunken:   rgb(var(--ink-100));
   --surface-hover:    rgb(var(--ink-50));
   --surface-inverse:  rgb(var(--petrol-900));
+  --chair-outline:    0 0 0 0 transparent; /* an edge round the black "in the chair" chip, needed on dark cards only */
 
   /* Borders — `border` for structure, `border-strong` for emphasis and
      for anything that must clear 3:1 as a non-text indicator. */
   --border:           rgb(var(--ink-200));
   --border-subtle:    rgb(var(--ink-100));
   --border-strong:    rgb(var(--ink-300));
+  --field-border:     rgb(var(--ink-400));   /* a field's edge: 3:1 on white (WCAG 1.4.11) */
 
   /* Text */
   --text:             rgb(var(--ink-900));
-  --text-muted:       rgb(var(--ink-500));   /* AA on surface and app-bg  */
+  --text-muted:       rgb(var(--ink-500));   /* 6.0:1 on white, 5.5:1 on a card */
   /* Secondary text on a TINTED ground (surface-sunken, seg controls,
-     table headers). `--text-muted` is only validated against white and
-     the app background; on ink-100 it lands at 4.17:1 and fails AA, so
-     anything sitting on a tint uses this instead (5.63:1). */
+     table headers), and on the steel gradient of the page frame. */
   --text-muted-on-tint: rgb(var(--ink-600));
   --text-subtle:      rgb(var(--ink-400));   /* non-text / icons only     */
   --text-inverse:     rgb(var(--on-inverse));
@@ -166,13 +169,13 @@
   --status-active-tint:   rgb(var(--petrol-200));
   --status-active-text:   rgb(var(--ink-900));
 
-  --status-done:          rgb(var(--ink-400));
-  --status-done-tint:     rgb(var(--ink-900) / 0.05);
-  --status-done-text:     rgb(var(--ink-500));
+  --status-done:          rgb(var(--positive-500));
+  --status-done-tint:     rgb(var(--positive-100));
+  --status-done-text:     rgb(var(--positive-700));
 
-  --status-attention:     rgb(var(--critical-500));
-  --status-attention-tint:rgb(var(--white));
-  --status-attention-text:rgb(var(--ink-900));
+  --status-attention:     rgb(var(--caution-600));
+  --status-attention-tint:rgb(var(--butter));
+  --status-attention-text:rgb(21 22 23);     /* butter stays light in both themes */
 
   --status-critical:      rgb(var(--critical-500));
   --status-critical-tint: rgb(var(--critical-500) / 0.1);
@@ -180,7 +183,15 @@
 
   --status-idle:          rgb(var(--ink-400));
   --status-idle-tint:     rgb(var(--ink-900) / 0.05);
-  --status-idle-text:     rgb(var(--ink-500));
+  --status-idle-text:     rgb(var(--ink-600));
+
+  /* Who a visit is with. Never one of the status hues, so a colour in the calendar says either
+     "whose" or "how it is going", not both. In rotation, by the order of the team list. */
+  --who-0: 124 92 190;   /* violet */
+  --who-1:  14 126 134;  /* teal   */
+  --who-2: 186 72 134;   /* rose   */
+  --who-3: 138 98 64;    /* brown  */
+  --who-4:  84 102 124;  /* slate  */
 
   /* Destructive actions (distinct role from "critical status") */
   --danger:           rgb(var(--critical-600));
@@ -237,14 +248,15 @@
   --font-sans: 'Urbanist', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Type scale: the reference front end's sizes at 1440px (12.5px UI base). */
-  --text-3xs:  0.53125rem; /* 8.5px: eyebrows, chip details, axis labels */
-  --text-2xs:  0.59375rem; /* 9.5px: captions, table headers       */
-  --text-xs:   0.65625rem; /* 10.5px: labels, card subtitles      */
-  --text-sm:   0.71875rem; /* 11.5px: table cells, chips, pills   */
-  --text-base: 0.78125rem; /* 12.5px: body / default UI           */
-  --text-md:   0.875rem;   /* 14px: card titles                   */
-  --text-lg:   0.9375rem;  /* 15px: emphasis                      */
+  /* Type scale. Nothing is set under 11px, and the two smallest steps are for what is glanced at,
+     not read (UX audit of 1 Jan 2027, H1: 83% of the characters were under 12px on a computer). */
+  --text-3xs:  0.6875rem;  /* 11px: eyebrows, chip details, axis labels */
+  --text-2xs:  0.75rem;    /* 12px: captions, table headers       */
+  --text-xs:   0.75rem;    /* 12px: labels, card subtitles        */
+  --text-sm:   0.8125rem;  /* 13px: table cells, chips, pills     */
+  --text-base: 0.875rem;   /* 14px: body / default UI             */
+  --text-md:   0.9375rem;  /* 15px: card titles                   */
+  --text-lg:   1rem;       /* 16px: emphasis                      */
   --text-xl:   1.25rem;    /* 20px: panel figures, drawer titles  */
   --text-2xl:  1.75rem;    /* 28px: section figures               */
   --text-3xl:  2.75rem;    /* 44px: hero figures                  */
@@ -328,9 +340,9 @@
      --------------------------------------------------------------------- */
   --steel:       151 171 191; /* #97ABBF  frame gradient, top    */
   --steel-pale:  230 234 239; /* #E6EAEF  frame gradient, bottom */
-  --butter:      255 229 138; /* #FFE58A  pending money only     */
-  --ember:       212 86 31;   /* #D4561F  now marker and risks   */
-  --periwinkle:  184 203 247; /* #B8CBF7  assistant, in lobby, progress */
+  --butter:      255 229 138; /* #FFE58A  needs attention        */
+  --ember:       190 72 22;   /* #BE4816  now marker and risks   */
+  --periwinkle:  184 203 247; /* #B8CBF7  in progress, in the lobby */
   --nextup-top:    110 132 212;
   --nextup-mid:    152 163 221;
   --nextup-bottom: 224 181 197;
@@ -344,7 +356,7 @@
   --surface-raised: rgb(var(--white));
   /* The label on a solid action button. */
   --on-action: rgb(255 255 255);
-  --text-display: 3.125rem;  /* 50px, weight 300: page titles */
+  --text-display: 1.75rem;   /* 28px: page titles; the work starts higher (UX audit H8) */
   --text-hero: 2.75rem;      /* 44px: hero figures            */
   --radius-card: 28px;
   --radius-frame: 40px;
@@ -398,6 +410,9 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
+  /* "In the chair" is the black chip; on a dark card only an edge tells it apart (audit, minor 11). */
+  --chair-outline: inset 0 0 0 1.5px rgb(var(--periwinkle));
+
   --ink-50:  29 33 38;
   --ink-100: 37 42 48;
   --ink-200: 58 65 74;
@@ -418,11 +433,11 @@
   --petrol-700: 201 214 250;
   --petrol-800: 220 229 252;
 
-  --positive-50:  37 42 48;
-  --positive-100: 44 50 57;
-  --positive-200: 58 65 74;
-  --positive-700: 195 202 210;
-  --positive-800: 220 225 230;
+  --positive-50:  24 48 35;
+  --positive-100: 28 60 43;
+  --positive-200: 38 82 59;
+  --positive-700: 150 220 178;
+  --positive-800: 188 234 206;
 
   --caution-50:  58 50 18;
   --caution-100: 70 60 20;
@@ -441,9 +456,17 @@
   --steel:      42 54 68;
   --steel-pale: 20 24 29;
   --backdrop: rgb(11 12 13);
-  --status-done-tint: rgb(var(--ink-900) / 0.08);
   --status-idle-tint: rgb(var(--ink-900) / 0.08);
-  --status-attention-tint: rgb(var(--white));
+  --status-done:      rgb(var(--positive-400));
+  --status-attention: rgb(var(--caution-400));
+  --status-critical:  rgb(var(--critical-400));
+
+  --ember: 224 118 72;
+  --who-0: 172 146 232;
+  --who-1:  92 190 198;
+  --who-2: 228 134 186;
+  --who-3: 206 166 128;
+  --who-4: 158 176 198;
 
   --chart-paper: rgb(198 208 212);
 

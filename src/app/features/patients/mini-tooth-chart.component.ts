@@ -53,7 +53,7 @@ function markOf(status: string | undefined): Mark {
     .tooth { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 9px; }
     .tooth.lower { flex-direction: column-reverse; }
     .tooth.gap-mid { margin-inline-start: .375rem; }
-    .num { font-size: var(--text-3xs); line-height: 1; color: rgb(var(--ink-900) / .45); transform: scale(.8); }
+    .num { font-size: var(--text-3xs); line-height: 1; color: var(--text-muted); }
     .bar { width: 9px; height: 2.25rem; border-radius: var(--radius-full); }
     .bar-none { background: rgb(var(--ink-900) / .07); }
     .bar-treated { background: rgb(var(--ink-900)); }

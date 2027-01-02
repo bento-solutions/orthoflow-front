@@ -22,6 +22,8 @@ export type {
   Payment,
   PaymentMethod,
   BillingSummary,
+  InvoiceRegisterTotals,
+  InvoiceMoneyState,
   CreateInvoiceRequest,
   PaymentTermsRequest,
   PaymentFrequency,

@@ -2,7 +2,10 @@ import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
 
-/** A one-sentence action the product proposes: sparkle, the sentence, an ink circle with an arrow. */
+/**
+ * A one-sentence action the product proposes: the sentence, then an ink circle with an arrow. It
+ * carries no sparkle: that icon means the assistant, and these are ordinary links (UX audit).
+ */
 @Component({
   selector: 'app-assistant-pill',
   standalone: true,
@@ -10,12 +13,12 @@ import { IconComponent } from './icon.component';
   template: `
     @if (link(); as to) {
       <a [routerLink]="to" [queryParams]="queryParams()" class="assistant-pill">
-        <app-icon name="sparkle" [size]="11" /><span class="truncate">{{ label() }}</span>
+        <span class="truncate">{{ label() }}</span>
         <span class="go"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
       </a>
     } @else {
       <button type="button" class="assistant-pill" [disabled]="disabled()" (click)="run.emit()">
-        <app-icon name="sparkle" [size]="11" /><span class="truncate">{{ label() }}</span>
+        <span class="truncate">{{ label() }}</span>
         <span class="go"><app-icon name="arrow-right" [size]="12" class="rtl:rotate-180" /></span>
       </button>
     }

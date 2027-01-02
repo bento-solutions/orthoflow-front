@@ -40,9 +40,15 @@ import { LoaderComponent } from '../../shared/ui/loader.component';
             <p class="whitespace-pre-line text-sm text-ink-700">{{ m.body }}</p>
             <p class="mt-0.5 text-2xs text-ink-500">{{ m.occurredAt | appDate:'datetime' }}@if (m.handledAt) { · {{ 'COM.INBOX.HANDLED_AT' | translate: { at: (m.handledAt | appDate:'datetime') } }} }</p>
           </div>
+          <div class="flex shrink-0 flex-wrap justify-end gap-2 max-sm:flex-col">
+          @if (m.fromPhone; as phone) {
+            <a class="btn btn-primary btn-sm" [href]="chatLink(phone)" target="_blank" rel="noopener" [title]="'COM.INBOX.REPLY_HINT' | translate">{{ 'COM.INBOX.REPLY' | translate }}</a>
+            <a class="btn btn-secondary btn-sm" [href]="'tel:' + phone">{{ 'COM.INBOX.CALL' | translate }}</a>
+          }
           @if (!m.handledAt) {
             <button *appCan="'MESSAGING_SEND'" type="button" class="btn btn-secondary btn-sm shrink-0" [disabled]="busy()" (click)="handle(m)">{{ 'COM.INBOX.MARK_HANDLED' | translate }}</button>
           }
+          </div>
         </li>
       } @empty {
         @if (inbox.loading()) { <li><app-loader block /></li> }
@@ -75,6 +81,11 @@ export class WhatsappInboxComponent {
       void this.reload({ silent: true });
       void this.counts.refreshInbox();
     });
+  }
+
+  /** The conversation with this number, in the person's own WhatsApp: digits only, without the plus. */
+  protected chatLink(phone: string): string {
+    return `https://wa.me/${phone.replace(/\D/g, '')}`;
   }
 
   private reload(options?: { silent?: boolean }): Promise<boolean> {

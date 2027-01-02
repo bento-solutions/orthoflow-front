@@ -41,6 +41,7 @@ let nextId = 1;
         <input #field class="input" type="search" autocomplete="off" role="combobox" aria-autocomplete="list"
           [attr.aria-expanded]="open()" [attr.aria-controls]="listId"
           [attr.aria-activedescendant]="open() && results()[active()] ? listId + '-' + active() : null"
+          [attr.aria-invalid]="invalid() ? true : null" [attr.aria-describedby]="invalid() && describedBy() ? describedBy() : null"
           [attr.aria-label]="label() || ('COMMON.PATIENTS' | translate)"
           [placeholder]="'COMMON.SEARCH_PATIENT' | translate" [ngModel]="term()" (ngModelChange)="type($event)"
           (focus)="open.set(results().length > 0)" (keydown)="onKeydown($event)" />
@@ -50,7 +51,7 @@ let nextId = 1;
             @for (r of results(); track r.id; let i = $index) {
               <li role="option" [id]="listId + '-' + i" [attr.aria-selected]="active() === i" [class.bg-ink-50]="active() === i"
                 class="cursor-pointer px-3 py-2 text-start text-sm" (click)="choose(r)" (mouseenter)="active.set(i)">
-                <span class="font-semibold text-ink-900">{{ r.lastName }} {{ r.firstName }}</span>
+                <span class="font-semibold text-ink-900">{{ r.firstName }} {{ r.lastName }}</span>
                 <span class="ms-2 text-ink-500"><span class="ltr-data">{{ r.phone }}</span> · <span class="ltr-data">{{ r.patientCode }}</span></span>
               </li>
             } @empty {
@@ -65,6 +66,10 @@ let nextId = 1;
 export class PatientPickerComponent {
   readonly value = model<PickedPatient | null>(null);
   readonly label = input('');
+  /** The form was sent without a patient. */
+  readonly invalid = input(false);
+  /** Id of the text that says so. */
+  readonly describedBy = input('');
 
   private readonly http = inject(HttpClient);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -104,7 +109,7 @@ export class PatientPickerComponent {
   }
 
   protected choose(r: Row): void {
-    this.value.set({ id: r.id, name: `${r.lastName} ${r.firstName}`.trim(), phone: r.phone || undefined });
+    this.value.set({ id: r.id, name: `${r.firstName} ${r.lastName}`.trim(), phone: r.phone || undefined });
     this.open.set(false);
     this.term.set('');
     // The field is gone now, and focus would go with it.

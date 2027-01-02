@@ -1142,7 +1142,7 @@
       "POSTED": "Inventaire validé : les soldes de stock sont à jour.",
       "COUNT_CANCEL_CONFIRM": "Annuler cet inventaire ? Tous les comptages saisis seront perdus.",
       "COUNT_CANCELLED": "Inventaire annulé.",
-      "ITEM_DELETE_CONFIRM": "Retirer « {{name}} » du catalogue ?",
+      "ITEM_DELETE_CONFIRM": "Supprimer « {{name}} » du catalogue ?",
       "ITEM_DELETED": "Article retiré du catalogue.",
       "DELETE_FAILED": "Suppression impossible. Réessayez.",
       "SUPPLIER_DELETE_CONFIRM": "Supprimer le fournisseur « {{name}} » ?",
